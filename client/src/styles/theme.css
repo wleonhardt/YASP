@@ -54,6 +54,7 @@
   --color-text-muted: #92a7be;
   --color-accent: #6aadff;
   --color-accent-strong: #4f96ff;
+  --color-ring: #6aadff;
   --color-success: #3dd898;
   --color-warning: #f5b84a;
   --color-danger: #f68383;
@@ -94,6 +95,7 @@
   --color-text-muted: #435669;
   --color-accent: #14509e;
   --color-accent-strong: #0f4588;
+  --color-ring: #14509e;
   --color-success: #0a6238;
   --color-warning: #6e4600;
   --color-danger: #9e2020;

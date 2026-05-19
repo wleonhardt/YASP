@@ -13,7 +13,10 @@ const STRICT = process.env.YASP_LINT_STRICT === "1";
 
 const strictTypedConfigs = STRICT
   ? [
-      ...tseslint.configs.recommendedTypeChecked,
+      ...tseslint.configs.recommendedTypeChecked.map((config) => ({
+        ...config,
+        files: ["**/*.{ts,tsx,mts,cts}"],
+      })),
       {
         files: ["**/*.{ts,tsx,mts,cts}"],
         languageOptions: {
@@ -39,7 +42,7 @@ const strictTypedConfigs = STRICT
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "cdk/cdk.out/**", "tmp/**"],
+    ignores: ["**/dist/**", "**/node_modules/**", ".agents/**", ".claude/**", "cdk/cdk.out/**", "tmp/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

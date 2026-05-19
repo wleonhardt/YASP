@@ -330,37 +330,41 @@ function DistributionSection({
         </h3>
       </div>
 
-      <div className="distribution-chart" role="list">
-        {distribution.map((entry, index) => {
-          const barHeight = entry.count === 0 ? 0 : Math.max(12, (entry.count / highestCount) * 100);
-          const isSeparatorColumn = hasNumericRegion && hasNonNumericRegion && index === firstNonNumericIndex;
-          const isEmptyColumn = entry.count === 0;
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Overflow charts need keyboard focus for horizontal scrolling. */}
+      <div className="distribution-chart-scroll" tabIndex={0} aria-labelledby={sectionId}>
+        <div className="distribution-chart" role="list">
+          {distribution.map((entry, index) => {
+            const barHeight = entry.count === 0 ? 0 : Math.max(12, (entry.count / highestCount) * 100);
+            const isSeparatorColumn =
+              hasNumericRegion && hasNonNumericRegion && index === firstNonNumericIndex;
+            const isEmptyColumn = entry.count === 0;
 
-          return (
-            <div
-              key={entry.token}
-              className={[
-                "distribution-column",
-                entry.isMode ? "distribution-column--mode" : "",
-                isEmptyColumn ? "distribution-column--empty" : "",
-                isSeparatorColumn ? "distribution-column--separator" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              role="listitem"
-            >
-              <span className="distribution-column__count">
-                {isEmptyColumn ? <span className="sr-only">{entry.count}</span> : entry.count}
-              </span>
-              <div className="distribution-column__track" aria-hidden="true">
-                <div className="distribution-column__bar" style={{ height: `${barHeight}%` }} />
+            return (
+              <div
+                key={entry.token}
+                className={[
+                  "distribution-column",
+                  entry.isMode ? "distribution-column--mode" : "",
+                  isEmptyColumn ? "distribution-column--empty" : "",
+                  isSeparatorColumn ? "distribution-column--separator" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                role="listitem"
+              >
+                <span className="distribution-column__count">
+                  {isEmptyColumn ? <span className="sr-only">{entry.count}</span> : entry.count}
+                </span>
+                <div className="distribution-column__track" aria-hidden="true">
+                  <div className="distribution-column__bar" style={{ height: `${barHeight}%` }} />
+                </div>
+                <strong className="distribution-column__label">
+                  <DeckToken token={entry.token} />
+                </strong>
               </div>
-              <strong className="distribution-column__label">
-                <DeckToken token={entry.token} />
-              </strong>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </section>
   );
