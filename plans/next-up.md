@@ -17,6 +17,12 @@
 
 ## Done
 
+- 2026-05-21: Documented the OCI Always Free deployment path as a focused
+  runbook for the existing single-instance memory profile. The runbook covers
+  OCI CLI provisioning in `us-ashburn-1`, Arm64 local image build on
+  `VM.Standard.A1.Flex`, Caddy HTTPS/WebSocket proxying, container hardening,
+  update/rollback, teardown, and troubleshooting. No ADR was needed because no
+  new runtime architecture, persistence layer, or service dependency was added.
 - 2026-05-05: Started the UI upgrade with the independent Phase 8 foundation
   pass. The app now has skip links on landing/room states, restored visible
   focus for the language switcher, native dark/light form chrome hints,
