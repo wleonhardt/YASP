@@ -311,7 +311,7 @@ The image ships a `HEALTHCHECK` out of the box.
   │                                                             │
   │  Option C: OCI Always Free                                  │
   │  ─────────────────────                                      │
-  │  One Arm VM + Docker + Caddy in us-ashburn-1.              │
+  │  One Always Free VM + Docker + Caddy in us-ashburn-1.      │
   │  See  docs/oci-always-free.md  for the CLI runbook.        │
   └─────────────────────────────────────────────────────────────┘
 ```
@@ -321,8 +321,9 @@ The image ships a `HEALTHCHECK` out of the box.
 - Branch protection + CI gates → [docs/branch-protection.md](./docs/branch-protection.md)
 
 OCI Ampere A1 is Arm-based. Build a `linux/arm64` image on the VM or publish a
-multi-arch image before using that path; the current Docker Hub image is built
-for `linux/amd64`.
+multi-arch image before using that path; if A1 capacity is unavailable, the
+Always Free `VM.Standard.E2.1.Micro` fallback can run the current `linux/amd64`
+Docker Hub image.
 
 ---
 

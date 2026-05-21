@@ -1,7 +1,7 @@
 # OCI Always Free Deployment
 
 This runbook deploys YASP on Oracle Cloud Infrastructure Always Free in
-`us-ashburn-1` as one Arm VM running one Docker container behind Caddy.
+`us-ashburn-1` as one VM running one Docker container behind Caddy.
 
 It deliberately follows YASP's default runtime model:
 
@@ -29,7 +29,7 @@ YASP fits OCI Always Free because the production app is a single Node.js 20
 process that serves the Vite-built SPA, Fastify API routes, and Socket.IO from
 one port.
 
-Use the Always Free Arm shape:
+Prefer the Always Free Arm shape:
 
 | Resource | Selection |
 |---|---|
@@ -46,13 +46,27 @@ and 24 GB memory monthly, plus 200 GB of combined boot/block volume storage in
 the home region. Capacity is not guaranteed at creation time; if A1 launch
 returns `out of host capacity`, retry another availability domain or wait.
 
+Fallback when A1 is capacity-blocked:
+
+| Resource | Selection |
+|---|---|
+| Shape | `VM.Standard.E2.1.Micro` |
+| Size | 1 GB memory |
+| Image | x86_64 Ubuntu |
+| App image | `wleonhardt/yasp:main` |
+
+The micro fallback is also Always Free, but it is much smaller. It is useful for
+proving the deployment path and for light traffic. Prefer A1 when OCI capacity
+becomes available.
+
 Important limitations:
 
 - Single instance, no high availability.
 - No rolling deploys; active rooms disconnect during restart.
 - Idle Always Free compute can be reclaimed by Oracle.
-- The public Docker Hub image is currently `linux/amd64` only. Build the image
-  on the A1 VM as `linux/arm64` until a multi-arch image is published.
+- The public Docker Hub image is currently `linux/amd64` only. On A1, build the
+  image locally as `linux/arm64` until a multi-arch image is published.
+- On E2.1.Micro, use the public Docker Hub image and avoid local builds.
 
 ## Provision OCI
 
@@ -190,6 +204,55 @@ export PUBLIC_IP="$(oci network vnic get \
 echo "SSH: ssh ubuntu@$PUBLIC_IP"
 ```
 
+If all A1 availability domains return `out of host capacity`, use the E2 micro
+fallback. Check which AD exposes the shape:
+
+```bash
+oci iam availability-domain list \
+  --profile "$OCI_CLI_PROFILE" \
+  --compartment-id "$COMPARTMENT_ID" \
+  --output json | jq -r '.data[].name' | while IFS= read -r ad; do
+    echo "AD=$ad"
+    oci compute shape list \
+      --profile "$OCI_CLI_PROFILE" \
+      --compartment-id "$COMPARTMENT_ID" \
+      --availability-domain "$ad" \
+      --output json |
+      jq -r '.data[] | select(.shape=="VM.Standard.E2.1.Micro") | .shape'
+  done
+```
+
+Then launch the micro instance in the AD where the shape is listed:
+
+```bash
+export AD_NAME=MsiU:US-ASHBURN-AD-1
+export IMAGE_ID="$(oci compute image list \
+  --profile "$OCI_CLI_PROFILE" \
+  --compartment-id "$COMPARTMENT_ID" \
+  --shape VM.Standard.E2.1.Micro \
+  --operating-system 'Canonical Ubuntu' \
+  --operating-system-version '24.04' \
+  --sort-by TIMECREATED \
+  --sort-order DESC \
+  --query 'data[0].id' \
+  --raw-output)"
+
+export INSTANCE_ID="$(oci compute instance launch \
+  --profile "$OCI_CLI_PROFILE" \
+  --availability-domain "$AD_NAME" \
+  --compartment-id "$COMPARTMENT_ID" \
+  --display-name yasp-oci-free \
+  --shape VM.Standard.E2.1.Micro \
+  --image-id "$IMAGE_ID" \
+  --subnet-id "$SUBNET_ID" \
+  --assign-public-ip true \
+  --ssh-authorized-keys-file "$SSH_PUBLIC_KEY_PATH" \
+  --boot-volume-size-in-gbs 50 \
+  --wait-for-state RUNNING \
+  --query 'data.id' \
+  --raw-output)"
+```
+
 ## Bootstrap the VM
 
 SSH to the VM:
@@ -202,16 +265,34 @@ Install Docker, Git, and Caddy.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ca-certificates curl gnupg git docker.io
-sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | \
-  sudo gpg --dearmor -o /etc/apt/keyrings/caddy-stable.gpg
-curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | \
-  sudo tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
-sudo apt-get update
-sudo apt-get install -y caddy
+sudo apt-get install -y ca-certificates curl gnupg git docker.io caddy
 sudo systemctl enable --now docker caddy
 sudo usermod -aG docker ubuntu
+```
+
+Open HTTP/HTTPS in the host firewall. OCI Ubuntu images include iptables rules
+that accept SSH and reject other inbound traffic, so the OCI security list alone
+is not enough.
+
+```bash
+sudo tee /etc/systemd/system/yasp-firewall.service >/dev/null <<'EOF'
+[Unit]
+Description=Open HTTP and HTTPS for YASP
+Before=network-online.target docker.service caddy.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c "iptables -C INPUT -p tcp --dport 80 -j ACCEPT 2>/dev/null || iptables -I INPUT 5 -p tcp --dport 80 -j ACCEPT"
+ExecStart=/bin/sh -c "iptables -C INPUT -p tcp --dport 443 -j ACCEPT 2>/dev/null || iptables -I INPUT 6 -p tcp --dport 443 -j ACCEPT"
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now yasp-firewall
 ```
 
 Log out and back in so the `docker` group applies, then clone and build. Replace
@@ -223,6 +304,13 @@ sudo chown ubuntu:ubuntu /opt/yasp
 git clone https://github.com/wleonhardt/YASP.git /opt/yasp
 cd /opt/yasp
 docker build -t yasp:oci .
+```
+
+On the E2 micro fallback, skip the local build and pull the public x86_64
+image:
+
+```bash
+sudo docker pull wleonhardt/yasp:main
 ```
 
 Create the systemd service.
@@ -263,6 +351,23 @@ EOF
 sudo systemctl daemon-reload
 sudo systemctl enable --now yasp
 curl -fsS http://127.0.0.1:3001/api/health
+```
+
+For the E2 micro fallback, use `--cpus 0.5` and
+`wleonhardt/yasp:main` in the `ExecStart` command.
+
+Before DNS is ready, expose temporary HTTP by IP through Caddy:
+
+```bash
+sudo tee /etc/caddy/Caddyfile >/dev/null <<'EOF'
+:80 {
+  reverse_proxy 127.0.0.1:3001
+}
+EOF
+
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+curl -fsS http://127.0.0.1/api/health
 ```
 
 ## DNS and HTTPS
