@@ -1,0 +1,216 @@
+name: Deploy to OCI
+
+on:
+  workflow_run:
+    workflows: ["Docker Publish"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-oci-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+env:
+  OCI_REGION: ${{ vars.OCI_REGION || 'us-ashburn-1' }}
+  OCI_HOST: ${{ vars.OCI_HOST }}
+  OCI_SSH_USER: ${{ vars.OCI_SSH_USER || 'ubuntu' }}
+  OCI_SECURITY_LIST_ID: ${{ vars.OCI_SECURITY_LIST_ID }}
+  DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'wleonhardt/yasp' }}
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+
+    steps:
+      - name: Preflight required variables
+        run: |
+          missing=()
+          [ -n "${OCI_REGION}" ] || missing+=("OCI_REGION")
+          [ -n "${OCI_HOST}" ] || missing+=("OCI_HOST")
+          [ -n "${OCI_SSH_USER}" ] || missing+=("OCI_SSH_USER")
+          [ -n "${OCI_SECURITY_LIST_ID}" ] || missing+=("OCI_SECURITY_LIST_ID")
+          [ -n "${DOCKERHUB_IMAGE}" ] || missing+=("DOCKERHUB_IMAGE")
+          [ -n "${OCI_CLI_USER_OCID}" ] || missing+=("OCI_CLI_USER_OCID secret")
+          [ -n "${OCI_CLI_TENANCY_OCID}" ] || missing+=("OCI_CLI_TENANCY_OCID secret")
+          [ -n "${OCI_CLI_FINGERPRINT}" ] || missing+=("OCI_CLI_FINGERPRINT secret")
+          [ -n "${OCI_CLI_PRIVATE_KEY}" ] || missing+=("OCI_CLI_PRIVATE_KEY secret")
+          [ -n "${OCI_SSH_PRIVATE_KEY}" ] || missing+=("OCI_SSH_PRIVATE_KEY secret")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Deploy aborted — missing required values: ${missing[*]}."
+            echo "::error::Set vars under Settings → Environments → production → Environment variables and secrets under production secrets."
+            exit 1
+          fi
+          echo "Preflight OK — deploying to ${OCI_SSH_USER}@${OCI_HOST}."
+        env:
+          OCI_CLI_USER_OCID: ${{ secrets.OCI_CLI_USER_OCID }}
+          OCI_CLI_TENANCY_OCID: ${{ secrets.OCI_CLI_TENANCY_OCID }}
+          OCI_CLI_FINGERPRINT: ${{ secrets.OCI_CLI_FINGERPRINT }}
+          OCI_CLI_PRIVATE_KEY: ${{ secrets.OCI_CLI_PRIVATE_KEY }}
+          OCI_SSH_PRIVATE_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+
+      - name: Install and configure OCI CLI
+        run: |
+          python3 -m pip install --user "oci-cli==3.83.0"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          install -m 700 -d "$HOME/.oci"
+          printf '%s\n' "$OCI_CLI_PRIVATE_KEY" > "$HOME/.oci/oci_api_key.pem"
+          chmod 600 "$HOME/.oci/oci_api_key.pem"
+          cat > "$HOME/.oci/config" <<EOF
+          [DEFAULT]
+          user=${OCI_CLI_USER_OCID}
+          fingerprint=${OCI_CLI_FINGERPRINT}
+          tenancy=${OCI_CLI_TENANCY_OCID}
+          region=${OCI_REGION}
+          key_file=${HOME}/.oci/oci_api_key.pem
+          EOF
+        env:
+          OCI_CLI_USER_OCID: ${{ secrets.OCI_CLI_USER_OCID }}
+          OCI_CLI_TENANCY_OCID: ${{ secrets.OCI_CLI_TENANCY_OCID }}
+          OCI_CLI_FINGERPRINT: ${{ secrets.OCI_CLI_FINGERPRINT }}
+          OCI_CLI_PRIVATE_KEY: ${{ secrets.OCI_CLI_PRIVATE_KEY }}
+
+      - name: Open temporary SSH ingress for this runner
+        id: ssh-ingress
+        run: |
+          RUNNER_CIDR="$(curl -fsS https://checkip.amazonaws.com)/32"
+          echo "runner_cidr=${RUNNER_CIDR}" >> "$GITHUB_OUTPUT"
+
+          oci network security-list get \
+            --security-list-id "$OCI_SECURITY_LIST_ID" \
+            --query 'data."ingress-security-rules"' \
+            --output json > /tmp/oci-ingress-original.json
+
+          jq --arg cidr "$RUNNER_CIDR" \
+            '. + [{
+              "protocol": "6",
+              "source": $cidr,
+              "source-type": "CIDR_BLOCK",
+              "tcp-options": {
+                "destination-port-range": {"min": 22, "max": 22}
+              }
+            }]' \
+            /tmp/oci-ingress-original.json > /tmp/oci-ingress-runner.json
+
+          oci network security-list update \
+            --security-list-id "$OCI_SECURITY_LIST_ID" \
+            --ingress-security-rules file:///tmp/oci-ingress-runner.json \
+            --force \
+            --wait-for-state AVAILABLE
+
+          echo "Opened temporary SSH ingress for ${RUNNER_CIDR}."
+
+      - name: Configure SSH
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$OCI_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          ssh-keyscan -H "$OCI_HOST" >> "$HOME/.ssh/known_hosts"
+        env:
+          OCI_SSH_PRIVATE_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+
+      - name: Resolve Docker Hub image digest
+        id: image
+        run: |
+          DOCKERHUB_IMAGE_MAIN="${DOCKERHUB_IMAGE}:main"
+          docker pull "${DOCKERHUB_IMAGE_MAIN}"
+          DIGEST_REF="$(docker inspect --format='{{index .RepoDigests 0}}' "${DOCKERHUB_IMAGE_MAIN}")"
+          if [ -z "$DIGEST_REF" ]; then
+            echo "::error::Failed to resolve digest for ${DOCKERHUB_IMAGE_MAIN}"
+            exit 1
+          fi
+          echo "image=${DIGEST_REF}" >> "$GITHUB_OUTPUT"
+          echo "Resolved image: ${DIGEST_REF}"
+
+      - name: Deploy over SSH
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          ssh "${OCI_SSH_USER}@${OCI_HOST}" "IMAGE='${IMAGE}' bash -s" <<'SCRIPT'
+          set -euxo pipefail
+
+          RUN_SCRIPT=/usr/local/bin/yasp-run.sh
+          PREV_IMAGE="$(grep -E '^IMAGE_IDENTIFIER=' "$RUN_SCRIPT" | head -n1 | sed -E 's/^IMAGE_IDENTIFIER="?([^"]*)"?$/\1/')"
+          echo "Previous image: ${PREV_IMAGE:-<none>}"
+          echo "Attempting image: ${IMAGE}"
+
+          wait_for_health() {
+            local n=0
+            while [ $n -lt 12 ]; do
+              n=$((n+1))
+              sleep 5
+              if curl -sf http://127.0.0.1:3001/api/health; then
+                echo
+                echo "Health check passed on attempt $n"
+                return 0
+              fi
+              echo "Attempt $n: not ready"
+            done
+            return 1
+          }
+
+          log_failure_context() {
+            echo '--- systemctl status yasp ---'
+            sudo systemctl status yasp --no-pager 2>&1 || true
+            echo '--- journalctl -u yasp ---'
+            sudo journalctl -u yasp -n 300 --no-pager 2>&1 || true
+            echo '--- docker logs yasp ---'
+            sudo docker logs yasp --tail 100 2>&1 || true
+            echo '--- docker system df ---'
+            sudo docker system df 2>&1 || true
+          }
+
+          sudo docker pull "$IMAGE"
+          sudo sed -i "s|^IMAGE_IDENTIFIER=.*|IMAGE_IDENTIFIER=\"${IMAGE}\"|" "$RUN_SCRIPT"
+          grep IMAGE_IDENTIFIER "$RUN_SCRIPT"
+          sudo systemctl restart yasp
+
+          if wait_for_health; then
+            exit 0
+          fi
+
+          echo "HEALTH CHECK FAILED for image ${IMAGE}"
+          log_failure_context
+
+          if [ -z "$PREV_IMAGE" ] || [ "$PREV_IMAGE" = "$IMAGE" ]; then
+            echo "No distinct previous image to roll back to."
+            exit 1
+          fi
+
+          echo "ROLLBACK: restoring ${PREV_IMAGE}"
+          sudo docker pull "$PREV_IMAGE"
+          sudo sed -i "s|^IMAGE_IDENTIFIER=.*|IMAGE_IDENTIFIER=\"${PREV_IMAGE}\"|" "$RUN_SCRIPT"
+          sudo systemctl restart yasp
+
+          if wait_for_health; then
+            echo "ROLLBACK SUCCEEDED to ${PREV_IMAGE}"
+            exit 1
+          fi
+
+          echo "ROLLBACK FAILED"
+          log_failure_context
+          exit 1
+          SCRIPT
+
+      - name: Verify public health endpoint
+        run: curl -fsS "https://${OCI_HOST}/api/health"
+
+      - name: Close temporary SSH ingress
+        if: always()
+        run: |
+          if [ -s /tmp/oci-ingress-original.json ]; then
+            oci network security-list update \
+              --security-list-id "$OCI_SECURITY_LIST_ID" \
+              --ingress-security-rules file:///tmp/oci-ingress-original.json \
+              --force \
+              --wait-for-state AVAILABLE
+            echo "Restored original ingress rules."
+          else
+            echo "Original ingress rules were not captured; nothing to restore."
+          fi

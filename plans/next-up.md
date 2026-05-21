@@ -22,9 +22,10 @@
   OCI CLI provisioning in `us-ashburn-1`, Arm64 local image build on
   `VM.Standard.A1.Flex`, the `VM.Standard.E2.1.Micro` fallback when A1 capacity
   is unavailable, Caddy HTTPS/WebSocket proxying, host firewall rules,
-  container hardening, update/rollback, teardown, and troubleshooting. No ADR
-  was needed because no new runtime architecture, persistence layer, or service
-  dependency was added.
+  container hardening, the reserved public IP cutover, GitHub-driven deploys
+  over temporary SSH ingress, update/rollback, teardown, and troubleshooting.
+  No ADR was needed because no new runtime architecture, persistence layer, or
+  service dependency was added.
 - 2026-05-05: Started the UI upgrade with the independent Phase 8 foundation
   pass. The app now has skip links on landing/room states, restored visible
   focus for the language switcher, native dark/light form chrome hints,

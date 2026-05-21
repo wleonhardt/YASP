@@ -68,6 +68,18 @@ Important limitations:
   image locally as `linux/arm64` until a multi-arch image is published.
 - On E2.1.Micro, use the public Docker Hub image and avoid local builds.
 
+Current OCI staging deployment:
+
+| Resource | Value |
+|---|---|
+| Hostname | `oci.yasp.team` |
+| Reserved public IP | `157.151.247.245` |
+| Shape | `VM.Standard.E2.1.Micro` |
+| Instance name | `yasp-oci-free` |
+
+The original ephemeral IP `141.148.18.247` was released after the reserved IP
+was attached. DNS should point at `157.151.247.245`.
+
 ## Provision OCI
 
 These commands use the `DEFAULT` OCI CLI profile and the root compartment. Set a
@@ -375,6 +387,12 @@ curl -fsS http://127.0.0.1/api/health
 Create an `A` record for your hostname pointing to `$PUBLIC_IP`. The examples
 below use `app.example.com`; replace it with the real hostname.
 
+For the current staging host:
+
+| Host | Type | Value |
+|---|---|---|
+| `oci` | `A` | `157.151.247.245` |
+
 Configure Caddy:
 
 ```bash
@@ -413,6 +431,44 @@ For a direct Socket.IO probe:
 curl -i -N \
   "https://app.example.com/socket.io/?EIO=4&transport=polling"
 ```
+
+## GitHub-Driven Deploys
+
+`.github/workflows/deploy-oci.yml` mirrors the AWS deployment flow:
+
+1. `CI` succeeds.
+2. `Docker Publish` pushes `wleonhardt/yasp:main`.
+3. `Deploy to OCI` resolves the pushed Docker Hub digest.
+4. The workflow temporarily opens SSH from the GitHub runner IP in the OCI
+   security list.
+5. The workflow SSHes to the VM, updates `/usr/local/bin/yasp-run.sh`, restarts
+   `yasp`, health-checks, and rolls back on failure.
+6. The original OCI ingress rules are restored even if deployment fails.
+
+Set these GitHub environment variables under
+`Settings -> Environments -> production -> Environment variables`:
+
+| Variable | Value |
+|---|---|
+| `OCI_REGION` | `us-ashburn-1` |
+| `OCI_HOST` | `oci.yasp.team` |
+| `OCI_SSH_USER` | `ubuntu` |
+| `OCI_SECURITY_LIST_ID` | OCI security list OCID for the public subnet |
+| `DOCKERHUB_IMAGE` | `wleonhardt/yasp` |
+
+Set these GitHub environment secrets:
+
+| Secret | Purpose |
+|---|---|
+| `OCI_SSH_PRIVATE_KEY` | SSH key accepted by `/home/ubuntu/.ssh/authorized_keys` |
+| `OCI_CLI_USER_OCID` | OCI API user OCID |
+| `OCI_CLI_TENANCY_OCID` | OCI tenancy OCID |
+| `OCI_CLI_FINGERPRINT` | Fingerprint for the OCI API key |
+| `OCI_CLI_PRIVATE_KEY` | Private key for the OCI API key |
+
+The OCI API user only needs permission to read/update the deployment security
+list. Keep the policy scoped to the deployment compartment; do not grant broad
+administrator access for this workflow.
 
 ## Update and Roll Back
 
