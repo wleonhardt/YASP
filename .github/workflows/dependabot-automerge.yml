@@ -90,7 +90,7 @@ jobs:
             const riskyPathPatterns = [
               /^cdk\//,
               /^Dockerfile$/,
-              /^\.github\/workflows\/deploy-aws\.yml$/,
+              /^\.github\/workflows\/deploy-.*\.yml$/,
               /^\.github\/workflows\/docker-publish\.yml$/,
             ];
             const riskyDependencyPatterns = [

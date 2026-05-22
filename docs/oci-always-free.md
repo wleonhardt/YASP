@@ -68,11 +68,13 @@ Important limitations:
   image locally as `linux/arm64` until a multi-arch image is published.
 - On E2.1.Micro, use the public Docker Hub image and avoid local builds.
 
-Current OCI staging deployment:
+Current OCI deployment:
 
 | Resource | Value |
 |---|---|
-| Hostname | `oci.yasp.team` |
+| Canonical app hostname | `app.yasp.team` |
+| Redirect hostnames | `yasp.team`, `www.yasp.team` |
+| Management/staging hostname | `oci.yasp.team` |
 | Reserved public IP | `157.151.247.245` |
 | Shape | `VM.Standard.E2.1.Micro` |
 | Instance name | `yasp-oci-free` |
@@ -384,16 +386,42 @@ curl -fsS http://127.0.0.1/api/health
 
 ## DNS and HTTPS
 
-Create an `A` record for your hostname pointing to `$PUBLIC_IP`. The examples
-below use `app.example.com`; replace it with the real hostname.
+Create `A` records for each public hostname pointing to `$PUBLIC_IP`. The
+examples below use `app.example.com`; replace them with the real hostnames.
 
-For the current staging host:
+For the current production deployment:
 
 | Host | Type | Value |
 |---|---|---|
+| `app` | `A` | `157.151.247.245` |
+| `@` | `A` | `157.151.247.245` |
+| `www` | `A` or `CNAME app.yasp.team` | `157.151.247.245` or `app.yasp.team` |
 | `oci` | `A` | `157.151.247.245` |
 
-Configure Caddy:
+Configure Caddy for the canonical app hostname plus redirects:
+
+```bash
+sudo tee /etc/caddy/Caddyfile >/dev/null <<'EOF'
+app.yasp.team {
+  reverse_proxy 127.0.0.1:3001
+}
+
+yasp.team, www.yasp.team {
+  redir https://app.yasp.team{uri} permanent
+}
+
+oci.yasp.team {
+  reverse_proxy 127.0.0.1:3001
+}
+EOF
+
+sudo caddy fmt --overwrite /etc/caddy/Caddyfile
+sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
+
+For a single custom hostname instead:
+
 
 ```bash
 export YASP_HOSTNAME=app.example.com
@@ -404,6 +432,8 @@ $YASP_HOSTNAME {
 }
 EOF
 
+sudo caddy fmt --overwrite /etc/caddy/Caddyfile
+sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
 
@@ -434,7 +464,9 @@ curl -i -N \
 
 ## GitHub-Driven Deploys
 
-`.github/workflows/deploy-oci.yml` mirrors the AWS deployment flow:
+`.github/workflows/deploy-oci.yml` is the only automatic production deployment
+workflow. The retired AWS deploy workflow has been removed; the CDK stack
+remains available only for intentional manual AWS deployments.
 
 1. `CI` succeeds.
 2. `Docker Publish` pushes `wleonhardt/yasp:main`.

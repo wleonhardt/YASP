@@ -176,7 +176,8 @@ docker run --rm -p 3001:3001 yasp:local
 | Shared contracts | TypeScript project refs (`shared/`) |
 | Runtime | Node.js 20+ |
 | Default deploy | Single Docker container |
-| Optional infra | AWS CDK (`cdk/`) |
+| Production deploy | OCI Always Free (`docs/oci-always-free.md`) |
+| Optional infra | Manual AWS CDK (`cdk/`) |
 
 `sessionId` is a browser continuity token in `localStorage`. It powers reconnect and latest-tab-wins. It is not an account or identity proof.
 
@@ -189,7 +190,7 @@ docker run --rm -p 3001:3001 yasp:local
   ├── client/    React + Vite SPA
   ├── server/    Fastify + Socket.IO runtime and tests
   ├── shared/    Shared TypeScript types and event contracts
-  ├── cdk/       Optional AWS deployment stack
+  ├── cdk/       Manual optional AWS deployment stack
   ├── docs/      Deep-dive operational and contributor docs
   ├── plans/     ADRs, work queue, open questions
   └── tests/     Script-level and Playwright checks
@@ -303,16 +304,17 @@ The image ships a `HEALTHCHECK` out of the box.
   │  One container. memory mode. Zero extra infra.             │
   │  The simplest supported path.                              │
   │                                                             │
-  │  Option B: AWS / CDK                                        │
-  │  ───────────────────                                        │
-  │  CloudFront + WAF + Basic Auth + EC2 + nginx + Docker.     │
-  │  See  cdk/README.md  for the full stack.                   │
-  │  Memory-only by default — Redis not wired in by design.    │
-  │                                                             │
-  │  Option C: OCI Always Free                                  │
+  │  Option B: OCI Always Free                                  │
   │  ─────────────────────                                      │
   │  One Always Free VM + Docker + Caddy in us-ashburn-1.      │
+  │  GitHub-driven production deploys target this path only.   │
   │  See  docs/oci-always-free.md  for the CLI runbook.        │
+  │                                                             │
+  │  Option C: AWS / CDK (manual)                               │
+  │  ───────────────────────                                    │
+  │  CloudFront + WAF + Basic Auth + EC2 + nginx + Docker.     │
+  │  See  cdk/README.md  if intentionally bringing up AWS.     │
+  │  No automatic GitHub deployment workflow is enabled.        │
   └─────────────────────────────────────────────────────────────┘
 ```
 
