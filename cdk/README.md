@@ -19,6 +19,12 @@
 
 ---
 
+> Production GitHub deployments now target OCI only via
+> [`.github/workflows/deploy-oci.yml`](../.github/workflows/deploy-oci.yml).
+> The AWS deploy workflow was removed. Keep this CDK stack for intentional
+> manual AWS deployments or future reference, not as the default production
+> release path.
+
 ## 🏗️ Architecture
 
 ```
@@ -200,30 +206,19 @@ fields @timestamp, event, message, stack
 
 ### Deploy a New Image
 
-**Path A — GitHub Actions (preferred for routine deploys)**
+The AWS GitHub Actions deploy path is retired. Production releases are deployed
+to OCI from `.github/workflows/deploy-oci.yml`.
 
-`.github/workflows/deploy-aws.yml` runs on every successful push to `main`:
-pulls image from Docker Hub → pushes to ECR → SSM rewrites `yasp-run.sh` → restarts `yasp` systemd unit.
-If `/api/health` fails after restart, automatically rolls back to the previous `IMAGE_IDENTIFIER`.
+For an intentional AWS deployment, build, tag, push, then re-run `cdk deploy`
+with the new `-c imageTag=<version>`. Changing the image reference replaces the
+instance and disrupts active rooms.
 
-Required GitHub Actions variables (Settings → Environments → `production` → Environment variables):
-
-| Variable | Example | Purpose |
-|---|---|---|
-| `INSTANCE_ID` | `i-0123456789abcdef0` | Target EC2 instance |
-| `AWS_REGION` | `us-east-1` | Region of ECR repo + instance |
-| `ECR_REPO` | `yasp` | ECR repository name |
-| `DOCKERHUB_IMAGE` | `wleonhardt/yasp` | Public Docker Hub source image |
-
-Also requires `secrets.AWS_DEPLOY_ROLE_ARN` — an IAM role whose trust policy restricts GitHub OIDC `sub` to this repo + branch + `production` environment.
-
-**Path B — Full CDK redeploy**
-
-Build, tag, push, re-run `cdk deploy` with the new `-c imageTag=<version>`. Changing the image reference replaces the instance — disrupts active rooms. Use this when userdata, security group, WAF rules, or other stack-level resources change. For plain image swaps, prefer Path A.
+Use this path only when validating the AWS stack itself or changing userdata,
+security group, WAF rules, or other AWS resources.
 
 ### Post-Deploy Checklist
 
-After either deploy path:
+After a manual AWS deploy:
 
 - [ ] `GET /api/health` returns `200` through the CloudFront URL
 - [ ] `sudo systemctl status yasp` is healthy on the instance

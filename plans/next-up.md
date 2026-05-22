@@ -17,6 +17,11 @@
 
 ## Done
 
+- 2026-05-21: Retired the automatic AWS deployment workflow so GitHub-driven
+  production releases now target OCI only. The CDK stack remains available as
+  manual optional infrastructure, while README, the OCI runbook, the CDK
+  README, and the operations runbook now point operators at the OCI/Caddy
+  deployment and recovery path.
 - 2026-05-21: Documented the OCI Always Free deployment path as a focused
   runbook for the existing single-instance memory profile. The runbook covers
   OCI CLI provisioning in `us-ashburn-1`, Arm64 local image build on

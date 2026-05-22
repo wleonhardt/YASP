@@ -66,7 +66,7 @@ cheapest option is fine.
 |---|---|
 | [healthchecks.io](https://healthchecks.io/) | Free · ping check against `https://app.yasp.team/api/health` |
 | [Upptime](https://upptime.js.org/) | Self-hosted · one GitHub workflow · status page included |
-| CloudWatch Synthetics | AWS-native · only worthwhile if already paying for it |
+| External cron probe | Any lightweight runner that can hit the public health URL |
 
 Whichever you pick:
 
@@ -80,34 +80,32 @@ Do **not** layer multiple uptime providers — signal-to-noise falls fast.
 
 ## 🔐 TLS / Certificate Awareness
 
-The hosted instance fronts EC2 with CloudFront + ACM. ACM certificates
-auto-renew when CloudFront is the consumer, so the practical risk is
-misconfiguration, not expiry.
+The hosted instance fronts the OCI VM with Caddy. Caddy obtains and renews
+Let's Encrypt certificates automatically as long as DNS points at the VM and
+ports `80` / `443` stay reachable.
 
 **What to actually watch:**
 
-- ACM console → confirm `Renewal eligibility: Eligible` and `Status: Issued`.
-  If either flips, investigate immediately.
-- 30-day external expiry probe is cheap insurance. Alert at **< 21 days**
-  so there's real time to react.
-
-If self-hosting without CloudFront: run certbot or equivalent and add the
-same 21-day expiry alert.
+- `systemctl status caddy` on the OCI VM.
+- `journalctl -u caddy -n 200 --no-pager` after DNS or hostname changes.
+- 30-day external expiry probe. Alert at **< 21 days** so there is real time
+  to fix DNS, firewall, or ACME reachability.
 
 ---
 
 ## 🐳 Container Restart & Crash Visibility
 
-The EC2 deployment runs the container under `systemctl yasp` and ships
-logs to CloudWatch via the `awslogs` Docker logging driver. For plain-Docker
-self-hosted deploys, use whatever log shipper the host already has.
+The OCI deployment runs the container under `systemctl yasp` and proxies public
+traffic through `caddy`. Logs live in the VM journal and Docker.
 
-**Useful one-liners on the EC2 host:**
+**Useful one-liners on the OCI host:**
 
 ```bash
-systemctl status yasp --no-pager
-journalctl -u yasp -n 200 --no-pager
-docker logs yasp --tail 200
+ssh ubuntu@oci.yasp.team
+sudo systemctl status yasp caddy --no-pager
+sudo journalctl -u yasp -n 200 --no-pager
+sudo journalctl -u caddy -n 200 --no-pager
+sudo docker logs yasp --tail 200
 ```
 
 **Symptom → likely cause → action:**
@@ -116,17 +114,17 @@ docker logs yasp --tail 200
 |---|---|---|
 | `systemctl status yasp` showing `failed` for > 1 restart | Unhealthy image or startup crash | `docker logs yasp --tail 500` + check last deploy workflow run |
 | Repeated restart cycles in `journalctl` | OOM (container capped at 512 MiB) or unhealthy image | Check `docker stats`, review image change |
-| `no space left on device` during deploy | Docker storage full on EC2 | Reclaim space (see below) |
+| `no space left on device` during deploy | Docker storage full on the VM | Reclaim space (see below) |
 | Successful deploy but unhealthy app | New image bad | Deploy workflow auto-rolls back — if rollback also failed, workflow exits red |
 
 **Reclaim Docker space:**
 
 ```bash
-docker system df
-docker container prune -f
-docker image prune -af
-docker builder prune -af
-docker volume prune -f
+sudo docker system df
+sudo docker container prune -f
+sudo docker image prune -af
+sudo docker builder prune -af
+sudo docker volume prune -f
 df -h / /var/lib/docker || df -h /
 ```
 
@@ -135,9 +133,9 @@ before pulls and before rollback. Manual reclaim is only needed if an older
 deploy hit this before that fix landed.
 
 There is no managed alerting today — the deploy workflow's red run in
-GitHub Actions is the primary incident signal. To add push alerts, hook a
-CloudWatch Logs metric filter on the `awslogs` group for `panic|FATAL|exit`
-patterns and route to SNS.
+GitHub Actions is the primary incident signal. To add push alerts, run one
+external monitor against `/api/health` and route failures to the maintainer
+channel.
 
 ---
 
@@ -160,32 +158,36 @@ analytics would contradict the ephemeral / no-history product boundary.
 
 ```
   Likely causes:
-  ├── nginx upgrade headers misconfigured
-  ├── CloudFront WebSocket behavior disabled
-  └── EC2 security group blocking the upgrade port
+  ├── Caddy reverse proxy not running
+  ├── OCI security list or host firewall blocking 443
+  └── DNS still pointing at the retired AWS/old OCI address
 
-  → Check the latest CDK diff first.
+  → Check Caddy logs, DNS, and the latest OCI deploy workflow first.
 ```
 
 ---
 
 ## 🚑 Recovery Playbook
 
-### EC2 path
+### OCI path
 
 ```
-  1.  Re-run the latest successful "Deploy to AWS" workflow from the
-      Actions tab. This re-pushes the most recent ECR image tag and
-      re-issues the SSM restart.
+  1.  Re-run the latest successful "Deploy to OCI" workflow from the
+      Actions tab. This resolves the Docker Hub digest again, restarts
+      the systemd unit over SSH, and rolls back if health fails.
 
-  2.  If the EC2 instance itself is gone:
-      Redeploy the CDK stack from  cdk/  — the bootstrap script
-      idempotently re-installs the systemd unit and Docker.
+  2.  If the VM is reachable but the app is unhealthy:
+      SSH to  ubuntu@oci.yasp.team  and inspect  yasp  /  caddy
+      systemd status plus recent journals.
+
+  3.  If the OCI instance itself is gone:
+      Recreate it from  docs/oci-always-free.md  and point DNS at the
+      reserved public IP.
       Active rooms are lost; that is expected.
 
-  3.  CloudFront keeps serving the static SPA shell from cache during
-      the outage. Users see the app load but realtime fail. The client's
-      recovery UX (Retry · compatibility mode · diagnostics) surfaces this.
+  4.  During an outage, users may still have the app shell in their browser
+      cache but realtime will fail. The client's recovery UX (Retry,
+      compatibility mode, diagnostics) surfaces this.
 ```
 
 ### Plain Docker path

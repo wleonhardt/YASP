@@ -68,7 +68,7 @@ Important limitations:
   image locally as `linux/arm64` until a multi-arch image is published.
 - On E2.1.Micro, use the public Docker Hub image and avoid local builds.
 
-Current OCI staging deployment:
+Current OCI deployment:
 
 | Resource | Value |
 |---|---|
@@ -434,7 +434,9 @@ curl -i -N \
 
 ## GitHub-Driven Deploys
 
-`.github/workflows/deploy-oci.yml` mirrors the AWS deployment flow:
+`.github/workflows/deploy-oci.yml` is the only automatic production deployment
+workflow. The retired AWS deploy workflow has been removed; the CDK stack
+remains available only for intentional manual AWS deployments.
 
 1. `CI` succeeds.
 2. `Docker Publish` pushes `wleonhardt/yasp:main`.
