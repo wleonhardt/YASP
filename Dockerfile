@@ -52,7 +52,7 @@ ENV PORT=3001
 
 EXPOSE 3001
 
-# Drop root. The official node:20-alpine image pre-creates a `node` user
+# Drop root. The official node:26-alpine image pre-creates a `node` user
 # (uid 1000). We don't chown /app — world-read perms are sufficient for a
 # read-only runtime and avoid a large COW layer.
 USER node
