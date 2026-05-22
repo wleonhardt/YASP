@@ -93,6 +93,34 @@ function resetRoundState(room: Room): void {
   room.revealed = false;
 }
 
+function appendSessionRoundSnapshot(room: Room): void {
+  const stats = computeStats(room.votes, room.deck.cards);
+  const snapshot: SessionRoundSnapshot = {
+    roundNumber: room.roundNumber,
+    storyLabel: room.currentStoryLabel,
+    revealedAt: now(),
+    deck: room.deck,
+    participants: Array.from(room.participants.values()).map((p) => ({
+      participantId: p.id,
+      name: p.name,
+      role: p.role,
+      vote: room.votes.get(p.id) ?? null,
+      connected: p.connected,
+    })),
+    stats,
+  };
+  room.sessionRounds.push(snapshot);
+}
+
+function revealRoomWithSnapshot(room: Room): void {
+  if (room.revealed) {
+    return;
+  }
+
+  room.revealed = true;
+  appendSessionRoundSnapshot(room);
+}
+
 export function allConnectedVotersVoted(room: Room): boolean {
   let hasVoter = false;
   for (const participant of room.participants.values()) {
@@ -387,24 +415,7 @@ export class RoomService {
       return fail({ code: "NOT_ALLOWED", message: "Not allowed to reveal votes" });
     }
 
-    room.revealed = true;
-
-    const stats = computeStats(room.votes, room.deck.cards);
-    const snapshot: SessionRoundSnapshot = {
-      roundNumber: room.roundNumber,
-      storyLabel: room.currentStoryLabel,
-      revealedAt: now(),
-      deck: room.deck,
-      participants: Array.from(room.participants.values()).map((p) => ({
-        participantId: p.id,
-        name: p.name,
-        role: p.role,
-        vote: room.votes.get(p.id) ?? null,
-        connected: p.connected,
-      })),
-      stats,
-    };
-    room.sessionRounds.push(snapshot);
+    revealRoomWithSnapshot(room);
 
     touchRoom(room);
     this.saveRoom(room);
@@ -418,26 +429,9 @@ export class RoomService {
       return success({ room, changed: false });
     }
 
-    // Mirror the pre-Phase-3 socket callback behavior: auto-reveal flips the
-    // reveal bit without extending last-activity / expiry.
-    room.revealed = true;
-
-    const autoStats = computeStats(room.votes, room.deck.cards);
-    const autoSnapshot: SessionRoundSnapshot = {
-      roundNumber: room.roundNumber,
-      storyLabel: room.currentStoryLabel,
-      revealedAt: now(),
-      deck: room.deck,
-      participants: Array.from(room.participants.values()).map((p) => ({
-        participantId: p.id,
-        name: p.name,
-        role: p.role,
-        vote: room.votes.get(p.id) ?? null,
-        connected: p.connected,
-      })),
-      stats: autoStats,
-    };
-    room.sessionRounds.push(autoSnapshot);
+    // Mirror the pre-Phase-3 socket callback behavior: auto-reveal writes the
+    // reveal snapshot without extending last-activity / expiry.
+    revealRoomWithSnapshot(room);
 
     this.saveRoom(room);
     return success({ room, changed: true });
@@ -737,7 +731,7 @@ export class RoomService {
     stopRoomTimer(room);
     room.timer.remainingSeconds = 0;
     room.timer.completedAt = now();
-    room.revealed = true;
+    revealRoomWithSnapshot(room);
     touchRoom(room);
     this.saveRoom(room);
     return success({ room });

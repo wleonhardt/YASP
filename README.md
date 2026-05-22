@@ -308,11 +308,22 @@ The image ships a `HEALTHCHECK` out of the box.
   │  CloudFront + WAF + Basic Auth + EC2 + nginx + Docker.     │
   │  See  cdk/README.md  for the full stack.                   │
   │  Memory-only by default — Redis not wired in by design.    │
+  │                                                             │
+  │  Option C: OCI Always Free                                  │
+  │  ─────────────────────                                      │
+  │  One Always Free VM + Docker + Caddy in us-ashburn-1.      │
+  │  See  docs/oci-always-free.md  for the CLI runbook.        │
   └─────────────────────────────────────────────────────────────┘
 ```
 
-Operational runbook → [docs/operations-runbook.md](./docs/operations-runbook.md)  
-Branch protection + CI gates → [docs/branch-protection.md](./docs/branch-protection.md)
+- Operational runbook → [docs/operations-runbook.md](./docs/operations-runbook.md)
+- OCI Always Free runbook → [docs/oci-always-free.md](./docs/oci-always-free.md)
+- Branch protection + CI gates → [docs/branch-protection.md](./docs/branch-protection.md)
+
+OCI Ampere A1 is Arm-based. Build a `linux/arm64` image on the VM or publish a
+multi-arch image before using that path; if A1 capacity is unavailable, the
+Always Free `VM.Standard.E2.1.Micro` fallback can run the current `linux/amd64`
+Docker Hub image.
 
 ---
 

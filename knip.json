@@ -20,8 +20,10 @@
         "eslint-plugin-react-hooks",
         "globals",
         "prettier",
-        "concurrently"
-      ]
+        "concurrently",
+        "ws"
+      ],
+      "ignoreBinaries": ["cdk"]
     },
     "shared": {
       "entry": ["src/index.ts"],

@@ -1012,6 +1012,24 @@ describe("RoomService timer controls", () => {
     expect(completed.data.room.timer.remainingSeconds).toBe(0);
     expect(completed.data.room.timer.completedAt).not.toBeNull();
     expect(completed.data.room.revealed).toBe(true);
+    expect(completed.data.room.sessionRounds).toHaveLength(1);
+    expect(completed.data.room.sessionRounds[0]?.participants[0]?.vote).toBe(null);
+  });
+
+  it("does not duplicate the reveal snapshot when a timer completes after manual reveal", () => {
+    const create = service.createRoom("s1", "sock-1", "Alice", "voter");
+    if (!create.ok) return;
+    const roomId = create.data.room.id;
+
+    service.castVote(roomId, "s1", "5");
+    service.startTimer(roomId, "s1");
+    const revealed = service.revealVotes(roomId, "s1");
+    expect(revealed.ok).toBe(true);
+    const completed = service.completeTimer(roomId);
+    expect(completed.ok).toBe(true);
+    if (!completed.ok) return;
+    expect(completed.data.room.sessionRounds).toHaveLength(1);
+    expect(completed.data.room.sessionRounds[0]?.participants[0]?.vote).toBe("5");
   });
 
   it("rate-limits honk and keeps it moderator-only", () => {
