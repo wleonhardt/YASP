@@ -83,7 +83,7 @@ describe("Dockerfile runtime posture (PR D)", () => {
   const dockerfilePath = fileURLToPath(new URL("../../Dockerfile", import.meta.url));
   const dockerfile = readFileSync(dockerfilePath, "utf8");
   const expectedNodeBaseImage =
-    "node:26-alpine@sha256:e71ac5e964b9201072425d59d2e876359efa25dc96bb1768cb73295728d6e4ea";
+    "node:26-alpine@sha256:7c6af15abe4e3de859690e7db171d0d711bf37d27528eddfe625b2fe89e097f8";
 
   it("runs the production stage as the non-root `node` user (F-14)", () => {
     assert.ok(/\nUSER node\b/.test(dockerfile), "Expected `USER node` in the Dockerfile production stage");
