@@ -24,7 +24,7 @@
     "@types/node": "^25.9.1",
     "ioredis-mock": "^8.9.0",
     "socket.io-client": "^4.8.3",
-    "tsx": "^4.22.3",
-    "vitest": "^4.1.7"
+    "tsx": "^4.22.4",
+    "vitest": "^4.1.8"
   }
 }
