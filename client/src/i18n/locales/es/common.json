@@ -113,6 +113,34 @@
     "musicOff": "Desactivar música",
     "musicVolume": "Volumen de la música"
   },
+  "arcadeGame": {
+    "label": "Minijuego",
+    "play": "Jugar",
+    "playAgain": "Jugar otra vez",
+    "score": "Puntos: {{score}}",
+    "best": "Tu mejor marca en esta ronda: {{score}}",
+    "gameOver": "Fin de la partida. Puntos: {{score}}",
+    "paused": "En pausa. Selecciona el juego para continuar.",
+    "exitHint": "Pulsa Escape para parar.",
+    "highScores": "Mejores puntuaciones",
+    "playerColumn": "Jugador",
+    "roundColumn": "Esta ronda",
+    "sessionColumn": "Sesión",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Pulsa Espacio o toca para saltar por los huecos entre los bloqueos."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Muévete con las flechas o el puntero. Mantén Espacio o pulsa para disparar."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Apunta con las flechas o el puntero. Pulsa Espacio o toca para lanzar una onda y detener las incidencias antes de que lleguen a los servidores."
+      }
+    }
+  },
   "theme": {
     "appearance": "Apariencia",
     "switchToCalm": "Cambiar al modo tranquilo",

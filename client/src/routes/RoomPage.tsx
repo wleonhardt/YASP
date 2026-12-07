@@ -27,6 +27,8 @@ import { useSession } from "../hooks/useSession";
 import { useSocket } from "../hooks/useSocket";
 import { useRoomTheme } from "../hooks/useTheme";
 import { useRoomSoundEffects } from "../arcade/audio/useArcadeAudio";
+import { ArcadeGame } from "../components/ArcadeGame";
+import { ArcadeScoreboard } from "../components/ArcadeScoreboard";
 import {
   buildRoundReport,
   formatRoundReportTime,
@@ -85,6 +87,7 @@ export function RoomPage() {
     pauseTimer,
     resetTimer: resetSharedTimer,
     honkTimer,
+    submitArcadeScore,
     updateSettings,
   } = useRoom(connection.socket, sessionId);
 
@@ -677,6 +680,15 @@ export function RoomPage() {
     return result.ok;
   }, [actionsDisabled, honkTimer, roomId]);
 
+  const handleSubmitArcadeScore = useCallback(
+    (roundNumber: number, score: number) => {
+      if (roomId) {
+        submitArcadeScore(roomId, roundNumber, score);
+      }
+    },
+    [roomId, submitArcadeScore]
+  );
+
   const handleUpdateSettings = useCallback(
     async (settings: Partial<RoomSettings>) => {
       if (!roomId || actionsDisabled) {
@@ -952,29 +964,43 @@ export function RoomPage() {
               disabled={actionsDisabled}
             />
             {state.revealed ? (
-              <ResultsPanel
-                state={state}
-                onCopyRoundSummary={isMeModerator(state) ? handleCopyRoundSummary : undefined}
-                onOpenRoundReport={() => setRoundReportOpen(true)}
-                roundReportButtonRef={roundReportButtonRef}
-                onOpenSessionReport={
-                  state.sessionRounds.length > 0 ? () => setSessionReportOpen(true) : undefined
-                }
-                onCopySessionSummary={
-                  isMeModerator(state) && state.sessionRounds.length > 0
-                    ? handleCopySessionSummary
-                    : undefined
-                }
-                sessionReportButtonRef={sessionReportButtonRef}
-              />
+              <>
+                <ResultsPanel
+                  state={state}
+                  onCopyRoundSummary={isMeModerator(state) ? handleCopyRoundSummary : undefined}
+                  onOpenRoundReport={() => setRoundReportOpen(true)}
+                  roundReportButtonRef={roundReportButtonRef}
+                  onOpenSessionReport={
+                    state.sessionRounds.length > 0 ? () => setSessionReportOpen(true) : undefined
+                  }
+                  onCopySessionSummary={
+                    isMeModerator(state) && state.sessionRounds.length > 0
+                      ? handleCopySessionSummary
+                      : undefined
+                  }
+                  sessionReportButtonRef={sessionReportButtonRef}
+                />
+                <ArcadeScoreboard state={state} />
+              </>
             ) : (
-              <VoteDeck
-                state={state}
-                selectedCard={selectedCard}
-                onVote={handleVote}
-                onClearVote={handleClearVote}
-                disabled={actionsDisabled}
-              />
+              <>
+                <VoteDeck
+                  state={state}
+                  selectedCard={selectedCard}
+                  onVote={handleVote}
+                  onClearVote={handleClearVote}
+                  disabled={actionsDisabled}
+                />
+                {localUserHasVoted || getSelf(state)?.role === "spectator" ? (
+                  <ArcadeGame
+                    key={state.roundNumber}
+                    roomId={state.id}
+                    roundNumber={state.roundNumber}
+                    bestScore={state.arcade.roundScores[state.me.participantId ?? ""] ?? 0}
+                    onSubmitScore={handleSubmitArcadeScore}
+                  />
+                ) : null}
+              </>
             )}
           </div>
 

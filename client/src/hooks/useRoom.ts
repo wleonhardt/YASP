@@ -216,6 +216,14 @@ export function useRoom(socket: Socket, sessionId: string) {
     [emitAck]
   );
 
+  /** Sent without an ack: a rejected score, such as one for a round that has moved on, is not an error worth showing. */
+  const submitArcadeScore = useCallback(
+    (roomId: string, roundNumber: number, score: number) => {
+      socket.emit("submit_arcade_score", { roomId, roundNumber, score });
+    },
+    [socket]
+  );
+
   const updateSettings = useCallback(
     async (roomId: string, settings: Partial<RoomSettings>): Promise<AckResult> => {
       return emitAck("update_settings", { roomId, settings });
@@ -247,6 +255,7 @@ export function useRoom(socket: Socket, sessionId: string) {
     pauseTimer,
     resetTimer,
     honkTimer,
+    submitArcadeScore,
     updateSettings,
   };
 }

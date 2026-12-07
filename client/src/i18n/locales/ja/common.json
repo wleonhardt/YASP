@@ -113,6 +113,34 @@
     "musicOff": "音楽をオフにする",
     "musicVolume": "音楽の音量"
   },
+  "arcadeGame": {
+    "label": "ミニゲーム",
+    "play": "プレイ",
+    "playAgain": "もう一度プレイ",
+    "score": "スコア: {{score}}",
+    "best": "このラウンドの自己ベスト: {{score}}",
+    "gameOver": "ゲームオーバー。スコア: {{score}}",
+    "paused": "一時停止中。ゲームを選択すると再開します。",
+    "exitHint": "Escape キーで終了します。",
+    "highScores": "ハイスコア",
+    "playerColumn": "プレイヤー",
+    "roundColumn": "このラウンド",
+    "sessionColumn": "セッション",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "スペースキーを押すかタップして、ブロッカーのすき間を跳び抜けます。"
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "矢印キーかポインターで移動します。スペースキーを押し続けるか、押して発射します。"
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "矢印キーかポインターで狙います。スペースキーを押すかタップして衝撃波を起こし、インシデントがサーバーに届く前に止めます。"
+      }
+    }
+  },
   "theme": {
     "appearance": "表示",
     "switchToCalm": "落ち着いたモードに切り替え",

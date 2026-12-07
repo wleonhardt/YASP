@@ -113,6 +113,34 @@
     "musicOff": "Couper la musique",
     "musicVolume": "Volume de la musique"
   },
+  "arcadeGame": {
+    "label": "Mini-jeu",
+    "play": "Jouer",
+    "playAgain": "Rejouer",
+    "score": "Score : {{score}}",
+    "best": "Votre meilleur score de ce tour : {{score}}",
+    "gameOver": "Partie terminée. Score : {{score}}",
+    "paused": "En pause. Sélectionnez le jeu pour continuer.",
+    "exitHint": "Appuyez sur Échap pour arrêter.",
+    "highScores": "Meilleurs scores",
+    "playerColumn": "Joueur",
+    "roundColumn": "Ce tour",
+    "sessionColumn": "Session",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Appuyez sur Espace ou touchez l’écran pour sauter à travers les passages entre les obstacles."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Déplacez-vous avec les flèches ou le pointeur. Maintenez Espace ou appuyez pour tirer."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Visez avec les flèches ou le pointeur. Appuyez sur Espace ou touchez l’écran pour déclencher une onde et arrêter les incidents avant qu’ils n’atteignent les serveurs."
+      }
+    }
+  },
   "theme": {
     "appearance": "Apparence",
     "switchToCalm": "Passer en mode calme",

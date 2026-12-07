@@ -113,6 +113,34 @@
     "musicOff": "关闭音乐",
     "musicVolume": "音乐音量"
   },
+  "arcadeGame": {
+    "label": "小游戏",
+    "play": "开始游戏",
+    "playAgain": "再玩一次",
+    "score": "得分：{{score}}",
+    "best": "你本轮的最高分：{{score}}",
+    "gameOver": "游戏结束。得分：{{score}}",
+    "paused": "已暂停。选中游戏即可继续。",
+    "exitHint": "按 Escape 键停止。",
+    "highScores": "高分榜",
+    "playerColumn": "玩家",
+    "roundColumn": "本轮",
+    "sessionColumn": "本次会话",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "按空格键或点按，从阻碍之间的缺口跳过去。"
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "用方向键或指针移动。按住空格键或按下即可开火。"
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "用方向键或指针瞄准。按空格键或点按引爆冲击波，在故障到达服务器之前拦住它们。"
+      }
+    }
+  },
   "theme": {
     "appearance": "外观",
     "switchToCalm": "切换到平静模式",

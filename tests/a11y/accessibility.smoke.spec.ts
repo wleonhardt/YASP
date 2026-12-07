@@ -130,3 +130,23 @@ test("Press Start screen is free of detectable accessibility violations", async 
   await dialog.getByRole("button", { name: "Start quiet" }).click();
   await expect(dialog).toBeHidden();
 });
+
+test("mini-game is free of detectable accessibility violations, waiting and in play", async ({ page }) => {
+  await createRoom(page);
+  const isCalm = await page.evaluate(() => !document.documentElement.hasAttribute("data-arcade"));
+  test.skip(isCalm, "Calm themes have no mini-game");
+
+  await page.getByRole("button", { name: "5", exact: true }).click();
+  const play = page.getByRole("button", { name: "Play", exact: true });
+  await expect(play).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+
+  await play.click();
+  const game = page.getByRole("application");
+  await expect(game).toBeFocused();
+  await expectNoAccessibilityViolations(page);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Play again" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "5", exact: true })).toHaveAttribute("aria-pressed", "true");
+});

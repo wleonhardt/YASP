@@ -375,3 +375,67 @@
   width: 100%;
   accent-color: var(--color-accent);
 }
+
+/* ─── Mini-game and scoreboard ────────────────────────────── */
+
+.arcade-game,
+.arcade-scoreboard {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.arcade-game__how-to,
+.arcade-game__attract p,
+.arcade-game__status {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.arcade-game__attract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.arcade-game__play {
+  display: grid;
+  gap: var(--space-2);
+  width: min(480px, 100%);
+}
+
+/* Drawn at 240x160 and scaled up, so the pixels stay crisp and cheap. */
+.arcade-game__canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-bg);
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+/* A drag over the game steers it instead of scrolling the page, but only
+   once the game has been chosen. */
+.arcade-game__canvas:focus {
+  touch-action: none;
+}
+
+.arcade-game__status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-meta);
+}
+
+.arcade-scoreboard h2 {
+  margin: 0;
+}
+
+.arcade-scoreboard td:not(:first-child),
+.arcade-scoreboard th:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

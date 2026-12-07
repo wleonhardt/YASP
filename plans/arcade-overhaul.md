@@ -62,6 +62,30 @@ out.
     the gapless-loop check, which needs a real track.
 - 2026-12-07: The pilot track for `neon-grid` was commissioned from AiFi in
   its own session. The other seven wait on what the pilot teaches.
+- 2026-12-07: Phases A5 and A6 landed together: three mini-games and the
+  room scoreboard.
+  - The owner reviewed the game list and asked for games that are not
+    head-to-head and stay small. The launch set changed to a one-button hop
+    game, a fixed shooter, and a missile-defence game. The owner kept
+    per-person scores, as ADR 0005 already described.
+  - The server half is `submit_arcade_score`, `validateArcadeScore`,
+    `RoomService.submitArcadeScore`, and `Room.arcade`. Submitting a score
+    does not count as room activity, so playing cannot keep a room alive.
+    Rooms stored before this change deserialize with empty scores.
+  - `client/src/arcade/random.ts` now holds the seeded generator and
+    `pickForRound`, which both `pickTheme` and `pickGame` use.
+  - Each game is a plain object with `step`, `draw`, `score`, and `over`,
+    built from a seeded generator and tested without a browser. The three
+    chunks are 0.5 to 0.8 KB gzipped each and load only when someone presses
+    Play.
+  - `GameCanvas` runs the fixed-step loop and the input. `ArcadeGame` is the
+    panel under the vote deck. `ArcadeScoreboard` is the table under the
+    results. All three render nothing in Calm.
+  - The room route's main bundle grew by about 4 KB gzipped, most of it the
+    new strings in nine locales.
+  - Two game sounds were added: a blip per point and a crunch on game over.
+  - Not done yet: the fourth game, and a check on a real phone. Touch input
+    was exercised only through synthetic pointer events.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -281,10 +305,15 @@ spectators, and they end the instant votes are revealed.
 
 - A game never blocks voting. "Change vote" stays visible and usable the whole
   time.
-- A game shows an attract screen and starts only on an explicit key press or
-  tap. Focus is never moved into it, and Escape leaves it.
-- Every game works with one button plus optional left and right, on keyboard
-  and touch.
+- A game shows an attract screen and starts only when the person presses
+  Play. Nothing loads and focus does not move before that. Escape stops the
+  game and returns focus to the Play button.
+- A game advances only while its canvas has focus. Clicking anywhere else,
+  for example to change a vote, pauses it.
+- Every game uses only Space and the arrow keys, or the pointer. Number keys
+  are left alone because they cast votes.
+- Games are not head-to-head. Everyone plays the same seeded level on their
+  own, and nothing one player does affects another.
 - Games render at 240×160 and scale up with `image-rendering: pixelated`. This
   is the authentic look and it keeps the fill cost tiny.
 - Logic runs on a fixed 30 Hz step with a seeded random generator, so everyone
@@ -296,14 +325,17 @@ spectators, and they end the instant votes are revealed.
   optional decoration, so screen-reader users are told a game is available and
   nothing more is announced while it runs.
 
-Launch set, all original:
+Launch set, all original. Each borrows a genre's mechanics and nothing else:
 
 | Game | Genre | Play |
 |---|---|---|
-| Bug Blaster | Fixed shooter | Bugs march down the backlog. Slide and zap them before they reach production. |
-| Scope Creep | Catcher | Catch falling story points and dodge the creeping blobs that grow your basket's load. |
-| Sprint Runner | One-button runner | Jump blockers and meetings as the sprint speeds up. |
-| Stack Overflow | Timing stacker | Drop each block onto the tower. Overhang is sliced off, and the tower narrows. |
+| Blocker Hop | One-button hopper | Hop a ticket through the gaps between blockers. The gaps narrow and the pace rises. |
+| Bug Blaster | Fixed shooter | Bugs march down the backlog. Slide and zap them before they reach production. Three lives. |
+| Uptime Defense | Missile defence | Incidents fall toward four servers. Set off blasts to stop them. The game ends when the last server is down. |
+
+Planned fourth game: a flap-and-bump arena game, after the visual phases.
+Pinball was considered and dropped, because believable ball physics and a
+table layout would cost far more code than the other games combined.
 
 ### Room scoreboard
 
@@ -317,15 +349,18 @@ shape is fixed by ADR 0005:
 - `PublicRoomState` gains `arcade: { roundScores, sessionTotals }`, keyed by
   participant id. Round scores clear when the round advances and roll into the
   session totals.
-- The client submits once when a game ends, and once more on reveal if a game
-  was still running.
+- The client submits when a game ends or is stopped, and once more on reveal
+  if a game was still running. It sends a score only when it beats the best
+  already sent, and it does not wait for an ack: a rejected score is dropped
+  silently.
 - Scores are self-reported and cannot be verified. That is acceptable for a
   toy leaderboard, and the validation above is what bounds the damage.
 - Scores live inside the existing room record, in memory or in the existing
   `yasp:room:{roomId}` Redis value, and expire with the room.
 
-The scoreboard appears beside the results after reveal as a "HIGH SCORES"
-table. It is hidden in Calm mode.
+The scoreboard appears under the results after reveal as a "High scores"
+table with one row per person who has scored: their score this round and
+their session total. It is hidden in Calm mode.
 
 ## Calm mode and accessibility
 
@@ -348,7 +383,8 @@ client/src/arcade/
   events.ts            diffRoomState, pure
   themes/
     registry.ts        the eight theme definitions
-    pick.ts            pickTheme and pickGame, pure
+    pick.ts            pickTheme, pure
+  random.ts            seeded generator and pickForRound, pure
   fx/
     engine.ts          canvas, particle pool, frame loop
     tier.ts            tier detection and watchdog, pure
@@ -358,8 +394,12 @@ client/src/arcade/
     music.ts           streaming player
   games/
     types.ts           Game interface
-    GameHost.tsx       lazy loading, input, lifecycle, score submit
-    bug-blaster.ts  scope-creep.ts  sprint-runner.ts  stack-overflow.ts
+    index.ts           pickGame and the lazy loaders
+    blockerHop.ts  bugBlaster.ts  uptimeDefense.ts
+client/src/components/
+  GameCanvas.tsx       fixed-step loop, keyboard and pointer input
+  ArcadeGame.tsx       the panel: Play, lifecycle, score submit
+  ArcadeScoreboard.tsx the high-score table
 client/src/styles/arcade.css  font faces and shared [data-arcade] rules
 client/src/styles/themes/   one CSS file per theme
 client/public/cursors/      SVG cursor sets
@@ -378,8 +418,8 @@ Each phase is one reviewable pull request that passes every gate in
 | A2 | Cursor sets, ambient backgrounds, round-change wipe and title card | Visual check in every theme, reduced-motion check |
 | A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen | Event diff tests, tier tests, throttled-CPU profile |
 | A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
-| A5 | Game host and the four games, client-only | Game logic tests on the fixed-step core, keyboard and touch check |
-| A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table | Server tests including Redis mock, validator tests |
+| A5 | Game host and three games, client-only. Done 2026-12-07; a fourth game is planned. | Game logic tests on the fixed-step core, keyboard and touch check |
+| A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table. Done 2026-12-07. | Server tests including Redis mock, validator tests |
 | A7 | Landing-page attract mode, docs, accessibility audit update, changelog | Full gate run, manual moderator and voter smoke pass |
 
 ## Risks

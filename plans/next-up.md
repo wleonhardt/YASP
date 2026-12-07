@@ -4,15 +4,17 @@
 
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
-  Done: A0 (plan and ADR), A1 (theme engine), and the sound work pulled
+  Done: A0 (plan and ADR), A1 (theme engine), the sound work pulled
   forward from A3 and A4 (event diff, sound effects, Press Start, music
-  player). Next, in order:
+  player), and A5 with A6 (three mini-games and the room scoreboard). Next,
+  in order:
   1. Add the `neon-grid` pilot track from AiFi to `MUSIC_TRACKS`, check the
      loop seam in Chrome, Firefox, and Safari, then commission the other
      seven tracks.
   2. Duck the music under the timer's final countdown.
   3. Phase A2: cursor sets, ambient backgrounds, and the round-change wipe.
   4. The rest of A3: the effects engine and its tiers.
+  5. Try the mini-games on a real phone, then add the fourth game.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.
@@ -28,6 +30,11 @@
 
 ## Done
 
+- 2026-12-07: Arcade mini-games and scoreboard (phases A5 and A6). Blocker
+  Hop, Bug Blaster, and Uptime Defense, one per round via `pickGame`, offered
+  under the vote deck once a person has voted. Scores go to the server
+  through `submit_arcade_score` and show per person in a "High scores" table
+  after reveal.
 - 2026-12-07: Arcade sound. Synthesized sound effects driven by
   `diffRoomState`, the Press Start sound choice, and a streaming music player
   with a top-bar music button and sound settings. No music track ships yet.

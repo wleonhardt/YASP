@@ -1,0 +1,37 @@
+export const GAME_WIDTH = 240;
+export const GAME_HEIGHT = 160;
+export const STEPS_PER_SECOND = 30;
+
+/** What the player is doing during one fixed step. */
+export type GameInput = {
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  /** Space or the pointer is held down. */
+  fire: boolean;
+  /** True only on the step in which Space or the pointer went down. */
+  firePressed: boolean;
+  /** Where the pointer is, in game pixels. Null while the keyboard is in use. */
+  pointer: { x: number; y: number } | null;
+};
+
+/** Colours a game draws with, read from the active theme's tokens. */
+export type GamePalette = {
+  background: string;
+  ink: string;
+  dim: string;
+  accent: string;
+  danger: string;
+};
+
+export type Game = {
+  /** Advances the game by one step of 1 / STEPS_PER_SECOND seconds. */
+  step(input: GameInput): void;
+  draw(context: CanvasRenderingContext2D, palette: GamePalette): void;
+  score(): number;
+  over(): boolean;
+};
+
+/** Builds a game whose level comes only from `random`, so a seed fixes the level. */
+export type CreateGame = (random: () => number) => Game;

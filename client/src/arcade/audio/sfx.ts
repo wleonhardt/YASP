@@ -1,7 +1,8 @@
 import { playSequence, type ToneSpec } from "../../lib/audio";
 import type { ArcadeEvent } from "../events";
 
-type SoundName = ArcadeEvent["type"] | "reveal_consensus" | "reveal_split";
+type GameSoundName = "game_score" | "game_over";
+type SoundName = ArcadeEvent["type"] | "reveal_consensus" | "reveal_split" | GameSoundName;
 
 /**
  * Every arcade sound effect, synthesized from a handful of oscillator notes
@@ -48,6 +49,13 @@ const SOUNDS: Record<SoundName, ToneSpec[]> = {
   ],
   // Power-down.
   player_left: [{ at: 0, duration: 0.35, frequency: 440, endFrequency: 110, volume: 0.06, type: "triangle" }],
+  // Mini-game point: one short blip.
+  game_score: [{ at: 0, duration: 0.05, frequency: 880, volume: 0.05, type: "square" }],
+  // Mini-game over: a small crunch and a falling tone.
+  game_over: [
+    { at: 0, duration: 0.25, frequency: 1800, endFrequency: 200, volume: 0.1, type: "noise" },
+    { at: 0, duration: 0.4, frequency: 330, endFrequency: 82, volume: 0.07, type: "square" },
+  ],
 };
 
 function soundFor(event: ArcadeEvent): SoundName {
@@ -59,5 +67,9 @@ function soundFor(event: ArcadeEvent): SoundName {
 
 export function playEventSound(event: ArcadeEvent) {
   const name = soundFor(event);
+  void playSequence(SOUNDS[name], `arcade:${name}`);
+}
+
+export function playGameSound(name: GameSoundName) {
   void playSequence(SOUNDS[name], `arcade:${name}`);
 }

@@ -113,6 +113,34 @@
     "musicOff": "Turn music off",
     "musicVolume": "Music volume"
   },
+  "arcadeGame": {
+    "label": "Mini-game",
+    "play": "Play",
+    "playAgain": "Play again",
+    "score": "Score: {{score}}",
+    "best": "Your best this round: {{score}}",
+    "gameOver": "Game over. Score: {{score}}",
+    "paused": "Paused. Select the game to continue.",
+    "exitHint": "Press Escape to stop.",
+    "highScores": "High scores",
+    "playerColumn": "Player",
+    "roundColumn": "This round",
+    "sessionColumn": "Session",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Press Space or tap to hop through the gaps between blockers."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Move with the arrow keys or the pointer. Hold Space or press down to fire."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Aim with the arrow keys or the pointer. Press Space or tap to set off a blast and stop incidents before they reach the servers."
+      }
+    }
+  },
   "theme": {
     "appearance": "Appearance",
     "switchToCalm": "Switch to calm mode",

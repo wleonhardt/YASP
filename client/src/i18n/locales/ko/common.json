@@ -113,6 +113,34 @@
     "musicOff": "음악 끄기",
     "musicVolume": "음악 음량"
   },
+  "arcadeGame": {
+    "label": "미니게임",
+    "play": "플레이",
+    "playAgain": "다시 플레이",
+    "score": "점수: {{score}}",
+    "best": "이번 라운드 내 최고 점수: {{score}}",
+    "gameOver": "게임 오버. 점수: {{score}}",
+    "paused": "일시 중지됨. 게임을 선택하면 계속됩니다.",
+    "exitHint": "Escape 키를 누르면 종료됩니다.",
+    "highScores": "최고 점수",
+    "playerColumn": "플레이어",
+    "roundColumn": "이번 라운드",
+    "sessionColumn": "세션",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "스페이스 키를 누르거나 탭해서 블로커 사이의 틈을 뛰어넘으세요."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "화살표 키나 포인터로 이동하세요. 스페이스 키를 누르고 있거나 눌러서 발사하세요."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "화살표 키나 포인터로 조준하세요. 스페이스 키를 누르거나 탭해서 충격파를 일으켜 장애가 서버에 닿기 전에 막으세요."
+      }
+    }
+  },
   "theme": {
     "appearance": "표시",
     "switchToCalm": "차분한 모드로 전환",

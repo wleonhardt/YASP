@@ -35,6 +35,19 @@ function createSocketMock(): Socket {
 }
 
 describe("useRoom", () => {
+  it("emits submit_arcade_score without waiting for an ack", () => {
+    const socket = createSocketMock();
+    const { result } = renderHook(() => useRoom(socket, "session-1"));
+
+    act(() => result.current.submitArcadeScore("ROOM01", 2, 150));
+
+    expect(socket.emit).toHaveBeenCalledWith("submit_arcade_score", {
+      roomId: "ROOM01",
+      roundNumber: 2,
+      score: 150,
+    });
+  });
+
   it("emits update_settings with the expected payload", async () => {
     const socket = createSocketMock();
     const { result } = renderHook(() => useRoom(socket, "session-1"));
