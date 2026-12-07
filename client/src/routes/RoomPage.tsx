@@ -24,6 +24,7 @@ import { getNextRovingValue } from "../lib/rovingFocus";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../hooks/useSession";
 import { useSocket } from "../hooks/useSocket";
+import { useRoomTheme } from "../hooks/useTheme";
 import {
   buildRoundReport,
   formatRoundReportTime,
@@ -112,6 +113,7 @@ export function RoomPage() {
         ? t("documentTitle.join", { roomId })
         : t("documentTitle.joining", { roomId });
   useDocumentTitle(roomTitle);
+  useRoomTheme(roomId ?? "", roomState?.roundNumber ?? 1);
   const serverClockOffsetMs = useServerClockOffset(connection.socket, Boolean(roomState));
 
   const autoJoinAttempted = useRef(false);

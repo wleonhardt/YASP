@@ -98,8 +98,24 @@
   },
   "theme": {
     "appearance": "Darstellung",
-    "switchToLight": "Zum hellen Modus wechseln",
-    "switchToDark": "Zum dunklen Modus wechseln"
+    "switchToCalm": "Zum ruhigen Modus wechseln",
+    "switchToArcade": "Zum Arcade-Modus wechseln",
+    "pickerLabel": "Design",
+    "arcadeGroup": "Arcade",
+    "arcadeEveryRound": "Jede Runde ein neues Design",
+    "calmGroup": "Ruhig",
+    "calmDark": "Ruhig dunkel",
+    "calmLight": "Ruhig hell",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

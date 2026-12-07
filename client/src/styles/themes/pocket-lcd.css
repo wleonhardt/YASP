@@ -1,0 +1,47 @@
+[data-arcade="pocket-lcd"] {
+  color-scheme: light;
+
+  --font-display: "Silkscreen", var(--font-sans);
+  --display-adjust: 0.5;
+  --display-tracking: 0;
+
+  --color-bg-base: #b8c492;
+  --color-bg: #c4cfa1;
+  --color-bg-elevated: #d6dfb8;
+  --color-surface: #cbd6aa;
+  --color-surface-strong: #d6dfb8;
+  --color-surface-soft: #bcc897;
+  --color-border: #8a9a66;
+  --color-border-strong: #4a5c33;
+  --color-text: #0f1f0a;
+  --color-text-secondary: #23381a;
+  --color-text-muted: #2e4a22;
+  --color-accent: #1f4d14;
+  --color-accent-strong: #163a0e;
+  --color-on-accent: #d6dfb8;
+  --color-ring: #0f1f0a;
+  --color-success: #1f4d14;
+  --color-warning: #4d3d00;
+  --color-danger: #5c1a1a;
+  --color-info: #1a3352;
+  --color-ready-surface: #b9cf9a;
+  --color-warning-surface: #d0c98f;
+  --color-danger-surface: #d1b99a;
+  --color-info-surface: #b3c7b0;
+  --color-self-surface: #c9d99f;
+  --color-overlay: rgba(15, 31, 10, 0.5);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: linear-gradient(180deg, #c4cfa1 0%, #b8c492 100%);
+
+  --shadow-1: 3px 3px 0 #4a5c33;
+  --shadow-2: 5px 5px 0 #4a5c33;
+  --shadow-3: 7px 7px 0 #4a5c33;
+  --shadow-glow: none;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+}

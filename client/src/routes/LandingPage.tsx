@@ -11,6 +11,7 @@ import { ConnectionStatusNotice } from "../components/ConnectionStatusNotice";
 import { DeckToken } from "../components/DeckToken";
 import { DeckCustomizeModal } from "../components/DeckCustomizeModal";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { ThemePicker } from "../components/ThemePicker";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBaseDeckLabel } from "../i18n/decks";
@@ -148,6 +149,7 @@ export function LandingPage() {
         <div className="landing-page__status">
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <ThemePicker />
           <ThemeToggle />
         </div>
 

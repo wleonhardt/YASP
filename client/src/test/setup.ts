@@ -12,6 +12,7 @@ function resetBrowserTestState(): void {
     window.sessionStorage.clear();
   }
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("data-arcade");
   document.documentElement.lang = "en";
 }
 

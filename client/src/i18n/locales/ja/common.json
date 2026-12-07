@@ -98,8 +98,24 @@
   },
   "theme": {
     "appearance": "表示",
-    "switchToLight": "ライトモードに切り替え",
-    "switchToDark": "ダークモードに切り替え"
+    "switchToCalm": "落ち着いたモードに切り替え",
+    "switchToArcade": "アーケードモードに切り替え",
+    "pickerLabel": "テーマ",
+    "arcadeGroup": "アーケード",
+    "arcadeEveryRound": "ラウンドごとに新しいテーマ",
+    "calmGroup": "落ち着いた表示",
+    "calmDark": "落ち着いた表示（ダーク）",
+    "calmLight": "落ち着いた表示（ライト）",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

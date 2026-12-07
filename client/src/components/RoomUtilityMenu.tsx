@@ -17,6 +17,7 @@ import { ConnectionBadge, getConnectionLabels } from "./ConnectionBadge";
 import { ModeratorDrawer } from "./ModeratorDrawer";
 import { SoundIcon } from "./icons/SoundIcon";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemePicker } from "./ThemePicker";
 import { ThemeToggle } from "./ThemeToggle";
 
 type Props = {
@@ -289,6 +290,7 @@ export function RoomUtilityMenu({
               <div className="room-utility__section">
                 <div className="section-label">{t("theme.appearance")}</div>
                 <ThemeToggle showLabel className="room-utility__theme-toggle" />
+                <ThemePicker />
               </div>
 
               {moderatorControls ? (

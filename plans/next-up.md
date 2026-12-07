@@ -2,12 +2,12 @@
 
 ## Queue
 
-- Arcade overhaul, accepted 2026-12-07. Plan in
+- Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
-  Phase A0 (plan and ADR) is done. Next is phase A1, the theme engine: eight
-  palettes, display fonts, `pickTheme`, settings UI, Calm toggle, and the
-  Press Start screen. The eight AiFi music tracks are independent of the
-  client phases and can start at the same time.
+  Phases A0 (plan and ADR) and A1 (theme engine) are done. Next is phase A2:
+  per-theme cursor sets, ambient CSS backgrounds, and the round-change wipe
+  with its "ROUND N" title card. The eight AiFi music tracks are independent
+  of the client phases and have not been started.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.
@@ -23,6 +23,12 @@
 
 ## Done
 
+- 2026-12-07: Arcade overhaul phase A1, the theme engine. Arcade themes are
+  the default, one shared theme per room per round via `pickTheme`, with
+  eight palettes, eight OFL display fonts, a theme picker, and a one-click
+  Calm toggle that restores the previous dark and light looks. Contrast is
+  enforced by `client/src/arcade/themes/themes.test.ts`, and the Playwright
+  accessibility suite runs in all ten themes.
 - 2026-05-21: Retired the automatic AWS deployment workflow so GitHub-driven
   production releases now target OCI only. The CDK stack remains available as
   manual optional infrastructure, while README, the OCI runbook, the CDK

@@ -98,8 +98,24 @@
   },
   "theme": {
     "appearance": "표시",
-    "switchToLight": "라이트 모드로 전환",
-    "switchToDark": "다크 모드로 전환"
+    "switchToCalm": "차분한 모드로 전환",
+    "switchToArcade": "아케이드 모드로 전환",
+    "pickerLabel": "테마",
+    "arcadeGroup": "아케이드",
+    "arcadeEveryRound": "라운드마다 새 테마",
+    "calmGroup": "차분한 화면",
+    "calmDark": "차분한 다크",
+    "calmLight": "차분한 라이트",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

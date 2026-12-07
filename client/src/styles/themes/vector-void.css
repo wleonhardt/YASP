@@ -1,0 +1,47 @@
+[data-arcade="vector-void"] {
+  color-scheme: dark;
+
+  --font-display: "Share Tech Mono", var(--font-sans);
+  --display-adjust: 0.52;
+  --display-tracking: 0.06em;
+
+  --color-bg-base: #000000;
+  --color-bg: #05070d;
+  --color-bg-elevated: #0f1420;
+  --color-surface: #0a0e17;
+  --color-surface-strong: #121826;
+  --color-surface-soft: #030509;
+  --color-border: #24304a;
+  --color-border-strong: #6f8fd0;
+  --color-text: #eaf6ff;
+  --color-text-secondary: #b4c8e0;
+  --color-text-muted: #9fb4cf;
+  --color-accent: #5dffa1;
+  --color-accent-strong: #8dffbe;
+  --color-on-accent: #00170a;
+  --color-ring: #ffffff;
+  --color-success: #5dffa1;
+  --color-warning: #ffe066;
+  --color-danger: #ff7b7b;
+  --color-info: #7fd0ff;
+  --color-ready-surface: #06200f;
+  --color-warning-surface: #2a240a;
+  --color-danger-surface: #2a0d0d;
+  --color-info-surface: #0a1f2e;
+  --color-self-surface: #0b2417;
+  --color-overlay: rgba(0, 0, 0, 0.84);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: linear-gradient(180deg, #05070d 0%, #000000 100%);
+
+  --shadow-1: 0 0 0 1px #5dffa1;
+  --shadow-2: 0 0 0 1px #5dffa1, 4px 4px 0 #24304a;
+  --shadow-3: 0 0 0 1px #5dffa1, 6px 6px 0 #24304a;
+  --shadow-glow: none;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+}

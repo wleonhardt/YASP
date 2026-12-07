@@ -1,7 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+import { ARCADE_THEME_IDS } from "./client/src/arcade/themes/registry";
 
 const port = 3101;
 const baseURL = `http://127.0.0.1:${port}`;
+
+// The whole suite runs once per theme: every arcade theme plus both Calm themes.
+const themes = [...ARCADE_THEME_IDS, "dark", "light"];
 
 export default defineConfig({
   testDir: "./tests/a11y",
@@ -16,14 +20,16 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [
-    {
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
+  projects: themes.map((theme) => ({
+    name: `chromium-${theme}`,
+    use: {
+      ...devices["Desktop Chrome"],
+      storageState: {
+        cookies: [],
+        origins: [{ origin: baseURL, localStorage: [{ name: "yasp-theme", value: theme }] }],
       },
     },
-  ],
+  })),
   webServer: {
     command: "npm start",
     url: `${baseURL}/api/health`,

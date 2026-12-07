@@ -11,9 +11,6 @@
 - **Arcade: audio in git or Git LFS.** The eight tracks add about 9 MB to the
   repository and image. The plan commits them directly. Revisit if clone size
   becomes a complaint.
-- **Arcade: display font licences.** Each theme's pixel or display face must
-  be OFL or equivalent and self-hostable. Confirm per font in phase A1 before
-  adding it.
 - **UI: discussion-phase enhancements.** The reveal-and-discuss phase is
   where YASP could differentiate. Phase 9's selected enhancements have now
   landed, so this is a future-product thread rather than active
@@ -143,6 +140,9 @@
 
 ## Resolved
 
+- **Arcade: display font licences.** Resolved 2026-12-07 in phase A1. All
+  eight display faces are SIL OFL 1.1, self-hosted as Latin-subset woff2,
+  with licence texts in `client/public/fonts/licenses/`.
 - 2026-04-16: The red AWS deploys were not caused by an application
   regression. `journalctl -u yasp` showed Docker failing to register a newly
   pulled image layer with `no space left on device`, so the correct fix was

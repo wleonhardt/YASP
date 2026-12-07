@@ -7,9 +7,9 @@ type Props = {
 };
 
 export function ThemeToggle({ showLabel = false, className }: Props) {
-  const { theme, toggle } = useTheme();
+  const { isCalm, toggleCalm } = useTheme();
   const { t } = useTranslation();
-  const label = theme === "dark" ? t("theme.switchToLight") : t("theme.switchToDark");
+  const label = isCalm ? t("theme.switchToArcade") : t("theme.switchToCalm");
 
   return (
     <button
@@ -17,12 +17,12 @@ export function ThemeToggle({ showLabel = false, className }: Props) {
       className={["theme-toggle", showLabel ? "theme-toggle--labelled" : "", className]
         .filter(Boolean)
         .join(" ")}
-      onClick={toggle}
+      onClick={toggleCalm}
       aria-label={label}
       title={label}
     >
-      {theme === "dark" ? (
-        // Sun icon
+      {isCalm ? (
+        // Joystick icon
         <svg
           width="18"
           height="18"
@@ -35,15 +35,9 @@ export function ThemeToggle({ showLabel = false, className }: Props) {
           aria-hidden="true"
           focusable="false"
         >
-          <circle cx="12" cy="12" r="5" />
-          <line x1="12" y1="1" x2="12" y2="3" />
-          <line x1="12" y1="21" x2="12" y2="23" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="1" y1="12" x2="3" y2="12" />
-          <line x1="21" y1="12" x2="23" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          <circle cx="12" cy="5" r="3" />
+          <line x1="12" y1="8" x2="12" y2="15" />
+          <rect x="3" y="15" width="18" height="6" rx="2" />
         </svg>
       ) : (
         // Moon icon

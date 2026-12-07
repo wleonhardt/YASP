@@ -98,8 +98,24 @@
   },
   "theme": {
     "appearance": "外觀",
-    "switchToLight": "切換到淺色模式",
-    "switchToDark": "切換到深色模式"
+    "switchToCalm": "切換到平靜模式",
+    "switchToArcade": "切換到街機模式",
+    "pickerLabel": "主題",
+    "arcadeGroup": "街機",
+    "arcadeEveryRound": "每輪更換主題",
+    "calmGroup": "平靜",
+    "calmDark": "平靜深色",
+    "calmLight": "平靜淺色",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

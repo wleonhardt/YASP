@@ -1,6 +1,6 @@
 # Arcade Overhaul Plan
 
-Status: `accepted`
+Status: `in-progress`
 Date: 2026-12-07
 Relates to: [ADR 0005](decisions/0005-arcade-layer-ephemeral-scoreboard-and-bundled-audio.md)
 
@@ -12,6 +12,28 @@ plays the same mini-game while they wait, competing on a room scoreboard.
 The estimation flow itself does not change. The arcade is a layer on top of the
 existing room, and it must never slow a vote down, leak a vote, or lock anyone
 out.
+
+## Implementation progress
+
+- 2026-12-07: Phase A0 landed the plan and ADR 0005.
+- 2026-12-07: Phase A1 landed the theme engine. Arcade is now the default
+  look. `pickTheme` gives a room one shared theme per round, the eight
+  palettes and their display fonts are in place, the theme picker and the
+  one-click Calm toggle work, and Calm dark and Calm light render as before.
+  The contrast test covers every theme, and the Playwright accessibility
+  suite now runs once per theme (60 checks). The room route grew by 1.4 KB of
+  JavaScript and 2.6 KB of CSS, gzipped. One scope change and two
+  implementation notes:
+  - The Press Start screen moved to phase A3. Its only job is the sound
+    choice, and there is no arcade sound to choose until A3.
+  - An arcade theme sets `data-theme="arcade"` plus `data-arcade="<id>"` on
+    `<html>`. Keeping `data-theme` away from `light` stops the light-theme
+    overrides in `globals.css` from applying to light arcade themes.
+  - `client/src/styles/arcade.css` holds the font faces and the shared
+    `[data-arcade]` rules. It replaces the hard-coded dark colours in
+    `globals.css` with tokens, mirroring the existing light-theme block.
+  Next is phase A2: cursor sets, ambient backgrounds, and the round-change
+  wipe.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -83,8 +105,12 @@ Each theme defines:
   headings, numerals, and vote cards. Body copy stays on Inter so long text
   and all nine locales remain readable. Pixel fonts have no CJK glyphs, so
   `ja`, `ko`, `zh-Hans`, and `zh-Hant` fall back to the system face with the
-  theme's colour and letter-spacing treatment. Font licences must be checked
-  before any font is added; only OFL or equivalent faces are acceptable.
+  theme's colour and letter-spacing treatment. The faces are Orbitron, Press
+  Start 2P, Share Tech Mono, VT323, Bungee, Silkscreen, Jersey 10, and
+  Pixelify Sans, in table order. All are SIL OFL 1.1, taken from the
+  Fontsource npm packages as Latin-subset woff2 files, with each licence text
+  in `client/public/fonts/licenses/`. `font-size-adjust` evens out their very
+  different x-heights.
 - **Cursor set.** Default, pointer, text, and grabbing cursors as 32×32 SVG
   files, applied only under `@media (pointer: fine)` and disabled under
   `forced-colors: active`.
@@ -306,6 +332,7 @@ client/src/arcade/
     types.ts           Game interface
     GameHost.tsx       lazy loading, input, lifecycle, score submit
     bug-blaster.ts  scope-creep.ts  sprint-runner.ts  stack-overflow.ts
+client/src/styles/arcade.css  font faces and shared [data-arcade] rules
 client/src/styles/themes/   one CSS file per theme
 client/public/cursors/      SVG cursor sets
 client/public/audio/music/  the eight tracks
@@ -319,9 +346,9 @@ Each phase is one reviewable pull request that passes every gate in
 | Phase | Scope | Proof |
 |---|---|---|
 | A0 | This plan and ADR 0005 | Committed |
-| A1 | Theme engine: eight palettes, fonts, `pickTheme`, settings UI, Calm toggle, Press Start screen | Contrast test, selection tests, a11y smoke across themes |
+| A1 | Theme engine: eight palettes, fonts, `pickTheme`, theme picker, Calm toggle. Done 2026-12-07. | Contrast test, selection tests, a11y smoke across themes |
 | A2 | Cursor sets, ambient backgrounds, round-change wipe and title card | Visual check in every theme, reduced-motion check |
-| A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects | Event diff tests, tier tests, throttled-CPU profile |
+| A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen | Event diff tests, tier tests, throttled-CPU profile |
 | A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
 | A5 | Game host and the four games, client-only | Game logic tests on the fixed-step core, keyboard and touch check |
 | A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table | Server tests including Redis mock, validator tests |

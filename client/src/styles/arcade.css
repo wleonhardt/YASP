@@ -1,0 +1,332 @@
+@import "./themes/neon-grid.css";
+@import "./themes/dungeon-8bit.css";
+@import "./themes/vector-void.css";
+@import "./themes/phosphor.css";
+@import "./themes/candy-cabinet.css";
+@import "./themes/pocket-lcd.css";
+@import "./themes/vhs-glitch.css";
+@import "./themes/iso-pastel.css";
+
+/*
+ * Arcade layer. Everything here is scoped to [data-arcade], which is set only
+ * while an arcade theme is active. Calm dark and Calm light never match.
+ *
+ * Each theme file under ./themes/ overrides the colour tokens. This file adds
+ * the display fonts and replaces the hard-coded dark colours in globals.css
+ * with tokens, the same way the light-theme block there does.
+ */
+
+/* ─── Display fonts (SIL OFL 1.1, see /fonts/licenses/) ───── */
+/* Latin only. Other scripts fall through to the body font.   */
+
+@font-face {
+  font-family: "Orbitron";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/orbitron-latin-700-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Press Start 2P";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/press-start-2p-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Share Tech Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/share-tech-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/vt323-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Bungee";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/bungee-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Silkscreen";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/silkscreen-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Jersey 10";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jersey-10-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Pixelify Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/pixelify-sans-latin-600-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ─── Display type ────────────────────────────────────────── */
+/* font-size-adjust evens out the x-height of the pixel faces,
+   which otherwise range from tiny (VT323) to huge (Press Start
+   2P) at the same font-size.                                  */
+
+[data-arcade] :is(h1, h2, .section-label, .button, .vote-card, .landing-page__eyebrow),
+[data-arcade] :is(.invite-hero__code, .room-code-share__code) {
+  font-family: var(--font-display);
+  font-size-adjust: var(--display-adjust);
+  letter-spacing: var(--display-tracking);
+}
+
+[data-arcade] .landing-page__hero h1,
+[data-arcade] .empty-state h1,
+[data-arcade] .session-panel h1 {
+  color: var(--color-accent);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  letter-spacing: var(--display-tracking);
+}
+
+[data-arcade] .landing-page__eyebrow {
+  color: var(--color-accent-strong);
+}
+
+[data-arcade] :focus-visible {
+  outline-color: var(--color-ring);
+}
+
+/* ─── Panels ──────────────────────────────────────────────── */
+
+[data-arcade] .app-panel {
+  border-width: 2px;
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  backdrop-filter: none;
+  box-shadow: var(--shadow-1);
+}
+
+[data-arcade] .room-layout__stage > .vote-deck,
+[data-arcade] .room-layout__stage > .results-panel {
+  background: var(--color-surface-strong);
+  box-shadow: var(--shadow-2);
+}
+
+[data-arcade] .action-card--secondary {
+  background: var(--color-surface);
+}
+
+[data-arcade] .room-utility__surface {
+  background: var(--color-surface-strong);
+}
+
+[data-arcade] .room-utility__section .connection-badge,
+[data-arcade] .controls-panel__transfer-disclosure,
+[data-arcade] .participants-board__summary,
+[data-arcade] .room-code-share__code,
+[data-arcade] .stat-tile--supporting,
+[data-arcade] .results-panel__stats,
+[data-arcade] .results-panel__distribution {
+  background: var(--color-surface-soft);
+}
+
+[data-arcade] .invite-hero__code,
+[data-arcade] .connection-notice {
+  background: var(--color-surface-strong);
+}
+
+[data-arcade] .room-code-share__button {
+  background: var(--color-surface);
+}
+
+/* ─── Controls ────────────────────────────────────────────── */
+
+[data-arcade] .button {
+  border-width: 2px;
+}
+
+[data-arcade] .button--primary {
+  color: var(--color-on-accent);
+  border-color: var(--color-on-accent);
+  background: var(--color-accent);
+  box-shadow: var(--shadow-1);
+}
+
+[data-arcade] .button--primary:hover:not(:disabled) {
+  background: var(--color-accent-strong);
+  box-shadow: var(--shadow-2);
+}
+
+[data-arcade] .button--primary:active:not(:disabled) {
+  box-shadow: none;
+}
+
+[data-arcade] .button--secondary {
+  background: var(--color-surface-strong);
+}
+
+[data-arcade] .button--secondary:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-bg-elevated);
+}
+
+[data-arcade] .button--ghost {
+  background: var(--color-surface);
+}
+
+[data-arcade] .segmented__option--active {
+  background: var(--color-self-surface);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+[data-arcade] .segmented__option:hover:not(.segmented__option--active) {
+  background: var(--color-surface-soft);
+}
+
+[data-arcade] .deck-modal .segmented__option--active {
+  box-shadow: none;
+  border-color: var(--color-accent);
+}
+
+[data-arcade] .input:focus-visible {
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+
+[data-arcade] .deck-modal .input:focus-visible {
+  box-shadow: none;
+}
+
+[data-arcade] .language-switcher:focus-within,
+[data-arcade] .theme-picker:focus-within {
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+
+[data-arcade] .ui-chip--neutral {
+  border-color: var(--color-border);
+  background: var(--color-surface-soft);
+}
+
+/* ─── Participants ────────────────────────────────────────── */
+
+[data-arcade] .participant-card {
+  background: var(--color-surface-strong);
+}
+
+[data-arcade] .participant-card--self {
+  border-color: var(--color-accent);
+  background: var(--color-bg-elevated);
+}
+
+[data-arcade] .participant-card__vote {
+  border-color: var(--color-border);
+  background: var(--color-surface-soft);
+}
+
+[data-arcade] .participant-card__vote--revealed {
+  border-color: var(--color-accent);
+  background: var(--color-self-surface);
+}
+
+[data-arcade] .participant-card__avatar {
+  background: var(--color-self-surface);
+}
+
+[data-arcade] .presence-row__dot {
+  background: var(--color-surface-strong);
+}
+
+[data-arcade] .presence-row__dot--ready {
+  color: var(--color-bg);
+  background: var(--color-success);
+}
+
+/* ─── Vote cards ──────────────────────────────────────────── */
+
+[data-arcade] .vote-card {
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--shadow-1);
+}
+
+[data-arcade] .vote-card:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-2);
+}
+
+[data-arcade] .vote-card--selected {
+  border-color: var(--color-accent);
+  background: var(--color-self-surface);
+  box-shadow:
+    0 0 0 2px var(--color-accent),
+    var(--shadow-2);
+}
+
+[data-arcade] .vote-card--selected:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 2px var(--color-accent),
+    var(--shadow-3);
+}
+
+/* ─── Results ─────────────────────────────────────────────── */
+
+[data-arcade] .round-spotlight {
+  background: var(--color-warning-surface);
+}
+
+[data-arcade] .round-spotlight__item,
+[data-arcade] .distribution-row {
+  background: var(--color-surface);
+}
+
+[data-arcade] .distribution-row__count {
+  background: var(--color-info-surface);
+}
+
+[data-arcade] .room-status__progress,
+[data-arcade] .participants-board__progress,
+[data-arcade] .distribution-row__bar,
+[data-arcade] .distribution-column__track {
+  background: var(--color-surface-soft);
+}
