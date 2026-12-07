@@ -2,6 +2,18 @@
 
 ## Open
 
+- **Arcade: moderator switch for games.** Should a moderator be able to turn
+  mini-games and the scoreboard off for the whole room? Today the only off
+  switch is each person choosing Calm. ADR 0005 leaves this out of scope.
+- **Arcade: gapless music loops.** Does `<audio loop>` on AAC leave an audible
+  gap in Chrome, Firefox, and Safari? Verify in phase A4. The fallback is a
+  crossfade between two audio elements.
+- **Arcade: audio in git or Git LFS.** The eight tracks add about 9 MB to the
+  repository and image. The plan commits them directly. Revisit if clone size
+  becomes a complaint.
+- **Arcade: display font licences.** Each theme's pixel or display face must
+  be OFL or equivalent and self-hostable. Confirm per font in phase A1 before
+  adding it.
 - **UI: discussion-phase enhancements.** The reveal-and-discuss phase is
   where YASP could differentiate. Phase 9's selected enhancements have now
   landed, so this is a future-product thread rather than active

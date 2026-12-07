@@ -2,6 +2,12 @@
 
 ## Queue
 
+- Arcade overhaul, accepted 2026-12-07. Plan in
+  [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
+  Phase A0 (plan and ADR) is done. Next is phase A1, the theme engine: eight
+  palettes, display fonts, `pickTheme`, settings UI, Calm toggle, and the
+  Press Start screen. The eight AiFi music tracks are independent of the
+  client phases and can start at the same time.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.

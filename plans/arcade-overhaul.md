@@ -1,0 +1,343 @@
+# Arcade Overhaul Plan
+
+Status: `accepted`
+Date: 2026-12-07
+Relates to: [ADR 0005](decisions/0005-arcade-layer-ephemeral-scoreboard-and-bundled-audio.md)
+
+YASP becomes an 80s arcade. Every round drops the whole room into a different
+retro world with its own palette, pixel font, cursors, background, and music.
+Votes fire lasers, reveals explode, consensus sets off fireworks, and everyone
+plays the same mini-game while they wait, competing on a room scoreboard.
+
+The estimation flow itself does not change. The arcade is a layer on top of the
+existing room, and it must never slow a vote down, leak a vote, or lock anyone
+out.
+
+## Decisions taken with the owner (2026-12-07)
+
+| Question | Decision |
+|---|---|
+| What happens to today's look? | Arcade is the default. Today's dark and light themes stay as "Calm" behind one toggle. |
+| How social are the mini-games? | Solo play plus an ephemeral room scoreboard. This needs one new socket event (ADR 0005). |
+| How many themes at launch? | Eight, each with its own AiFi-composed music loop. |
+| Who shares a random theme? | The whole room shares one theme, and it changes every round. Each person can lock a favourite. |
+
+Decisions taken by default during design, open to challenge:
+
+- Music ships as rendered audio streamed through an `<audio>` element. Sound
+  effects are synthesized in the browser. The reasoning is in "Audio" below.
+- Sound never starts on its own. A "Press Start" screen asks once for
+  "Start with sound" or "Start quiet", because YASP is normally open during a
+  video call.
+- Everyone in a room plays the same mini-game in a given round, so scores are
+  comparable.
+- No new runtime dependencies. Canvas 2D and Web Audio are written by hand,
+  which matches the client's current zero-dependency stance beyond React.
+- Everything is original. Themes and games borrow genres and mechanics, never
+  the name, characters, art, music, or levels of an existing game.
+
+## Success criteria
+
+1. A new visitor lands in an arcade theme, and two people in the same room and
+   round always see the same theme and the same mini-game.
+2. The eight themes each pass WCAG 2.1 AA contrast for every text and UI token
+   pair, proven by an automated test, and `npm run test:a11y` passes in every
+   theme and in Calm.
+3. With `prefers-reduced-motion: reduce`, nothing animates beyond what the
+   current app already does, and no mini-game auto-starts.
+4. On a throttled low-end profile (Chrome DevTools 6x CPU slowdown), voting
+   stays responsive: input-to-paint under 100 ms and no long task over 50 ms
+   caused by the arcade layer while idle.
+5. The room route's initial JavaScript grows by at most 15 KB gzipped. Effects,
+   games, and music load lazily.
+6. No audio byte is fetched and no `AudioContext` is created before the user
+   chooses "Start with sound".
+7. Calm mode renders today's app unchanged.
+8. The server remains authoritative: scores are validated, bounded, tied to
+   the current round, and never persisted beyond the room's TTL.
+
+## The eight themes
+
+A theme is a set of CSS token overrides plus a registry entry. The existing
+stylesheet already consumes `--color-*` tokens from
+`client/src/styles/theme.css`, so a theme is mostly a new `[data-theme="…"]`
+block rather than a rewrite of `globals.css`.
+
+| Id | World | Look | Music brief for AiFi |
+|---|---|---|---|
+| `neon-grid` | Synthwave highway | Magenta and cyan on deep purple, a perspective grid running to a striped sun | Driving outrun synthwave, about 100 BPM, gated drums, warm analog bass |
+| `dungeon-8bit` | Pixel dungeon | Torch-lit stone, chunky pixel borders, amber on charcoal | Minor-key adventure march with square-lead melody and a walking bass |
+| `vector-void` | Vector space | Glowing line art on black, drifting starfield | Tense arpeggio pulse, sparse and cold, rising filter sweeps |
+| `phosphor` | Monochrome terminal | Green phosphor on near-black, scanlines, typed-on text | Slow hypnotic sequencer ambient, soft clicks, long pads |
+| `candy-cabinet` | Arcade cabinet | Primary colours, thick bezels, chasing marquee lights | Bouncy major-key bubblegum tune, bright plucks, hand claps |
+| `pocket-lcd` | Handheld LCD | Four shades of olive, dot-matrix texture | Tiny cheerful two-voice tune, music-box simple |
+| `vhs-glitch` | Worn videotape | Tracking lines, colour fringing, tape-counter overlay | Lo-fi synth-funk with tape wobble and a lazy slap bass |
+| `iso-pastel` | Isometric pastel | Soft pastel tiles, late-80s home computer feel | Breezy city-pop instrumental, electric piano, light bossa drums |
+
+Each theme defines:
+
+- **Palette.** Overrides for every existing colour token. A Vitest contrast
+  test computes ratios for the known foreground and background pairs and fails
+  under 4.5:1 for text and 3:1 for UI boundaries.
+- **Display font.** One self-hosted pixel or display face per theme, used for
+  headings, numerals, and vote cards. Body copy stays on Inter so long text
+  and all nine locales remain readable. Pixel fonts have no CJK glyphs, so
+  `ja`, `ko`, `zh-Hans`, and `zh-Hant` fall back to the system face with the
+  theme's colour and letter-spacing treatment. Font licences must be checked
+  before any font is added; only OFL or equivalent faces are acceptable.
+- **Cursor set.** Default, pointer, text, and grabbing cursors as 32×32 SVG
+  files, applied only under `@media (pointer: fine)` and disabled under
+  `forced-colors: active`.
+- **Background.** A CSS-only ambient scene (gradients and one or two
+  transform or opacity animations that stay on the compositor). The low
+  effects tier shows the same scene as a still.
+- **Effects preset.** Particle colours and shapes for the shared effects
+  engine: laser colour, explosion sprite, firework palette.
+- **Music track.** One loop, described under "Audio".
+
+### Theme selection
+
+`pickTheme(roomId, roundNumber)` is a pure function. It derives a permutation
+of the eight themes from a hash of the room id and indexes it by round number,
+so a room cycles through all eight before repeating and never shows the same
+theme twice in a row. The server is not involved: `roomId` and `roundNumber`
+are already in `PublicRoomState`.
+
+- The landing page picks a random theme per visit.
+- A person can lock one theme, or choose Calm dark or Calm light. The choice
+  persists in `localStorage` under the existing `yasp-theme` key.
+- A round change plays a short "level wipe" and a "ROUND N" title card, then
+  swaps the theme. Reduced motion swaps instantly with no card.
+
+## Room events drive everything
+
+One pure function turns two consecutive room states into arcade events:
+
+```
+diffRoomState(prev: PublicRoomState, next: PublicRoomState): ArcadeEvent[]
+```
+
+| Event | Derived from | Effect | Sound |
+|---|---|---|---|
+| `vote_cast` | A participant's `hasVoted` turns true | Laser from their card to the stage | Zap |
+| `self_vote` | `me.ownVote` changes | Card locks in with a muzzle flash | Lock-in blip |
+| `reveal` | `revealed` turns true | Cards flip in sequence, each with a small burst | Drum roll, then hit |
+| `consensus` | `stats.consensus` on reveal | Fireworks and a "PERFECT" banner | Victory jingle |
+| `split` | Wide spread on reveal | Cards shake apart, "SPLIT DECISION" banner | Low stinger |
+| `round_start` | `roundNumber` increases | Level wipe and title card | Round-start riff |
+| `player_joined` / `player_left` | Participant list changes | Name flies in or powers down | Coin, or power-down |
+| `timer_low` | Timer under ten seconds | Border pulse, at most once per second | Existing tick |
+| `timer_done` | `completedAt` set | "TIME UP" banner | Existing chime |
+| `honk` | `lastHonkAt` changes | Shockwave ring | Existing honk |
+
+Effects and sound both subscribe to this stream. Because it is pure, it gets
+unit tests without a DOM, and nothing in it needs a server change.
+
+Flash safety follows WCAG 2.3.1: no full-screen luminance flash, no effect
+covering more than a quarter of the viewport flashes, and nothing flashes more
+than three times a second.
+
+## Effects engine and the potato budget
+
+One fixed, full-viewport `<canvas>` sits above the app with
+`pointer-events: none` and `aria-hidden="true"`.
+
+- The `requestAnimationFrame` loop runs only while particles are alive. An
+  idle room costs nothing.
+- Particles come from a fixed pool (256 on the high tier, 96 on low) with no
+  per-frame allocation.
+- Glow uses pre-rendered sprites. `shadowBlur`, `backdrop-filter`, and large
+  CSS blurs are banned in arcade themes because they are what hurts weak GPUs.
+- The canvas backing store is capped at device pixel ratio 1.5 on high and 1
+  on low.
+- Everything pauses when the tab is hidden.
+
+Three effects tiers:
+
+| Tier | Background | Particles | Cursor trail | Chosen when |
+|---|---|---|---|---|
+| Full | Animated | 256 | On | Default on capable devices |
+| Lite | Still | 96, shorter lifetimes | Off | Four or fewer cores, or under 4 GB reported memory, or the watchdog steps down |
+| Off | Still | None | Off | `prefers-reduced-motion: reduce`, `forced-colors`, or the watchdog steps down again |
+
+A watchdog measures frame time inside the effects loop. An average above 24 ms
+across 60 frames steps the tier down for the rest of the session. It never
+steps back up on its own. The person can override the tier in settings.
+
+## Audio
+
+### Sound effects
+
+Sound effects are synthesized with Web Audio on top of the existing
+`client/src/lib/audio.ts` `playSequence` helper, so they cost zero download
+bytes. Explosions need noise, which comes from one shared one-second noise
+buffer created on first use. At most eight voices play at once, and the oldest
+is dropped when a ninth starts.
+
+### Music
+
+AiFi composes and renders the eight tracks. YASP ships them as audio files and
+streams them. This was chosen over replaying AiFi's score through an in-browser
+chip synthesizer for three reasons:
+
+- AiFi's value is in its casting, mixing, and mastering, which a four-voice
+  browser synth would throw away.
+- A streaming `<audio>` element is the cheapest way to play music on a weak
+  machine. The browser decodes a few seconds at a time off the main thread.
+  Loading a track through `decodeAudioData` instead would hold roughly 30 MB
+  of PCM in memory for a 90-second stereo track.
+- No sequencer timer has to run on the main thread next to React.
+
+Delivery rules:
+
+- One AAC `.m4a` file per theme, 60 to 90 seconds, about 96 kbps stereo, so
+  roughly 0.7 to 1.1 MB each and under 9 MB for all eight.
+- Files live in the client bundle and are served by the app itself. The
+  current CSP already allows this, because `media-src` falls back to
+  `default-src 'self'`.
+- `preload="none"`. A track is fetched only when music is on and that theme is
+  on screen.
+- Music pauses when the tab is hidden and ducks under the timer's final
+  countdown.
+- A mute button is always visible in the top bar, and music and effects have
+  separate on/off and volume settings in the utility menu, which satisfies
+  WCAG 1.4.2.
+
+### Producing the tracks in AiFi
+
+Each track is one `/aifi-band` session in `/Users/william/Projects/AiFi`, run
+under that repo's own rules. The brief for every session carries the theme's
+row from the table above plus these constraints:
+
+- Instrumental, 60 to 90 seconds.
+- Built to loop: no long intro, no fade-out, and the last bar leads back into
+  the first.
+- It sits behind a meeting. It should stay interesting at low volume and leave
+  space for short, bright sound effects.
+
+`./mus doctor` must report READY before the first session. The AiFi store
+currently holds no songs. Delivered m4a files are transcoded to the target
+bitrate if needed and copied into YASP; AiFi keeps the song folders and
+masters.
+
+## Mini-games
+
+Games appear in the stage area after a person has voted, or straight away for
+spectators, and they end the instant votes are revealed.
+
+- A game never blocks voting. "Change vote" stays visible and usable the whole
+  time.
+- A game shows an attract screen and starts only on an explicit key press or
+  tap. Focus is never moved into it, and Escape leaves it.
+- Every game works with one button plus optional left and right, on keyboard
+  and touch.
+- Games render at 240×160 and scale up with `image-rendering: pixelated`. This
+  is the authentic look and it keeps the fill cost tiny.
+- Logic runs on a fixed 30 Hz step with a seeded random generator, so everyone
+  in the room gets the same level.
+- `pickGame(roomId, roundNumber)` chooses the round's game the same way themes
+  are chosen.
+- Each game is its own lazy chunk of at most 10 KB gzipped.
+- The canvas has an accessible name and a one-line text description. Games are
+  optional decoration, so screen-reader users are told a game is available and
+  nothing more is announced while it runs.
+
+Launch set, all original:
+
+| Game | Genre | Play |
+|---|---|---|
+| Bug Blaster | Fixed shooter | Bugs march down the backlog. Slide and zap them before they reach production. |
+| Scope Creep | Catcher | Catch falling story points and dodge the creeping blobs that grow your basket's load. |
+| Sprint Runner | One-button runner | Jump blockers and meetings as the sprint speeds up. |
+| Stack Overflow | Timing stacker | Drop each block onto the tower. Overhang is sliced off, and the tower narrows. |
+
+### Room scoreboard
+
+The scoreboard is the only part of the overhaul that touches the server. The
+shape is fixed by ADR 0005:
+
+- New event `submit_arcade_score { roomId, roundNumber, score }`.
+- The server accepts it only from a participant in the room, only for the
+  current round number, and only when `score` is an integer from 0 to 999,999.
+  It keeps each participant's best score for the round.
+- `PublicRoomState` gains `arcade: { roundScores, sessionTotals }`, keyed by
+  participant id. Round scores clear when the round advances and roll into the
+  session totals.
+- The client submits once when a game ends, and once more on reveal if a game
+  was still running.
+- Scores are self-reported and cannot be verified. That is acceptable for a
+  toy leaderboard, and the validation above is what bounds the damage.
+- Scores live inside the existing room record, in memory or in the existing
+  `yasp:room:{roomId}` Redis value, and expire with the room.
+
+The scoreboard appears beside the results after reveal as a "HIGH SCORES"
+table. It is hidden in Calm mode.
+
+## Calm mode and accessibility
+
+- Calm dark and Calm light are today's themes, untouched. In Calm there is no
+  effects canvas, no mini-game, no music control, and no scoreboard.
+- Reduced motion keeps an arcade theme's colours and fonts but forces the Off
+  effects tier, a still background, and instant transitions.
+- `forced-colors: active` disables arcade decoration and custom cursors and
+  uses system colours.
+- All arcade copy goes through `t()` and all nine locale files. Banner text is
+  kept short so it translates cleanly.
+- The Playwright accessibility smoke suite is extended to run across every
+  theme.
+
+## Code layout
+
+```
+client/src/arcade/
+  ArcadeProvider.tsx   settings context: theme lock, effects tier, sound prefs
+  events.ts            diffRoomState, pure
+  themes/
+    registry.ts        the eight theme definitions
+    pick.ts            pickTheme and pickGame, pure
+  fx/
+    engine.ts          canvas, particle pool, frame loop
+    tier.ts            tier detection and watchdog, pure
+    effects/           one file per effect
+  audio/
+    sfx.ts             synthesized effects on top of lib/audio.ts
+    music.ts           streaming player
+  games/
+    types.ts           Game interface
+    GameHost.tsx       lazy loading, input, lifecycle, score submit
+    bug-blaster.ts  scope-creep.ts  sprint-runner.ts  stack-overflow.ts
+client/src/styles/themes/   one CSS file per theme
+client/public/cursors/      SVG cursor sets
+client/public/audio/music/  the eight tracks
+```
+
+## Phases
+
+Each phase is one reviewable pull request that passes every gate in
+`AGENTS.md`. The AiFi music work is independent and starts alongside phase 1.
+
+| Phase | Scope | Proof |
+|---|---|---|
+| A0 | This plan and ADR 0005 | Committed |
+| A1 | Theme engine: eight palettes, fonts, `pickTheme`, settings UI, Calm toggle, Press Start screen | Contrast test, selection tests, a11y smoke across themes |
+| A2 | Cursor sets, ambient backgrounds, round-change wipe and title card | Visual check in every theme, reduced-motion check |
+| A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects | Event diff tests, tier tests, throttled-CPU profile |
+| A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
+| A5 | Game host and the four games, client-only | Game logic tests on the fixed-step core, keyboard and touch check |
+| A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table | Server tests including Redis mock, validator tests |
+| A7 | Landing-page attract mode, docs, accessibility audit update, changelog | Full gate run, manual moderator and voter smoke pass |
+
+## Risks
+
+- **Looping AAC may gap.** AAC encoders add priming samples, and
+  `<audio loop>` can leave an audible gap at the seam. Verify in phase A4 on
+  Chrome, Firefox, and Safari. The fallback is a short crossfade between two
+  audio elements, which the loop-friendly composition brief already supports.
+- **Audio in git.** About 9 MB of binary lands in the repository and the
+  Docker image. This keeps the single-container, no-external-service posture.
+  Git LFS is the alternative if the weight becomes a problem.
+- **Theme count multiplies QA.** Eight themes plus two Calm themes means ten
+  visual states per screen. The contrast test and the themed a11y smoke run
+  carry most of this; the rest is a manual pass per phase.
+- **Meeting bleed.** Music through a laptop speaker reaches the call. The
+  Press Start choice and the always-visible mute button are the mitigations.

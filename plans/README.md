@@ -11,6 +11,7 @@ Planning documentation for YASP (Yet Another Scrum Poker).
 | [decisions/](decisions/) | Architecture Decision Records (ADRs) |
 | [next-up.md](next-up.md) | Working queue of tasks |
 | [open-questions.md](open-questions.md) | Questions under investigation |
+| [arcade-overhaul.md](arcade-overhaul.md) | Arcade overhaul design: themes, effects, audio, mini-games, phases |
 
 ---
 
