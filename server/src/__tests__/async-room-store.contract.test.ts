@@ -60,6 +60,7 @@ function makeRoom(id: string, overrides: Partial<Room> = {}): Room {
     participants: new Map([["s1", makeParticipant()]]),
     votes: new Map(),
     sessionRounds: [],
+    arcade: { roundScores: {}, sessionTotals: {} },
     ...overrides,
   };
 }
@@ -229,6 +230,12 @@ describe("serializeRoom / deserializeRoom", () => {
     expect(restored.votes.get("p1")).toBe("13");
     expect(restored.currentStoryLabel).toBe("Checkout total");
     expect(restored.storyQueue).toEqual([{ id: "story-1", label: "Discount code" }]);
+  });
+
+  it("defaults mini-game scores when deserializing a room stored before they existed", () => {
+    const legacyPayload = { ...serializeRoom(makeRoom("RT3")), arcade: undefined };
+    const restored = deserializeRoom(legacyPayload as unknown as Parameters<typeof deserializeRoom>[0]);
+    expect(restored.arcade).toEqual({ roundScores: {}, sessionTotals: {} });
   });
 
   it("defaults agenda fields when deserializing older active room payloads", () => {

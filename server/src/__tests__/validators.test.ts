@@ -6,6 +6,7 @@ import {
   validateDeckInput,
   normalizeDeckInput,
   validateVote,
+  validateArcadeScore,
   validateRoomId,
   validateSessionId,
   validateSettingsUpdate,
@@ -169,6 +170,25 @@ describe("validateVote", () => {
   it("rejects non-string votes", () => {
     const r = validateVote(1, cards);
     expect(r.valid).toBe(false);
+  });
+});
+
+describe("validateArcadeScore", () => {
+  it("accepts whole scores from zero to the cap", () => {
+    expect(validateArcadeScore(1, 0)).toEqual({ valid: true });
+    expect(validateArcadeScore(3, 999_999)).toEqual({ valid: true });
+  });
+
+  it("rejects scores that are negative, fractional, over the cap, or not numbers", () => {
+    for (const score of [-1, 1.5, 1_000_000, Number.NaN, Infinity, "100", null, undefined]) {
+      expect(validateArcadeScore(1, score).valid).toBe(false);
+    }
+  });
+
+  it("rejects a round number that is not an integer", () => {
+    for (const round of [1.5, "1", null, undefined, Number.NaN]) {
+      expect(validateArcadeScore(round, 10).valid).toBe(false);
+    }
   });
 });
 

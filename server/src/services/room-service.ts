@@ -45,6 +45,7 @@ import {
   validateDeckInput,
   normalizeDeckInput,
   validateVote,
+  validateArcadeScore,
   validateSettingsUpdate,
   validateStoryLabel,
   validateStoryLabels,
@@ -91,6 +92,14 @@ function countRoomsModeratedBy(rooms: Iterable<Room>, sessionId: SessionId): num
 function resetRoundState(room: Room): void {
   room.votes.clear();
   room.revealed = false;
+}
+
+/** Moves the finished round's mini-game scores into the session totals. */
+function bankArcadeScores(room: Room): void {
+  for (const [participantId, score] of Object.entries(room.arcade.roundScores)) {
+    room.arcade.sessionTotals[participantId] = (room.arcade.sessionTotals[participantId] ?? 0) + score;
+  }
+  room.arcade.roundScores = {};
 }
 
 function appendSessionRoundSnapshot(room: Room): void {
@@ -219,6 +228,7 @@ export class RoomService {
       participants: new Map([[sessionId, participant]]),
       votes: new Map(),
       sessionRounds: [],
+      arcade: { roundScores: {}, sessionTotals: {} },
     };
 
     this.saveRoom(room);
@@ -309,9 +319,11 @@ export class RoomService {
     const participant = findParticipantBySessionId(room, sessionId);
     if (!participant) return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
 
-    // Remove participant and their vote
+    // Remove participant, their vote, and their mini-game scores
     room.participants.delete(sessionId);
     room.votes.delete(participant.id);
+    delete room.arcade.roundScores[participant.id];
+    delete room.arcade.sessionTotals[participant.id];
 
     // Clear auto-restore if the previous moderator is leaving
     if (room.previousModeratorId === participant.id) {
@@ -387,6 +399,35 @@ export class RoomService {
 
     room.votes.set(participant.id, value);
     touchRoom(room);
+    this.saveRoom(room);
+    return success({ room });
+  }
+
+  /**
+   * Records a mini-game score for the current round, keeping the participant's
+   * best. Deliberately separate from voting: it never touches votes, reveal
+   * state, or the room's activity clock.
+   */
+  submitArcadeScore(
+    roomId: RoomId,
+    sessionId: string,
+    roundNumber: number,
+    score: number
+  ): AckResult<{ room: Room }> {
+    const room = this.store.get(roomId);
+    if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
+
+    const participant = findParticipantBySessionId(room, sessionId);
+    if (!participant) return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
+    if (!participant.connected) return fail({ code: "NOT_ALLOWED", message: "Participant is not connected" });
+
+    const scoreCheck = validateArcadeScore(roundNumber, score);
+    if (!scoreCheck.valid) return fail(scoreCheck.error);
+    if (roundNumber !== room.roundNumber) {
+      return fail({ code: "NOT_ALLOWED", message: "Score is for a different round" });
+    }
+
+    room.arcade.roundScores[participant.id] = Math.max(room.arcade.roundScores[participant.id] ?? 0, score);
     this.saveRoom(room);
     return success({ room });
   }
@@ -482,6 +523,7 @@ export class RoomService {
     }
 
     resetRoundState(room);
+    bankArcadeScores(room);
     room.roundNumber += 1;
     room.currentStoryLabel = null;
     touchRoom(room);
@@ -606,6 +648,7 @@ export class RoomService {
     }
 
     resetRoundState(room);
+    bankArcadeScores(room);
     room.roundNumber += 1;
     room.currentStoryLabel = nextStory.label;
     room.storyQueue = remainingStories;

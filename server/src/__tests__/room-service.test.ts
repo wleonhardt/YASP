@@ -1233,3 +1233,128 @@ describe("RoomService — hasBeenActive / empty-room short TTL", () => {
     expect(remaining).toBeLessThanOrEqual(ROOM_TTL_MS + 50);
   });
 });
+
+describe("RoomService.submitArcadeScore", () => {
+  function setup() {
+    const created = service.createRoom("s1", "sock-1", "Alice", "voter");
+    if (!created.ok) throw new Error("room not created");
+    const roomId = created.data.room.id;
+    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    return { roomId, alice: getParticipantId(roomId, "s1"), bob: getParticipantId(roomId, "s2") };
+  }
+
+  it("records a score for the current round and shows it to the room", () => {
+    const { roomId, alice } = setup();
+
+    const result = service.submitArcadeScore(roomId, "s1", 1, 120);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(serializeRoom(result.data.room, "s2").arcade.roundScores).toEqual({ [alice]: 120 });
+  });
+
+  it("keeps each participant's best score for the round", () => {
+    const { roomId, alice } = setup();
+
+    service.submitArcadeScore(roomId, "s1", 1, 120);
+    service.submitArcadeScore(roomId, "s1", 1, 80);
+    service.submitArcadeScore(roomId, "s1", 1, 200);
+
+    expect(store.get(roomId)?.arcade.roundScores[alice]).toBe(200);
+  });
+
+  it("still accepts a score after votes are revealed", () => {
+    const { roomId, alice } = setup();
+    service.revealVotes(roomId, "s1");
+
+    expect(service.submitArcadeScore(roomId, "s1", 1, 50).ok).toBe(true);
+    expect(store.get(roomId)?.arcade.roundScores[alice]).toBe(50);
+  });
+
+  it("rejects a score for any round but the current one", () => {
+    const { roomId } = setup();
+    service.revealVotes(roomId, "s1");
+    service.nextRound(roomId, "s1");
+
+    const stale = service.submitArcadeScore(roomId, "s2", 1, 500);
+    const future = service.submitArcadeScore(roomId, "s2", 3, 500);
+
+    expect(stale.ok).toBe(false);
+    expect(future.ok).toBe(false);
+    if (!stale.ok) expect(stale.error.code).toBe("NOT_ALLOWED");
+    expect(store.get(roomId)?.arcade.roundScores).toEqual({});
+  });
+
+  it("rejects an out-of-range score", () => {
+    const { roomId } = setup();
+
+    expect(service.submitArcadeScore(roomId, "s1", 1, 1_000_000).ok).toBe(false);
+    expect(service.submitArcadeScore(roomId, "s1", 1, -5).ok).toBe(false);
+    expect(store.get(roomId)?.arcade.roundScores).toEqual({});
+  });
+
+  it("rejects a score from someone who is not in the room", () => {
+    const { roomId } = setup();
+
+    const result = service.submitArcadeScore(roomId, "stranger", 1, 100);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("PARTICIPANT_NOT_FOUND");
+  });
+
+  it("banks round scores into session totals when the round advances", () => {
+    const { roomId, alice, bob } = setup();
+    service.submitArcadeScore(roomId, "s1", 1, 100);
+    service.submitArcadeScore(roomId, "s2", 1, 40);
+    service.revealVotes(roomId, "s1");
+    service.nextRound(roomId, "s1");
+    service.submitArcadeScore(roomId, "s1", 2, 30);
+    service.revealVotes(roomId, "s1");
+    service.nextRound(roomId, "s1");
+
+    expect(store.get(roomId)?.arcade).toEqual({
+      roundScores: {},
+      sessionTotals: { [alice]: 130, [bob]: 40 },
+    });
+  });
+
+  it("keeps round scores when the same round is reset for a re-vote", () => {
+    const { roomId, alice } = setup();
+    service.submitArcadeScore(roomId, "s1", 1, 100);
+    service.revealVotes(roomId, "s1");
+    service.resetRound(roomId, "s1");
+
+    expect(store.get(roomId)?.arcade.roundScores).toEqual({ [alice]: 100 });
+  });
+
+  it("drops a participant's scores when they leave", () => {
+    const { roomId, alice } = setup();
+    service.submitArcadeScore(roomId, "s1", 1, 100);
+    service.submitArcadeScore(roomId, "s2", 1, 70);
+    service.revealVotes(roomId, "s1");
+    service.nextRound(roomId, "s1");
+    service.submitArcadeScore(roomId, "s2", 2, 10);
+
+    service.leaveRoom(roomId, "s2");
+
+    expect(store.get(roomId)?.arcade).toEqual({ roundScores: {}, sessionTotals: { [alice]: 100 } });
+  });
+
+  it("does not change votes, reveal state, or the room's expiry", () => {
+    const { roomId } = setup();
+    service.castVote(roomId, "s1", "5");
+    const before = store.get(roomId);
+    const snapshot = {
+      votes: new Map(before?.votes),
+      revealed: before?.revealed,
+      expiresAt: before?.expiresAt,
+    };
+
+    service.submitArcadeScore(roomId, "s2", 1, 100);
+
+    const after = store.get(roomId);
+    expect(after?.votes).toEqual(snapshot.votes);
+    expect(after?.revealed).toBe(snapshot.revealed);
+    expect(after?.expiresAt).toBe(snapshot.expiresAt);
+  });
+});

@@ -34,6 +34,7 @@ export function makePublicRoomState(overrides: Partial<PublicRoomState> = {}): P
     votes: null,
     stats: null,
     sessionRounds: [],
+    arcade: { roundScores: {}, sessionTotals: {} },
     me: {
       participantId: "me",
       sessionId: "session-1",

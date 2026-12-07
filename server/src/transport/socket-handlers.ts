@@ -3,6 +3,7 @@ import type {
   AckResult,
   AddStoryAgendaItemsInput,
   CastVoteInput,
+  SubmitArcadeScoreInput,
   ChangeDeckInput,
   ChangeNameInput,
   ChangeRoleInput,
@@ -58,6 +59,12 @@ type RoomServicePort = {
     roomId: RoomId,
     sessionId: string,
     value: CastVoteInput["value"]
+  ): Awaitable<AckResult<{ room: Room }>>;
+  submitArcadeScore(
+    roomId: RoomId,
+    sessionId: string,
+    roundNumber: number,
+    score: number
   ): Awaitable<AckResult<{ room: Room }>>;
   clearVote(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
   revealVotes(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
@@ -402,6 +409,9 @@ export function registerSocketHandlers(
       "cast_vote",
       (roomId, pid, i: CastVoteInput) => roomService.castVote(roomId, pid, i.value),
       "autoReveal"
+    );
+    roomAction("submit_arcade_score", (roomId, pid, i: SubmitArcadeScoreInput) =>
+      roomService.submitArcadeScore(roomId, pid, i.roundNumber, i.score)
     );
     roomAction("clear_vote", (roomId, pid) => roomService.clearVote(roomId, pid), "autoReveal");
     roomAction("reveal_votes", (roomId, pid) => roomService.revealVotes(roomId, pid), "cancelAutoReveal");

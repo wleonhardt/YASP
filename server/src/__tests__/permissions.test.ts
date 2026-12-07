@@ -23,6 +23,7 @@ function makeRoom(overrides: Partial<Room> = {}): Room {
     participants: new Map(),
     votes: new Map(),
     sessionRounds: [],
+    arcade: { roundScores: {}, sessionTotals: {} },
     ...overrides,
   };
 }

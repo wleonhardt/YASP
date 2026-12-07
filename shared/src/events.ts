@@ -122,6 +122,13 @@ export type HonkTimerInput = {
   roomId: RoomId;
 };
 
+export type SubmitArcadeScoreInput = {
+  roomId: RoomId;
+  /** The round the game was played in. A score for any other round is rejected. */
+  roundNumber: number;
+  score: number;
+};
+
 export type ChangeNameInput = {
   roomId: RoomId;
   name: string;
