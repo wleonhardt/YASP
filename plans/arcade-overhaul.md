@@ -35,6 +35,34 @@ out.
   Next is phase A2: cursor sets, ambient backgrounds, and the round-change
   wipe.
 
+- 2026-12-07: The owner asked for sound and music before the visual phases,
+  so the sound half of A3 and the player half of A4 landed next. Phase A2 and
+  the effects engine follow.
+  - `diffRoomState` in `client/src/arcade/events.ts` turns two room states
+    into events. Sound uses it now, and the effects engine will reuse it. It
+    emits `vote_cast`, `self_vote`, `reveal` (consensus, split, or mixed),
+    `round_start`, `player_joined`, and `player_left`. Timer and honk events
+    are not emitted yet, because the timer already plays its own sounds and
+    nothing else needs them until effects exist.
+  - Sound effects are synthesized through `playSequence` in
+    `client/src/lib/audio.ts`, which now also plays filtered noise bursts.
+    When more than 16 voices are already sounding, a new sound is skipped
+    rather than the oldest being cut. Skipping is simpler and has the same
+    bound.
+  - The Press Start screen asks once per browser, with "Start quiet" focused
+    and Escape meaning quiet. The answer is stored under `yasp-arcade-sound`.
+    Calm never shows it and never plays arcade sound.
+  - `client/src/arcade/audio/music.ts` is the streaming player: one
+    `<audio>` element, `preload="none"`, created only when a track should
+    play, paused while the tab is hidden. `MUSIC_TRACKS` lists the themes
+    that have a track; a theme without one is silent.
+  - A music button sits in the top bar and on the landing page. Sound
+    effects, music, and music volume are in session preferences.
+  - Not done yet: ducking the music under the timer's final countdown, and
+    the gapless-loop check, which needs a real track.
+- 2026-12-07: The pilot track for `neon-grid` was commissioned from AiFi in
+  its own session. The other seven wait on what the pilot teaches.
+
 ## Decisions taken with the owner (2026-12-07)
 
 | Question | Decision |

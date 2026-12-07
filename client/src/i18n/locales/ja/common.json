@@ -96,6 +96,23 @@
       "healthProbe": "ヘルスプローブ"
     }
   },
+  "pressStart": {
+    "title": "プレススタート",
+    "description": "YASP には効果音と音楽があります。通話中の場合、チームメンバーに聞こえることがあります。",
+    "withSound": "サウンドありで開始",
+    "quiet": "サウンドなしで開始",
+    "hint": "この設定はいつでも変更できます。"
+  },
+  "arcadeSound": {
+    "heading": "アーケードサウンド",
+    "effectsOn": "効果音オン",
+    "effectsOff": "効果音オフ",
+    "musicIsOn": "音楽オン",
+    "musicIsOff": "音楽オフ",
+    "musicOn": "音楽をオンにする",
+    "musicOff": "音楽をオフにする",
+    "musicVolume": "音楽の音量"
+  },
   "theme": {
     "appearance": "表示",
     "switchToCalm": "落ち着いたモードに切り替え",

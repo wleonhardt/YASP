@@ -96,6 +96,23 @@
       "healthProbe": "健康探针"
     }
   },
+  "pressStart": {
+    "title": "按下开始",
+    "description": "YASP 带有音效和音乐。如果你正在通话，队友可能会听到。",
+    "withSound": "开启声音开始",
+    "quiet": "静音开始",
+    "hint": "你可以随时更改此设置。"
+  },
+  "arcadeSound": {
+    "heading": "街机声音",
+    "effectsOn": "音效已开启",
+    "effectsOff": "音效已关闭",
+    "musicIsOn": "音乐已开启",
+    "musicIsOff": "音乐已关闭",
+    "musicOn": "开启音乐",
+    "musicOff": "关闭音乐",
+    "musicVolume": "音乐音量"
+  },
   "theme": {
     "appearance": "外观",
     "switchToCalm": "切换到平静模式",

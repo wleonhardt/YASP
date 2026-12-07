@@ -17,6 +17,7 @@ import { ConnectionBadge, getConnectionLabels } from "./ConnectionBadge";
 import { ModeratorDrawer } from "./ModeratorDrawer";
 import { SoundIcon } from "./icons/SoundIcon";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ArcadeSoundSettings } from "./ArcadeSoundControls";
 import { ThemePicker } from "./ThemePicker";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -348,6 +349,8 @@ export function RoomUtilityMenu({
                   <span>{timerSoundEnabled ? t("room.timerSoundOn") : t("room.timerSoundOff")}</span>
                 </button>
               </div>
+
+              <ArcadeSoundSettings />
 
               <div className="room-utility__section room-utility__section--language">
                 <div className="section-label">{t("language.label")}</div>

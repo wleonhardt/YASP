@@ -96,6 +96,23 @@
       "healthProbe": "Health probe"
     }
   },
+  "pressStart": {
+    "title": "Press Start",
+    "description": "YASP has sound effects and music. If you are on a call, your teammates may hear them.",
+    "withSound": "Start with sound",
+    "quiet": "Start quiet",
+    "hint": "You can change this at any time."
+  },
+  "arcadeSound": {
+    "heading": "Arcade sound",
+    "effectsOn": "Sound effects on",
+    "effectsOff": "Sound effects off",
+    "musicIsOn": "Music on",
+    "musicIsOff": "Music off",
+    "musicOn": "Turn music on",
+    "musicOff": "Turn music off",
+    "musicVolume": "Music volume"
+  },
   "theme": {
     "appearance": "Appearance",
     "switchToCalm": "Switch to calm mode",

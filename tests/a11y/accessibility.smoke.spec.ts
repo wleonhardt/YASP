@@ -115,3 +115,18 @@ test("custom deck modal validation state is free of detectable accessibility vio
   await expect(dialog.getByLabel("Cards")).toBeVisible();
   await expectNoAccessibilityViolations(page);
 });
+
+test("Press Start screen is free of detectable accessibility violations", async ({ page }) => {
+  await page.goto("/");
+  const isCalm = await page.evaluate(() => !document.documentElement.hasAttribute("data-arcade"));
+  test.skip(isCalm, "Calm themes have no Press Start screen");
+
+  await page.evaluate(() => localStorage.removeItem("yasp-arcade-sound"));
+  await page.reload();
+  const dialog = page.getByRole("dialog", { name: "Press Start" });
+  await expect(dialog).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+
+  await dialog.getByRole("button", { name: "Start quiet" }).click();
+  await expect(dialog).toBeHidden();
+});

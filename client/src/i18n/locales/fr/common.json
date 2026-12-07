@@ -96,6 +96,23 @@
       "healthProbe": "Sonde d’état"
     }
   },
+  "pressStart": {
+    "title": "Appuyez sur Start",
+    "description": "YASP propose des effets sonores et de la musique. Si vous êtes en appel, votre équipe peut les entendre.",
+    "withSound": "Démarrer avec le son",
+    "quiet": "Démarrer en silence",
+    "hint": "Vous pouvez changer cela à tout moment."
+  },
+  "arcadeSound": {
+    "heading": "Son arcade",
+    "effectsOn": "Effets sonores activés",
+    "effectsOff": "Effets sonores désactivés",
+    "musicIsOn": "Musique activée",
+    "musicIsOff": "Musique désactivée",
+    "musicOn": "Activer la musique",
+    "musicOff": "Couper la musique",
+    "musicVolume": "Volume de la musique"
+  },
   "theme": {
     "appearance": "Apparence",
     "switchToCalm": "Passer en mode calme",

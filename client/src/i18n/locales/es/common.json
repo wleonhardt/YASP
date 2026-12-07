@@ -96,6 +96,23 @@
       "healthProbe": "Sonda de estado"
     }
   },
+  "pressStart": {
+    "title": "Pulsa Start",
+    "description": "YASP tiene efectos de sonido y música. Si estás en una llamada, tu equipo podría oírlos.",
+    "withSound": "Empezar con sonido",
+    "quiet": "Empezar en silencio",
+    "hint": "Puedes cambiarlo en cualquier momento."
+  },
+  "arcadeSound": {
+    "heading": "Sonido arcade",
+    "effectsOn": "Efectos de sonido activados",
+    "effectsOff": "Efectos de sonido desactivados",
+    "musicIsOn": "Música activada",
+    "musicIsOff": "Música desactivada",
+    "musicOn": "Activar música",
+    "musicOff": "Desactivar música",
+    "musicVolume": "Volumen de la música"
+  },
   "theme": {
     "appearance": "Apariencia",
     "switchToCalm": "Cambiar al modo tranquilo",

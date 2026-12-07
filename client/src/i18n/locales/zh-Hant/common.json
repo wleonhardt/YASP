@@ -96,6 +96,23 @@
       "healthProbe": "健康探針"
     }
   },
+  "pressStart": {
+    "title": "按下開始",
+    "description": "YASP 帶有音效和音樂。如果你正在通話，隊友可能會聽到。",
+    "withSound": "開啟聲音開始",
+    "quiet": "靜音開始",
+    "hint": "你可以隨時更改此設定。"
+  },
+  "arcadeSound": {
+    "heading": "街機聲音",
+    "effectsOn": "音效已開啟",
+    "effectsOff": "音效已關閉",
+    "musicIsOn": "音樂已開啟",
+    "musicIsOff": "音樂已關閉",
+    "musicOn": "開啟音樂",
+    "musicOff": "關閉音樂",
+    "musicVolume": "音樂音量"
+  },
   "theme": {
     "appearance": "外觀",
     "switchToCalm": "切換到平靜模式",

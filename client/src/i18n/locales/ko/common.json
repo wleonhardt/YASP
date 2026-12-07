@@ -96,6 +96,23 @@
       "healthProbe": "헬스 프로브"
     }
   },
+  "pressStart": {
+    "title": "프레스 스타트",
+    "description": "YASP에는 효과음과 음악이 있습니다. 통화 중이라면 팀원에게 들릴 수 있습니다.",
+    "withSound": "소리 켜고 시작",
+    "quiet": "조용히 시작",
+    "hint": "언제든지 변경할 수 있습니다."
+  },
+  "arcadeSound": {
+    "heading": "아케이드 사운드",
+    "effectsOn": "효과음 켜짐",
+    "effectsOff": "효과음 꺼짐",
+    "musicIsOn": "음악 켜짐",
+    "musicIsOff": "음악 꺼짐",
+    "musicOn": "음악 켜기",
+    "musicOff": "음악 끄기",
+    "musicVolume": "음악 음량"
+  },
   "theme": {
     "appearance": "표시",
     "switchToCalm": "차분한 모드로 전환",

@@ -4,10 +4,15 @@
 
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
-  Phases A0 (plan and ADR) and A1 (theme engine) are done. Next is phase A2:
-  per-theme cursor sets, ambient CSS backgrounds, and the round-change wipe
-  with its "ROUND N" title card. The eight AiFi music tracks are independent
-  of the client phases and have not been started.
+  Done: A0 (plan and ADR), A1 (theme engine), and the sound work pulled
+  forward from A3 and A4 (event diff, sound effects, Press Start, music
+  player). Next, in order:
+  1. Add the `neon-grid` pilot track from AiFi to `MUSIC_TRACKS`, check the
+     loop seam in Chrome, Firefox, and Safari, then commission the other
+     seven tracks.
+  2. Duck the music under the timer's final countdown.
+  3. Phase A2: cursor sets, ambient backgrounds, and the round-change wipe.
+  4. The rest of A3: the effects engine and its tiers.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.
@@ -23,6 +28,9 @@
 
 ## Done
 
+- 2026-12-07: Arcade sound. Synthesized sound effects driven by
+  `diffRoomState`, the Press Start sound choice, and a streaming music player
+  with a top-bar music button and sound settings. No music track ships yet.
 - 2026-12-07: Arcade overhaul phase A1, the theme engine. Arcade themes are
   the default, one shared theme per room per round via `pickTheme`, with
   eight palettes, eight OFL display fonts, a theme picker, and a one-click

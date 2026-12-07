@@ -96,6 +96,23 @@
       "healthProbe": "Sonda de estado"
     }
   },
+  "pressStart": {
+    "title": "Prime Start",
+    "description": "O YASP tem efeitos sonoros e música. Se estiveres numa chamada, a tua equipa pode ouvi-los.",
+    "withSound": "Começar com som",
+    "quiet": "Começar em silêncio",
+    "hint": "Podes alterar isto a qualquer momento."
+  },
+  "arcadeSound": {
+    "heading": "Som arcade",
+    "effectsOn": "Efeitos sonoros ligados",
+    "effectsOff": "Efeitos sonoros desligados",
+    "musicIsOn": "Música ligada",
+    "musicIsOff": "Música desligada",
+    "musicOn": "Ligar música",
+    "musicOff": "Desligar música",
+    "musicVolume": "Volume da música"
+  },
   "theme": {
     "appearance": "Aspeto",
     "switchToCalm": "Mudar para o modo calmo",

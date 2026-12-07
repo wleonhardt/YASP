@@ -330,3 +330,48 @@
 [data-arcade] .distribution-column__track {
   background: var(--color-surface-soft);
 }
+
+/* ─── Press Start and sound settings ──────────────────────── */
+
+.press-start {
+  width: min(460px, 100%);
+  gap: var(--space-4);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.press-start__title {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--text-hero);
+  line-height: 1.1;
+}
+
+.press-start__description,
+.press-start__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.press-start__hint {
+  font-size: var(--text-meta);
+}
+
+.press-start__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.arcade-volume {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-meta);
+}
+
+.arcade-volume input {
+  width: 100%;
+  accent-color: var(--color-accent);
+}

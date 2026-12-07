@@ -13,6 +13,7 @@ import { ResultsPanel } from "../components/ResultsPanel";
 import { RoundActionBar } from "../components/RoundActionBar";
 import { RoundReportModal } from "../components/RoundReportModal";
 import { SessionReportModal } from "../components/SessionReportModal";
+import { MusicToggle } from "../components/ArcadeSoundControls";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { TimerStrip } from "../components/TimerStrip";
 import { Toast, type ToastState } from "../components/Toast";
@@ -25,6 +26,7 @@ import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../hooks/useSession";
 import { useSocket } from "../hooks/useSocket";
 import { useRoomTheme } from "../hooks/useTheme";
+import { useRoomSoundEffects } from "../arcade/audio/useArcadeAudio";
 import {
   buildRoundReport,
   formatRoundReportTime,
@@ -114,6 +116,7 @@ export function RoomPage() {
         : t("documentTitle.joining", { roomId });
   useDocumentTitle(roomTitle);
   useRoomTheme(roomId ?? "", roomState?.roundNumber ?? 1);
+  useRoomSoundEffects(roomState);
   const serverClockOffsetMs = useServerClockOffset(connection.socket, Boolean(roomState));
 
   const autoJoinAttempted = useRef(false);
@@ -725,6 +728,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <MusicToggle />
           <ThemeToggle />
         </header>
 
@@ -751,6 +755,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <MusicToggle />
           <ThemeToggle />
         </header>
 
@@ -830,6 +835,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <MusicToggle />
           <ThemeToggle />
         </header>
         <main id="main" className="app-panel empty-state">
