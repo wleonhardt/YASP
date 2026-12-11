@@ -17,6 +17,9 @@
 
 ## Done
 
+- 2026-12-11: Moved the nightly Fuzz workflow from Node 20 to Node 24 so
+  every workflow runs on the same supported runtime. Jazzer.js 2.1 runs
+  unchanged there.
 - 2026-12-11: Repaired the Dependabot auto-merge workflow. It had ended in
   `startup_failure` on every run since GitHub began blocking
   `pull_request_target` by default in public repositories (2026-12-02). It
