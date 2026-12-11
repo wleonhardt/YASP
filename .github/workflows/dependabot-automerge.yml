@@ -55,6 +55,8 @@ jobs:
           DEPENDENCY_NAMES: ${{ steps.dependabot-metadata.outputs.dependency-names }}
           DEPENDENCY_TYPE: ${{ steps.dependabot-metadata.outputs.dependency-type }}
           UPDATE_TYPE: ${{ steps.dependabot-metadata.outputs.update-type }}
+          DEPENDENCY_GROUP: ${{ steps.dependabot-metadata.outputs.dependency-group }}
+          UPDATED_DEPENDENCIES_JSON: ${{ steps.dependabot-metadata.outputs.updated-dependencies-json }}
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -67,6 +69,21 @@ jobs:
               .split(',')
               .map((name) => name.trim())
               .filter(Boolean);
+            const dependencyGroup = (process.env.DEPENDENCY_GROUP || '').trim();
+
+            // Per-dependency metadata. The aggregate outputs above only report
+            // the highest update type and dependency type found, and silently
+            // ignore entries with missing values, so grouped PRs are judged
+            // on every dependency individually. Fail closed if unparseable.
+            let updatedDependencies = null;
+            try {
+              const parsed = JSON.parse(process.env.UPDATED_DEPENDENCIES_JSON || '');
+              if (Array.isArray(parsed)) {
+                updatedDependencies = parsed;
+              }
+            } catch {
+              updatedDependencies = null;
+            }
 
             const changedFiles = await github.paginate(github.rest.pulls.listFiles, {
               owner: context.repo.owner,
@@ -89,7 +106,8 @@ jobs:
             ].includes(updateType);
 
             // Start conservative:
-            // - single-dependency PRs only
+            // - single-dependency PRs, plus grouped npm PRs in which every
+            //   dependency is a devDependency patch/minor update
             // - no majors
             // - no runtime/framework/lint-stack hotspots
             // - no CDK, Docker, or deploy workflow changes
@@ -133,10 +151,50 @@ jobs:
               reasons.push(`unsupported update type: ${updateType || 'unknown'}`);
             }
 
-            if (dependencyNames.length !== 1) {
-              reasons.push(
-                `grouped or multi-dependency PR (${dependencyNames.length || 0} dependencies) stays manual`,
-              );
+            if (dependencyNames.length === 0) {
+              reasons.push('missing Dependabot dependency names');
+            } else if (dependencyNames.length > 1) {
+              // Grouped PRs are only eligible when every dependency in the
+              // group is an npm devDependency patch/minor update. Security
+              // status does not widen this: a grouped PR that touches any
+              // production dependency stays manual.
+              const groupReasons = [];
+
+              if (ecosystem !== 'npm') {
+                groupReasons.push(`grouped ${ecosystem || 'unknown'} PR`);
+              }
+              if (!dependencyGroup) {
+                groupReasons.push('multi-dependency PR without a Dependabot group');
+              }
+              if (!updatedDependencies || updatedDependencies.length !== dependencyNames.length) {
+                groupReasons.push('per-dependency metadata is missing or incomplete');
+              } else {
+                const describe = (dependency) => dependency.dependencyName || 'unknown';
+                const notDev = updatedDependencies.filter(
+                  (dependency) => dependency.dependencyType !== 'direct:development',
+                );
+                const notPatchOrMinor = updatedDependencies.filter(
+                  (dependency) =>
+                    ![
+                      'version-update:semver-patch',
+                      'version-update:semver-minor',
+                    ].includes(dependency.updateType),
+                );
+                if (notDev.length > 0) {
+                  groupReasons.push(`not a devDependency: ${notDev.map(describe).join(', ')}`);
+                }
+                if (notPatchOrMinor.length > 0) {
+                  groupReasons.push(
+                    `not a patch/minor update: ${notPatchOrMinor.map(describe).join(', ')}`,
+                  );
+                }
+              }
+
+              if (groupReasons.length > 0) {
+                reasons.push(
+                  `grouped PR (${dependencyNames.length} dependencies) stays manual: ${groupReasons.join('; ')}`,
+                );
+              }
             }
 
             if (ecosystem === 'docker') {
@@ -171,6 +229,7 @@ jobs:
               `dependencyType=${dependencyType || 'unknown'}`,
               `updateType=${updateType || 'unknown'}`,
               `dependencies=${dependencyNames.join(', ') || 'unknown'}`,
+              `dependencyGroup=${dependencyGroup || 'none'}`,
               `securityUpdate=${isSecurityUpdate}`,
               `eligible=${eligible}`,
             ].join('\n');

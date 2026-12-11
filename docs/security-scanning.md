@@ -220,7 +220,8 @@ which made the previous trigger fail at startup. The job is metadata-only
 | Docker ecosystem update | ❌ always manual |
 | Any PR touching `cdk/` | ❌ always manual |
 | Any PR touching deploy workflows | ❌ always manual |
-| Grouped / multi-dependency PR | ❌ always manual |
+| Grouped npm PR where every dependency is a devDependency patch/minor | ✅ if no dependency is in the denylist |
+| Any other grouped / multi-dependency PR | ❌ always manual |
 
 **Excluded dependencies** (always manual regardless of semver range):
 React / React DOM · Vite · Vitest · TypeScript · ESLint stack
@@ -229,6 +230,17 @@ i18next / react-i18next · Fastify core (`fastify`, `@fastify/*`) ·
 Socket.IO core (`socket.io`, `socket.io-client`, `@socket.io/*`)
 
 **Excluded paths:** `cdk/**` · `Dockerfile` · deploy workflows
+
+**Grouped PRs** are judged on every dependency individually, not on the
+group's summary metadata. One production dependency, major update, denylisted
+package, or dependency with missing metadata keeps the whole PR manual, and
+security status does not widen this. Because the root `dev` group often
+includes Vite, Vitest, TypeScript, or the ESLint stack, many grouped dev PRs
+will still need manual review.
+
+The rules are covered by
+[`tests/scripts/dependabot-automerge-policy.test.mjs`](../tests/scripts/dependabot-automerge-policy.test.mjs),
+which runs the workflow's eligibility script against mocked PR metadata.
 
 This is intentionally conservative — the repo has recent history of bot PRs
 breaking lint, tests, and build. Coverage can expand once the false-positive
