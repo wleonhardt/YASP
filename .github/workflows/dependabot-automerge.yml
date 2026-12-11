@@ -137,7 +137,15 @@ jobs:
               /^@socket\.io\//,
             ];
 
+            // Test-and-lint-only tools that the denylist blocks for
+            // single-dependency PRs but that may ride along in a qualifying
+            // dev group (every dependency a devDependency patch/minor).
+            // They cannot reach the production bundle, and the required
+            // checks exercise them directly.
+            const devGroupDenylistExemptions = [/^vitest$/, /^eslint-plugin-/];
+
             const reasons = [];
+            let isQualifyingDevGroup = false;
 
             if (pr.draft) {
               reasons.push('draft PR');
@@ -194,6 +202,8 @@ jobs:
                 reasons.push(
                   `grouped PR (${dependencyNames.length} dependencies) stays manual: ${groupReasons.join('; ')}`,
                 );
+              } else {
+                isQualifyingDevGroup = true;
               }
             }
 
@@ -212,8 +222,13 @@ jobs:
               reasons.push(`touches risky path(s): ${riskyFiles.join(', ')}`);
             }
 
-            const riskyDependencies = dependencyNames.filter((name) =>
-              riskyDependencyPatterns.some((pattern) => pattern.test(name)),
+            const riskyDependencies = dependencyNames.filter(
+              (name) =>
+                riskyDependencyPatterns.some((pattern) => pattern.test(name)) &&
+                !(
+                  isQualifyingDevGroup &&
+                  devGroupDenylistExemptions.some((pattern) => pattern.test(name))
+                ),
             );
             if (riskyDependencies.length > 0) {
               reasons.push(`dependency denylist hit: ${riskyDependencies.join(', ')}`);

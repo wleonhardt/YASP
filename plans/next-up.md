@@ -17,6 +17,11 @@
 
 ## Done
 
+- 2026-12-11: Exempted Vitest and `eslint-plugin-*` from the auto-merge
+  denylist when they are part of a qualifying dev group (every dependency a
+  devDependency patch/minor). They remain denylisted for single-dependency
+  PRs; Vite, TypeScript, and the ESLint core packages remain denylisted
+  everywhere.
 - 2026-12-11: Loosened the Dependabot auto-merge policy to allow grouped npm
   PRs where every dependency is a devDependency patch/minor update, judged
   per dependency and failing closed on missing metadata. Added script-level
