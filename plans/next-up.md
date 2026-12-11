@@ -25,6 +25,9 @@
   Fastify's security release stopped honoring numeric `trustProxy`, so the
   server passes the trusted hop count as an equivalent trust function
   (`hopCountTrustProxy`); client-IP resolution is unchanged.
+  CI (`validate`, `a11y-smoke`, `cdk-synth`, `lint-strict`, `knip`) moved from
+  Node 20 to Node 24 and the documented minimum is now Node 22, because
+  jsdom 30, jest-dom 7 and concurrently 10 no longer support Node 20.
 - 2026-05-21: Retired the automatic AWS deployment workflow so GitHub-driven
   production releases now target OCI only. The CDK stack remains available as
   manual optional infrastructure, while README, the OCI runbook, the CDK

@@ -82,7 +82,7 @@ Default deployment: single Docker container at `app.yasp.team`.
 | Layer | Technology |
 |---|---|
 | Frontend | React 18 + Vite (`client/`) |
-| Backend | Node.js 20 + Fastify 5 + Socket.IO 4 (`server/`) |
+| Backend | Node.js 22+ + Fastify 5 + Socket.IO 4 (`server/`) |
 | Shared contracts | TypeScript project refs (`shared/`) |
 | Infrastructure | AWS CDK (`cdk/`) |
 | Tests | Vitest (server + client) · Playwright a11y smoke |

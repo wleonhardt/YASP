@@ -64,7 +64,7 @@ an issue before spending time on a PR.
 
 ## Development Setup
 
-Prerequisites: **Node.js 20+**, **npm 9+**
+Prerequisites: **Node.js 22+**, **npm 9+**
 
 ```bash
 git clone https://github.com/wleonhardt/YASP.git yasp
