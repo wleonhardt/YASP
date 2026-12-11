@@ -17,6 +17,11 @@
 
 ## Done
 
+- 2026-12-11: Loosened the Dependabot auto-merge policy to allow grouped npm
+  PRs where every dependency is a devDependency patch/minor update, judged
+  per dependency and failing closed on missing metadata. Added script-level
+  policy tests that run the workflow's eligibility logic against mocked
+  inputs.
 - 2026-12-11: Moved the nightly Fuzz workflow from Node 20 to Node 24 so
   every workflow runs on the same supported runtime. Jazzer.js 2.1 runs
   unchanged there.

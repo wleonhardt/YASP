@@ -219,6 +219,11 @@
   after normal required checks pass. Major updates, runtime/deployment
   packages, Docker changes, `cdk/`, deployment workflows, and grouped
   dependency updates remain manual review.
+- 2026-12-11: Dependabot auto-merge now also covers grouped npm PRs in which
+  every dependency is a devDependency patch/minor update. The denylist,
+  excluded paths, and majors rule still apply to each dependency, so grouped
+  production updates and anything touching the lint/build/test hotspots stay
+  manual.
 - 2026-04-15: The AWS/CDK deployment path remains intentionally memory-only.
   The stack does not gain first-class Redis wiring yet because Redis mode is
   still only a single-instance Redis-backed runtime profile. If Redis deploy
