@@ -17,6 +17,14 @@
 
 ## Done
 
+- 2026-12-11: Consolidated the ten open Dependabot PRs (#66, #67, #68, #69,
+  #70, #72, #82, #83, #85, #90) into one change, plus in-range security
+  updates so `npm audit` is clean for the root and `cdk/` lockfiles.
+  TypeScript stays on 6.x in both projects (typescript-eslint and ts-node do
+  not support TypeScript 7 yet) and Dependabot now ignores that major.
+  Fastify's security release stopped honoring numeric `trustProxy`, so the
+  server passes the trusted hop count as an equivalent trust function
+  (`hopCountTrustProxy`); client-IP resolution is unchanged.
 - 2026-05-21: Retired the automatic AWS deployment workflow so GitHub-driven
   production releases now target OCI only. The CDK stack remains available as
   manual optional infrastructure, while README, the OCI runbook, the CDK

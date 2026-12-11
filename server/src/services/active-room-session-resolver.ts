@@ -3,8 +3,7 @@ import type { RoomStore } from "./room-store.js";
 import type { SessionBindingStore } from "./session-service.js";
 
 export type ActiveRoomSessionResolution =
-  | { ok: true; sessionId: SessionId }
-  | { ok: false; code: ErrorCode; message: string };
+  { ok: true; sessionId: SessionId } | { ok: false; code: ErrorCode; message: string };
 
 /**
  * Resolves whether a socket still owns the active session for a room.

@@ -85,6 +85,7 @@ Important post-remediation trust controls:
 
 - public participant IDs are no longer private session tokens
 - production trusts exactly two proxy hops for IP extraction under the documented CloudFront → nginx → Node chain
+- hop-count proxy trust does not validate the immediate peer, so it holds only while Node is reachable solely through that proxy chain (see `plans/open-questions.md`)
 - in-process rate and resource shapers limit abuse
 - container runtime is non-root with read-only rootfs and dropped capabilities
 - browser responses include CSP and hardening headers
