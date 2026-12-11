@@ -24,6 +24,9 @@ on:
     # Weekly sweep so newly published CVEs against already-merged code
     # surface within seven days of the advisory landing in the DB.
     - cron: "0 7 * * 1"
+  # Manual runs, for example after GitHub disables the schedule for
+  # repository inactivity and the workflow has to be re-enabled.
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -21,6 +21,9 @@ on:
     # Weekly sweep: Monday 06:00 UTC. Off-peak for most maintainers so
     # a failed run does not collide with active PR traffic.
     - cron: "0 6 * * 1"
+  # Manual runs, for example after GitHub disables the schedule for
+  # repository inactivity and the workflow has to be re-enabled.
+  workflow_dispatch:
 
 permissions:
   contents: read
