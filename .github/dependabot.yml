@@ -64,6 +64,14 @@ updates:
       - dependency-name: eslint-plugin-react-hooks
         update-types:
           - version-update:semver-major
+      # TypeScript 7 (native compiler) is not supported by the tooling yet:
+      # typescript-eslint 8.x peer-depends on typescript <6.1.0, so the
+      # grouped dev bump fails `npm ci` with ERESOLVE (PR #90). Pin the
+      # major until typescript-eslint widens its peer range, then remove
+      # this entry.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
 
   # CDK app has its own lockfile (cdk/package-lock.json) and deliberately
   # tracks aws-cdk-lib 2.x — majors grouped so synth/deploy bumps land
@@ -80,6 +88,14 @@ updates:
       dev:
         dependency-type: development
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 no longer ships the JS compiler API that ts-node 10
+      # loads, so `cdk synth` (cdk.json runs `npx ts-node`) crashes with
+      # it (PR #82). Pin the major until the CDK app entrypoint moves off
+      # ts-node, then remove this entry.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /

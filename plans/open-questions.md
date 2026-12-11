@@ -2,6 +2,21 @@
 
 ## Open
 
+- **Security: proxy trust by hop count vs proxy address.** Fastify >= 5.12.5
+  fails closed on numeric `trustProxy` because hop-count-only trust cannot
+  validate the immediate peer: a client that reaches Node directly can spoof
+  `X-Forwarded-For`. YASP keeps hop-count semantics through
+  `hopCountTrustProxy` (and the matching Socket.IO `extractClientIp`), which
+  is sound only while Node is reachable solely through the documented proxy
+  chain. Should `YASP_TRUSTED_PROXY_HOPS` be replaced or complemented by a
+  trusted proxy IP/CIDR allowlist (for example loopback only for the
+  OCI/Caddy deployment)? That changes operator configuration, so it needs a
+  decision before implementation.
+- **Tooling: TypeScript 7 migration.** Held on 6.x as of 2026-12-11.
+  Unblocked for the root workspace once typescript-eslint accepts
+  TypeScript 7, and for `cdk/` once the app entrypoint moves off ts-node
+  (cdk.json runs `npx ts-node`). Remove the two `typescript` ignore entries
+  in `.github/dependabot.yml` in the same change.
 - **UI: discussion-phase enhancements.** The reveal-and-discuss phase is
   where YASP could differentiate. Phase 9's selected enhancements have now
   landed, so this is a future-product thread rather than active

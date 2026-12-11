@@ -13,7 +13,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/wleonhardt/yasp/validate.yml?branch=main&style=flat-square&label=CI&color=6C63FF)](https://github.com/wleonhardt/yasp/actions)
 [![Docker Pulls](https://img.shields.io/docker/pulls/wleonhardt/yasp?style=flat-square&color=6C63FF&logo=docker&logoColor=white)](https://hub.docker.com/r/wleonhardt/yasp)
 [![Image Size](https://img.shields.io/docker/image-size/wleonhardt/yasp/main?style=flat-square&color=6C63FF)](https://hub.docker.com/r/wleonhardt/yasp/tags)
-[![Node 20](https://img.shields.io/badge/node-20+-6C63FF?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node 22](https://img.shields.io/badge/node-22+-6C63FF?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![License MIT](https://img.shields.io/badge/license-MIT-6C63FF?style=flat-square)](./LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/12783/badge)](https://www.bestpractices.dev/projects/12783)
 
@@ -174,7 +174,7 @@ docker run --rm -p 3001:3001 yasp:local
 | Client | React 18 + Vite |
 | Server | Fastify 5 + Socket.IO 4 |
 | Shared contracts | TypeScript project refs (`shared/`) |
-| Runtime | Node.js 20+ |
+| Runtime | Node.js 22+ |
 | Default deploy | Single Docker container |
 | Production deploy | OCI Always Free (`docs/oci-always-free.md`) |
 | Optional infra | Manual AWS CDK (`cdk/`) |
@@ -200,7 +200,7 @@ docker run --rm -p 3001:3001 yasp:local
 
 ## 🔧 Local Development
 
-Prerequisites: **Node.js 20+**, **npm 9+**
+Prerequisites: **Node.js 22+**, **npm 9+**
 
 ```bash
 git clone https://github.com/wleonhardt/YASP.git yasp

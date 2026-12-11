@@ -1,6 +1,6 @@
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
-import { extractClientIp } from "../transport/ip.js";
+import { extractClientIp, hopCountTrustProxy } from "../transport/ip.js";
 
 describe("extractClientIp — trust-hop resolver", () => {
   it("with trustedHops=0, returns the direct TCP peer and ignores XFF (dev / no proxy)", () => {
@@ -61,6 +61,21 @@ describe("extractClientIp — trust-hop resolver", () => {
   });
 });
 
+describe("hopCountTrustProxy", () => {
+  it("trusts nothing when the hop count is 0 (dev / no proxy)", () => {
+    expect(hopCountTrustProxy(0)).toBe(false);
+  });
+
+  it("trusts only the closest N hops regardless of address", () => {
+    const trust = hopCountTrustProxy(2);
+    expect(trust).not.toBe(false);
+    if (trust === false) return;
+    expect(trust("127.0.0.1", 0)).toBe(true);
+    expect(trust("52.46.1.2", 1)).toBe(true);
+    expect(trust("203.0.113.55", 2)).toBe(false);
+  });
+});
+
 describe("Fastify trustProxy consistency", () => {
   let app: Awaited<ReturnType<typeof Fastify>> | null = null;
 
@@ -72,7 +87,7 @@ describe("Fastify trustProxy consistency", () => {
   });
 
   it("matches the Socket.IO helper for the documented CloudFront -> nginx -> Node chain", async () => {
-    app = Fastify({ trustProxy: 2, logger: false });
+    app = Fastify({ trustProxy: hopCountTrustProxy(2), logger: false });
     app.get("/ip", (request: FastifyRequest, reply: FastifyReply) => {
       return reply.send({ ip: request.ip, ips: request.ips });
     });
