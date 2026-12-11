@@ -234,9 +234,15 @@ Socket.IO core (`socket.io`, `socket.io-client`, `@socket.io/*`)
 **Grouped PRs** are judged on every dependency individually, not on the
 group's summary metadata. One production dependency, major update, denylisted
 package, or dependency with missing metadata keeps the whole PR manual, and
-security status does not widen this. Because the root `dev` group often
-includes Vite, Vitest, TypeScript, or the ESLint stack, many grouped dev PRs
-will still need manual review.
+security status does not widen this.
+
+**Dev-group exemption:** inside a qualifying dev group (every dependency a
+devDependency patch/minor), Vitest and ESLint plugins (`eslint-plugin-*`) are
+not treated as denylisted. They are test-and-lint-only tools that cannot reach
+the production bundle, and the required checks exercise them directly. They
+stay denylisted for single-dependency PRs. Vite, TypeScript, `eslint`,
+`@eslint/*`, and `@typescript-eslint/*` remain denylisted everywhere, so a
+dev group containing any of them still needs manual review.
 
 The rules are covered by
 [`tests/scripts/dependabot-automerge-policy.test.mjs`](../tests/scripts/dependabot-automerge-policy.test.mjs),

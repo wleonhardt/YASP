@@ -119,10 +119,12 @@ describe("Dependabot auto-merge policy", () => {
       assert.equal(result.eligible, "false");
     });
 
-    it("rejects a denylisted dependency", async () => {
-      const result = await evaluate({ dependencies: [dep("vitest")] });
-      assert.equal(result.eligible, "false");
-      assert.match(result.reason, /denylist/);
+    it("rejects a denylisted dependency, including the dev-group exemptions", async () => {
+      for (const name of ["vitest", "eslint-plugin-jsx-a11y", "vite"]) {
+        const result = await evaluate({ dependencies: [dep(name)] });
+        assert.equal(result.eligible, "false", name);
+        assert.match(result.reason, /denylist/);
+      }
     });
 
     it("allows a GitHub Actions patch update outside the deploy workflows", async () => {
@@ -180,7 +182,41 @@ describe("Dependabot auto-merge policy", () => {
     });
 
     it("rejects a group that contains a denylisted dependency", async () => {
-      const result = await evaluate({ dependencies: [...devGroup, dep("vitest")], group: "dev" });
+      for (const name of ["vite", "typescript", "eslint", "@eslint/js", "@typescript-eslint/parser"]) {
+        const result = await evaluate({ dependencies: [...devGroup, dep(name)], group: "dev" });
+        assert.equal(result.eligible, "false", name);
+        assert.match(result.reason, /denylist hit/);
+      }
+    });
+
+    it("allows Vitest and ESLint plugins inside a qualifying dev group", async () => {
+      const result = await evaluate({
+        dependencies: [
+          ...devGroup,
+          dep("vitest"),
+          dep("eslint-plugin-jsx-a11y"),
+          dep("eslint-plugin-react-hooks"),
+        ],
+        group: "dev",
+      });
+      assert.equal(result.eligible, "true", result.reason);
+    });
+
+    it("still rejects a major Vitest or ESLint plugin update in a dev group", async () => {
+      for (const name of ["vitest", "eslint-plugin-react-hooks"]) {
+        const result = await evaluate({
+          dependencies: [...devGroup, dep(name, { update: "version-update:semver-major" })],
+          group: "dev",
+        });
+        assert.equal(result.eligible, "false", name);
+      }
+    });
+
+    it("does not apply the dev-group exemption when the group does not qualify", async () => {
+      const result = await evaluate({
+        dependencies: [dep("vitest"), dep("ws", { type: "direct:production" })],
+        group: "production",
+      });
       assert.equal(result.eligible, "false");
       assert.match(result.reason, /denylist hit: vitest/);
     });
