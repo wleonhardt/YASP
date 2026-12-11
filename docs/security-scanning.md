@@ -206,6 +206,11 @@ only **enables GitHub auto-merge** for low-risk Dependabot PRs. It does not
 merge directly and does not bypass branch protection — required checks still
 decide whether GitHub actually merges.
 
+The workflow runs on the `pull_request` event. GitHub blocks
+`pull_request_target` by default in public repositories since 2026-12-02,
+which made the previous trigger fail at startup. The job is metadata-only
+(it never checks out PR code), so it does not need `pull_request_target`.
+
 | PR type | Auto-merge eligible? |
 |---|---|
 | GitHub Actions update, patch/minor, single dep | ✅ if not in denylist |
