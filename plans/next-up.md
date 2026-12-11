@@ -17,6 +17,13 @@
 
 ## Done
 
+- 2026-12-11: Consolidated the follow-up Dependabot batch (#92 through #99)
+  that opened once `main` was current. Notable majors: `@fastify/static` 11,
+  `ioredis` 6 (with `ioredis-mock` 9), `vitest` 5, `jsdom` 31,
+  `@testing-library/jest-dom` 8 and `actions/checkout` 7. The newer axe-core
+  rules flagged the room-code copy button for WCAG 2.5.3 (Label in Name): its
+  `aria-label` hid the visible room code, so the button now takes its
+  accessible name from its visible content.
 - 2026-12-11: Consolidated the ten open Dependabot PRs (#66, #67, #68, #69,
   #70, #72, #82, #83, #85, #90) into one change, plus in-range security
   updates so `npm audit` is clean for the root and `cdk/` lockfiles.
