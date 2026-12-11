@@ -17,6 +17,10 @@
 
 ## Done
 
+- 2026-12-11: Repaired the Dependabot auto-merge workflow. It had ended in
+  `startup_failure` on every run since GitHub began blocking
+  `pull_request_target` by default in public repositories (2026-12-02). It
+  now runs on `pull_request`; the eligibility policy is unchanged.
 - 2026-12-11: Consolidated the follow-up Dependabot batch (#92 through #99)
   that opened once `main` was current. Notable majors: `@fastify/static` 11,
   `ioredis` 6 (with `ioredis-mock` 9), `vitest` 5, `jsdom` 31,

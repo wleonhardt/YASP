@@ -1,7 +1,14 @@
 name: Dependabot auto-merge
 
+# Trigger note: this used to run on `pull_request_target`. Since 2026-12-02
+# GitHub blocks that event by default in public repositories (runs end in
+# `startup_failure` before any job is created), so the workflow runs on
+# `pull_request` instead. That is safe here because it never checks out PR
+# code. Dependabot-triggered `pull_request` runs get a read-only token by
+# default; the `permissions` block below raises it to what the auto-merge
+# mutation needs.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types:
       - opened
@@ -32,8 +39,8 @@ jobs:
 
     steps:
       # Fetch Dependabot's dependency metadata without checking out PR code.
-      # This workflow intentionally stays metadata-only because
-      # `pull_request_target` runs with a writable repo token.
+      # This workflow intentionally stays metadata-only because it runs with
+      # a token that can change the PR's auto-merge setting.
       - name: Fetch Dependabot metadata
         id: dependabot-metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
