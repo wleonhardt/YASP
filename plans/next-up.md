@@ -6,15 +6,15 @@
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
   Done: A0 (plan and ADR), A1 (theme engine), the sound work pulled
   forward from A3 and A4 (event diff, sound effects, Press Start, music
-  player), and A5 with A6 (three mini-games and the room scoreboard). Next,
-  in order:
+  player), A5 with A6 (three mini-games and the room scoreboard), and A2
+  (cursors, ambient backgrounds, round card). Next, in order:
   1. Add the `neon-grid` pilot track from AiFi to `MUSIC_TRACKS`, check the
      loop seam in Chrome, Firefox, and Safari, then commission the other
      seven tracks.
   2. Duck the music under the timer's final countdown.
-  3. Phase A2: cursor sets, ambient backgrounds, and the round-change wipe.
-  4. The rest of A3: the effects engine and its tiers.
-  5. Try the mini-games on a real phone, then add the fourth game.
+  3. The rest of A3: the effects engine and its tiers, which also pause the
+     ambient animations on weak devices.
+  4. Try the mini-games on a real phone, then add the fourth game.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.
@@ -30,6 +30,9 @@
 
 ## Done
 
+- 2026-12-13: Arcade phase A2. Per-theme pixel cursors, a CSS-only ambient
+  scene behind the page in each theme with its contrast enforced by test,
+  and the "ROUND N" card that wipes in the new theme when a round starts.
 - 2026-12-07: Arcade mini-games and scoreboard (phases A5 and A6). Blocker
   Hop, Bug Blaster, and Uptime Defense, one per round via `pickGame`, offered
   under the vote deck once a person has voted. Scores go to the server

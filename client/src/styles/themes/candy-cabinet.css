@@ -44,4 +44,39 @@
   --radius-md: 14px;
   --radius-lg: 18px;
   --radius-pill: 999px;
+
+  --cursor-default: url("/cursors/candy-cabinet/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/candy-cabinet/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/candy-cabinet/text.svg") 7 16, text;
+
+  --ambient-ink: #f5a8c8;
+  --ambient-opacity: 0.1;
+  --ambient-ink-2: #f5a8c8;
+  --ambient-opacity-2: 0.08;
+}
+
+/* Ambient scene: polka dots, with marquee bulbs chasing along the top and bottom. */
+[data-arcade="candy-cabinet"] body::before {
+  background:
+    radial-gradient(var(--ambient-ink) 6px, transparent 6.5px) 0 0 / 48px 48px,
+    radial-gradient(var(--ambient-ink) 6px, transparent 6.5px) 24px 24px / 48px 48px;
+}
+
+[data-arcade="candy-cabinet"] body::after {
+  inset-inline: -32px;
+  background:
+    radial-gradient(circle, var(--ambient-ink-2) 5px, transparent 5.5px) 0 0 / 32px 20px repeat-x,
+    radial-gradient(circle, var(--ambient-ink-2) 5px, transparent 5.5px) 0 100% / 32px 20px repeat-x;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="candy-cabinet"] body::after {
+    animation: candy-marquee 0.9s steps(1) infinite;
+  }
+}
+
+@keyframes candy-marquee {
+  50% {
+    transform: translateX(16px);
+  }
 }

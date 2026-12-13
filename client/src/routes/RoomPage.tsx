@@ -29,6 +29,7 @@ import { useRoomTheme } from "../hooks/useTheme";
 import { useRoomSoundEffects } from "../arcade/audio/useArcadeAudio";
 import { ArcadeGame } from "../components/ArcadeGame";
 import { ArcadeScoreboard } from "../components/ArcadeScoreboard";
+import { RoundCard } from "../components/RoundCard";
 import {
   buildRoundReport,
   formatRoundReportTime,
@@ -944,6 +945,8 @@ export function RoomPage() {
             </div>
           </section>
         )}
+
+        <RoundCard roundNumber={state.roundNumber} />
 
         <div className="room-layout">
           <div className="room-layout__main room-layout__stage">

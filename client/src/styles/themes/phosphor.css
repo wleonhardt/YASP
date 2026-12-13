@@ -44,4 +44,37 @@
   --radius-md: 0;
   --radius-lg: 0;
   --radius-pill: 0;
+
+  --cursor-default: url("/cursors/phosphor/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/phosphor/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/phosphor/text.svg") 7 16, text;
+
+  --ambient-ink: #145226;
+  --ambient-opacity: 0.5;
+  --ambient-ink-2: #2fae57;
+  --ambient-opacity-2: 0.12;
+}
+
+/* Ambient scene: scanlines, and a soft band that rolls down the tube. */
+[data-arcade="phosphor"] body::before {
+  background: repeating-linear-gradient(180deg, var(--ambient-ink) 0 1px, transparent 1px 4px);
+}
+
+[data-arcade="phosphor"] body::after {
+  top: -30vh;
+  bottom: auto;
+  height: 30vh;
+  background: linear-gradient(180deg, transparent, var(--ambient-ink-2), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="phosphor"] body::after {
+    animation: phosphor-roll 9s linear infinite;
+  }
+}
+
+@keyframes phosphor-roll {
+  to {
+    transform: translateY(130vh);
+  }
 }

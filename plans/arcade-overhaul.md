@@ -86,6 +86,29 @@ out.
   - Two game sounds were added: a blip per point and a crunch on game over.
   - Not done yet: the fourth game, and a check on a real phone. Touch input
     was exercised only through synthetic pointer events.
+- 2026-12-13: Phase A2 landed: cursors, ambient backgrounds, and the round
+  card.
+  - Each theme has three 32×32 pixel cursors (default, pointer, text) in
+    `client/public/cursors/<id>/`, drawn in the theme's accent colour with an
+    outline in its on-accent colour. The plan listed a grabbing cursor too.
+    It was left out because nothing in the app can be dragged.
+  - Each theme paints a scene on two fixed layers behind the page,
+    `body::before` and `body::after`. The second layer may animate, with
+    `transform` or `opacity` only. Pocket LCD stays still on purpose.
+  - Each theme declares the scene's colours and opacities as tokens
+    (`--ambient-ink`, `--ambient-opacity`, and the `-2` pair). The contrast
+    test blends them over the page backgrounds and fails if any text colour
+    drops under 4.5:1, so a scene cannot make page text unreadable. This is
+    why the scenes are subtle, most of all in the light themes.
+  - `RoundCard` covers the page when the round number goes up, holds, and
+    wipes off in steps, so the new theme is revealed instead of popping in.
+    It is hidden from assistive technology and never blocks the pointer.
+  - With reduced motion the scenes are stills and there is no round card.
+    With forced colours there are no scenes, no custom cursors, and no card.
+  - The scene animations always run for now. Pausing them on weak devices
+    belongs to the effects tiers in A3.
+  - Not checked: Firefox and Safari, and how the cursors look on a real
+    high-density display.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -163,8 +186,8 @@ Each theme defines:
   Fontsource npm packages as Latin-subset woff2 files, with each licence text
   in `client/public/fonts/licenses/`. `font-size-adjust` evens out their very
   different x-heights.
-- **Cursor set.** Default, pointer, text, and grabbing cursors as 32×32 SVG
-  files, applied only under `@media (pointer: fine)` and disabled under
+- **Cursor set.** Default, pointer, and text cursors as 32×32 SVG files,
+  applied only under `@media (pointer: fine)` and disabled under
   `forced-colors: active`.
 - **Background.** A CSS-only ambient scene (gradients and one or two
   transform or opacity animations that stay on the compositor). The low
@@ -415,7 +438,7 @@ Each phase is one reviewable pull request that passes every gate in
 |---|---|---|
 | A0 | This plan and ADR 0005 | Committed |
 | A1 | Theme engine: eight palettes, fonts, `pickTheme`, theme picker, Calm toggle. Done 2026-12-07. | Contrast test, selection tests, a11y smoke across themes |
-| A2 | Cursor sets, ambient backgrounds, round-change wipe and title card | Visual check in every theme, reduced-motion check |
+| A2 | Cursor sets, ambient backgrounds, round-change wipe and title card. Done 2026-12-13. | Visual check in every theme, reduced-motion check |
 | A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen | Event diff tests, tier tests, throttled-CPU profile |
 | A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
 | A5 | Game host and three games, client-only. Done 2026-12-07; a fourth game is planned. | Game logic tests on the fixed-step core, keyboard and touch check |

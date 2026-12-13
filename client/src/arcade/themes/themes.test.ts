@@ -130,3 +130,51 @@ describe("arcade theme stylesheets", () => {
     });
   });
 });
+
+const cursorFiles = import.meta.glob("../../../public/cursors/*/*.svg", { query: "?raw", import: "default" });
+
+function blend(background: string, ink: string, alpha: number): string {
+  const channel = (start: number) =>
+    Math.round(
+      parseInt(background.slice(start, start + 2), 16) * (1 - alpha) +
+        parseInt(ink.slice(start, start + 2), 16) * alpha
+    )
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+describe.each(ARCADE_THEME_IDS)("arcade theme %s decoration", (id) => {
+  it("ships a cursor file for each cursor it names", () => {
+    const tokens = tokensFor(id);
+    for (const name of ["default", "pointer", "text"]) {
+      expect(tokens.get(`cursor-${name}`)).toContain(`url("/cursors/${id}/${name}.svg")`);
+      expect(cursorFiles).toHaveProperty(`../../../public/cursors/${id}/${name}.svg`);
+    }
+  });
+
+  it("keeps page text readable over the ambient scene at its strongest", () => {
+    const tokens = tokensFor(id);
+    const ink = tokens.get("ambient-ink") ?? "";
+    const inkAlpha = Number(tokens.get("ambient-opacity"));
+    const second = tokens.get("ambient-ink-2");
+    const secondAlpha = Number(tokens.get("ambient-opacity-2") ?? 0);
+    expect(ink).toMatch(/^#[0-9a-f]{6}$/);
+
+    const failed: string[] = [];
+    for (const background of ["color-bg-base", "color-bg", "color-bg-elevated"]) {
+      const base = tokens.get(background) ?? "";
+      const first = blend(base, ink, inkAlpha);
+      const scenes = second
+        ? [first, blend(base, second, secondAlpha), blend(first, second, secondAlpha)]
+        : [first];
+      for (const text of TEXT_COLORS) {
+        const worst = Math.min(...scenes.map((scene) => contrast(tokens.get(text) ?? "", scene)));
+        if (worst < TEXT_MINIMUM) {
+          failed.push(`${text} on ${background}: ${worst.toFixed(2)}`);
+        }
+      }
+    }
+    expect(failed).toEqual([]);
+  });
+});

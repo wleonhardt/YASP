@@ -44,4 +44,37 @@
   --radius-md: 2px;
   --radius-lg: 2px;
   --radius-pill: 2px;
+
+  --cursor-default: url("/cursors/vhs-glitch/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/vhs-glitch/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/vhs-glitch/text.svg") 7 16, text;
+
+  --ambient-ink: #3a3a66;
+  --ambient-opacity: 0.3;
+  --ambient-ink-2: #5a3a9a;
+  --ambient-opacity-2: 0.24;
+}
+
+/* Ambient scene: tape noise lines, and a tracking band that jerks down the screen. */
+[data-arcade="vhs-glitch"] body::before {
+  background: repeating-linear-gradient(180deg, var(--ambient-ink) 0 2px, transparent 2px 6px);
+}
+
+[data-arcade="vhs-glitch"] body::after {
+  top: -12vh;
+  bottom: auto;
+  height: 12vh;
+  background: repeating-linear-gradient(180deg, var(--ambient-ink-2) 0 3px, transparent 3px 7px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="vhs-glitch"] body::after {
+    animation: vhs-tracking 7s steps(28) infinite;
+  }
+}
+
+@keyframes vhs-tracking {
+  to {
+    transform: translateY(112vh);
+  }
 }

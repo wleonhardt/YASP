@@ -44,4 +44,50 @@
   --radius-md: 10px;
   --radius-lg: 12px;
   --radius-pill: 999px;
+
+  --cursor-default: url("/cursors/iso-pastel/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/iso-pastel/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/iso-pastel/text.svg") 7 16, text;
+
+  --ambient-ink: #cdbde6;
+  --ambient-opacity: 0.2;
+  --ambient-ink-2: #cdbde6;
+  --ambient-opacity-2: 0.1;
+}
+
+/* Ambient scene: an isometric tile floor, with two soft discs bobbing above it. */
+[data-arcade="iso-pastel"] body::before {
+  background:
+    linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        var(--ambient-ink) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      0 0 / 56px 32px,
+    linear-gradient(
+        to top left,
+        transparent calc(50% - 1px),
+        var(--ambient-ink) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      0 0 / 56px 32px;
+}
+
+[data-arcade="iso-pastel"] body::after {
+  background:
+    radial-gradient(circle at 14% 30%, var(--ambient-ink-2) 0 9vmin, transparent calc(9vmin + 1px)),
+    radial-gradient(circle at 88% 68%, var(--ambient-ink-2) 0 13vmin, transparent calc(13vmin + 1px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="iso-pastel"] body::after {
+    animation: iso-pastel-bob 7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes iso-pastel-bob {
+  to {
+    transform: translateY(-24px);
+  }
 }

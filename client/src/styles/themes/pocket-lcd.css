@@ -44,4 +44,22 @@
   --radius-md: 0;
   --radius-lg: 0;
   --radius-pill: 0;
+
+  --cursor-default: url("/cursors/pocket-lcd/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/pocket-lcd/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/pocket-lcd/text.svg") 7 16, text;
+
+  --ambient-ink: #8a9a66;
+  --ambient-opacity: 0.2;
+}
+
+/* Ambient scene: a dot-matrix screen. It stays still, as an LCD does. */
+[data-arcade="pocket-lcd"] body::before {
+  background:
+    linear-gradient(var(--ambient-ink) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(90deg, var(--ambient-ink) 1px, transparent 1px) 0 0 / 4px 4px;
+}
+
+[data-arcade="pocket-lcd"] body::after {
+  content: none;
 }

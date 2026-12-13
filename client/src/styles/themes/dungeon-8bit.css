@@ -44,4 +44,44 @@
   --radius-md: 0;
   --radius-lg: 0;
   --radius-pill: 0;
+
+  --cursor-default: url("/cursors/dungeon-8bit/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/dungeon-8bit/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/dungeon-8bit/text.svg") 7 16, text;
+
+  --ambient-ink: #4d443b;
+  --ambient-opacity: 0.4;
+  --ambient-ink-2: #b3661a;
+  --ambient-opacity-2: 0.12;
+}
+
+/* Ambient scene: stone blocks, lit by two torches that flicker. */
+[data-arcade="dungeon-8bit"] body::before {
+  background:
+    linear-gradient(var(--ambient-ink) 2px, transparent 2px) 0 0 / 64px 32px,
+    linear-gradient(90deg, var(--ambient-ink) 2px, transparent 2px) 0 0 / 64px 32px;
+}
+
+[data-arcade="dungeon-8bit"] body::after {
+  background:
+    radial-gradient(circle at 6% 18%, var(--ambient-ink-2), transparent 38vmin),
+    radial-gradient(circle at 94% 18%, var(--ambient-ink-2), transparent 38vmin);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="dungeon-8bit"] body::after {
+    animation: dungeon-torch 1.8s steps(1) infinite;
+  }
+}
+
+@keyframes dungeon-torch {
+  20%,
+  65% {
+    opacity: calc(var(--ambient-opacity-2) * 0.6);
+  }
+
+  40%,
+  80% {
+    opacity: calc(var(--ambient-opacity-2) * 0.8);
+  }
 }

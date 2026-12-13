@@ -44,4 +44,37 @@
   --radius-md: 0;
   --radius-lg: 0;
   --radius-pill: 0;
+
+  --cursor-default: url("/cursors/vector-void/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/vector-void/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/vector-void/text.svg") 7 16, text;
+
+  --ambient-ink: #3a5cff;
+  --ambient-opacity: 0.26;
+  --ambient-ink-2: #3a5cff;
+  --ambient-opacity-2: 0.2;
+}
+
+/* Ambient scene: a still starfield with a second layer of stars drifting past. */
+[data-arcade="vector-void"] body::before {
+  background:
+    radial-gradient(var(--ambient-ink) 1.5px, transparent 2px) 0 0 / 90px 90px,
+    radial-gradient(var(--ambient-ink) 1.5px, transparent 2px) 45px 30px / 130px 130px;
+}
+
+[data-arcade="vector-void"] body::after {
+  left: -220px;
+  background: radial-gradient(var(--ambient-ink-2) 2.5px, transparent 3px) 0 0 / 220px 220px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="vector-void"] body::after {
+    animation: vector-void-drift 40s linear infinite;
+  }
+}
+
+@keyframes vector-void-drift {
+  to {
+    transform: translateX(220px);
+  }
 }

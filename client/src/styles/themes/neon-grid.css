@@ -44,4 +44,43 @@
   --radius-md: 2px;
   --radius-lg: 2px;
   --radius-pill: 2px;
+
+  --cursor-default: url("/cursors/neon-grid/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/neon-grid/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/neon-grid/text.svg") 7 16, text;
+
+  --ambient-ink: #b0209a;
+  --ambient-opacity: 0.2;
+  --ambient-ink-2: #6a3fd0;
+  --ambient-opacity-2: 0.16;
+}
+
+/* Ambient scene: a low sun over a grid floor that rolls toward the viewer. */
+[data-arcade="neon-grid"] body::before {
+  background: radial-gradient(circle at 50% 42%, var(--ambient-ink) 0 22vmin, transparent calc(22vmin + 1px));
+}
+
+[data-arcade="neon-grid"] body::after {
+  top: 58%;
+  bottom: auto;
+  height: 38vh;
+  background:
+    linear-gradient(var(--ambient-ink-2) 2px, transparent 2px) 0 0 / 100% 48px,
+    linear-gradient(90deg, var(--ambient-ink-2) 2px, transparent 2px) 50% 0 / 48px 100%;
+  /* The far edge fades out, which also hides the seam where the loop restarts. */
+  mask-image: linear-gradient(transparent, #000 35%);
+  transform: perspective(50vh) rotateX(60deg);
+  transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="neon-grid"] body::after {
+    animation: neon-grid-floor 2.4s linear infinite;
+  }
+}
+
+@keyframes neon-grid-floor {
+  to {
+    transform: perspective(50vh) rotateX(60deg) translateY(48px);
+  }
 }

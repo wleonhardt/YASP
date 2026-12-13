@@ -439,3 +439,91 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ─── Cursors ─────────────────────────────────────────────── */
+/* Each theme supplies three 32x32 pixel cursors in its own colours. They
+   apply only to a real pointer, and never in forced-colors mode. */
+
+@media (pointer: fine) and (forced-colors: none) {
+  [data-arcade] {
+    cursor: var(--cursor-default);
+  }
+
+  [data-arcade] :is(a[href], button, select, summary, [role="button"], input[type="range"]):not(:disabled) {
+    cursor: var(--cursor-pointer);
+  }
+
+  [data-arcade] :is(.input, textarea) {
+    cursor: var(--cursor-text);
+  }
+}
+
+/* ─── Ambient backgrounds ─────────────────────────────────── */
+/* Two fixed layers behind the page. Each theme file paints a still scene on
+   ::before in --ambient-ink and a second one on ::after in --ambient-ink-2,
+   and may animate ::after with transform or opacity only, which stay on the
+   compositor. The opacities are capped by the contrast test, so text on the
+   page background stays readable over the scene. :where() keeps these
+   defaults weaker than the theme files, which are imported above them. */
+
+[data-arcade] body {
+  isolation: isolate;
+}
+
+:where([data-arcade]) body::before,
+:where([data-arcade]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--ambient-opacity);
+}
+
+:where([data-arcade]) body::after {
+  opacity: var(--ambient-opacity-2);
+}
+
+@media (forced-colors: active) {
+  [data-arcade] body::before,
+  [data-arcade] body::after {
+    content: none;
+  }
+}
+
+/* ─── Round card ──────────────────────────────────────────── */
+/* Covers the page as a round starts, holds, then wipes off in steps. */
+
+.round-card {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 11vw, 7rem);
+  font-size-adjust: var(--display-adjust);
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  animation: round-card-wipe 1100ms steps(14, end) both;
+}
+
+@keyframes round-card-wipe {
+  0%,
+  55% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .round-card {
+    display: none;
+  }
+}
