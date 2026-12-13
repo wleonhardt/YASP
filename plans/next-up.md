@@ -8,9 +8,8 @@
   forward from A3 and A4 (event diff, sound effects, Press Start, music
   player), A5 with A6 (three mini-games and the room scoreboard), and A2
   (cursors, ambient backgrounds, round card). Next, in order:
-  1. Add the `neon-grid` pilot track from AiFi to `MUSIC_TRACKS`, check the
-     loop seam in Chrome, Firefox, and Safari, then commission the other
-     seven tracks.
+  1. Listen to the `neon-grid` pilot in the site, check the loop seam in
+     Firefox and Safari, then commission the other seven tracks from AiFi.
   2. Duck the music under the timer's final countdown.
   3. The rest of A3: the effects engine and its tiers, which also pause the
      ambient animations on weak devices.
@@ -30,6 +29,9 @@
 
 ## Done
 
+- 2026-12-13: The `neon-grid` music track from AiFi ships, and the music
+  loop runs on two alternating audio elements because a single looping
+  element stalls for about 90 ms per wrap in Chromium.
 - 2026-12-13: Arcade phase A2. Per-theme pixel cursors, a CSS-only ambient
   scene behind the page in each theme with its contrast enforced by test,
   and the "ROUND N" card that wipes in the new theme when a round starts.

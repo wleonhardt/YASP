@@ -1,18 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-class FakeAudio {
+class FakeAudio extends EventTarget {
   static instances: FakeAudio[] = [];
   preload = "";
-  loop = false;
   volume = 1;
   src = "";
+  duration = NaN;
+  currentTime = 0;
   play = vi.fn(() => Promise.resolve());
   pause = vi.fn();
   constructor() {
+    super();
     FakeAudio.instances.push(this);
   }
   getAttribute(name: string) {
     return name === "src" && this.src ? this.src : null;
+  }
+  /** Reports the playhead `remaining` seconds before the end of a 76.8 s track. */
+  reach(remaining: number) {
+    this.duration = 76.8;
+    this.currentTime = 76.8 - remaining;
+    this.dispatchEvent(new Event("timeupdate"));
   }
 }
 
@@ -34,6 +42,7 @@ describe("syncMusic", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     setHidden(false);
   });
@@ -46,27 +55,75 @@ describe("syncMusic", () => {
     expect(FakeAudio.instances).toHaveLength(0);
   });
 
-  it("streams the track on a loop without preloading it", async () => {
+  it("streams the track without preloading it", async () => {
     const { syncMusic } = await loadPlayer();
 
     syncMusic("/audio/music/neon-grid.m4a", 0.3);
 
-    const [audio] = FakeAudio.instances;
+    const [audio, spare] = FakeAudio.instances;
     expect(audio.preload).toBe("none");
-    expect(audio.loop).toBe(true);
     expect(audio.src).toBe("/audio/music/neon-grid.m4a");
     expect(audio.volume).toBe(0.3);
     expect(audio.play).toHaveBeenCalledTimes(1);
+    expect(spare.src).toBe("");
+    expect(spare.play).not.toHaveBeenCalled();
   });
 
-  it("reuses one element when the theme changes the track", async () => {
+  it("reuses the same elements when the theme changes the track", async () => {
     const { syncMusic } = await loadPlayer();
 
     syncMusic("/audio/music/neon-grid.m4a", 0.3);
     syncMusic("/audio/music/phosphor.m4a", 0.3);
 
-    expect(FakeAudio.instances).toHaveLength(1);
+    expect(FakeAudio.instances).toHaveLength(2);
     expect(FakeAudio.instances[0].src).toBe("/audio/music/phosphor.m4a");
+  });
+
+  it("loops by starting the second element as the first runs out, and back again", async () => {
+    vi.useFakeTimers();
+    const { syncMusic } = await loadPlayer();
+    syncMusic("/audio/music/neon-grid.m4a", 0.3);
+    const [first, second] = FakeAudio.instances;
+
+    first.reach(30);
+    expect(second.src).toBe("");
+
+    first.reach(8);
+    expect(second.src).toBe("/audio/music/neon-grid.m4a");
+    expect(second.play).not.toHaveBeenCalled();
+
+    // The second element is started 70 ms early, to cover the time it takes to sound.
+    first.reach(0.5);
+    vi.advanceTimersByTime(429);
+    expect(second.play).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(second.play).toHaveBeenCalledTimes(1);
+
+    first.currentTime = 76.8;
+    first.dispatchEvent(new Event("ended"));
+    expect(first.currentTime).toBe(0);
+
+    // It turned out to take 50 ms this time, so the next handoff leads by 50 ms.
+    vi.advanceTimersByTime(150);
+    second.reach(76.7);
+    second.reach(0.5);
+    vi.advanceTimersByTime(440);
+    expect(first.play).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(20);
+    expect(first.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not start the second element while the tab is hidden", async () => {
+    vi.useFakeTimers();
+    const { syncMusic } = await loadPlayer();
+    syncMusic("/audio/music/neon-grid.m4a", 0.3);
+    const [first, second] = FakeAudio.instances;
+
+    first.reach(0.5);
+    setHidden(true);
+    vi.advanceTimersByTime(1000);
+
+    expect(second.play).not.toHaveBeenCalled();
   });
 
   it("stops when music is turned off", async () => {
@@ -82,6 +139,7 @@ describe("syncMusic", () => {
     const { syncMusic } = await loadPlayer();
     syncMusic("/audio/music/neon-grid.m4a", 0.3);
     const [audio] = FakeAudio.instances;
+    audio.pause.mockClear();
 
     setHidden(true);
     expect(audio.pause).toHaveBeenCalledTimes(1);
@@ -98,5 +156,19 @@ describe("syncMusic", () => {
     window.dispatchEvent(new Event("pointerdown"));
 
     expect(audio.play).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("MUSIC_TRACKS", () => {
+  it("names only tracks that ship with the client", async () => {
+    const shipped = import.meta.glob("../../../public/audio/music/*.m4a", {
+      query: "?url",
+      import: "default",
+    });
+    const { MUSIC_TRACKS } = await loadPlayer();
+
+    for (const track of Object.values(MUSIC_TRACKS)) {
+      expect(shipped).toHaveProperty(`../../../public${track}`);
+    }
   });
 });

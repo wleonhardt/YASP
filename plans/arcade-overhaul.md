@@ -109,6 +109,26 @@ out.
     belongs to the effects tiers in A3.
   - Not checked: Firefox and Safari, and how the cursors look on a real
     high-density display.
+- 2026-12-13: The `neon-grid` pilot track is in. It is the first music the
+  site plays.
+  - AiFi delivered take v11: 76.8 seconds, 100 BPM, G minor, 32 bars, looping
+    sample to sample. It arrived as 273 kbps AAC and was re-encoded to 96 kbps
+    with ffmpeg's own `aac` encoder, which keeps the length at exactly
+    3,386,880 samples. The AudioToolbox encoder added 512 samples of padding
+    and was rejected for that. The file is 0.95 MB.
+  - The loop check found a real gap. One `<audio loop>` element stalls for
+    about 90 ms each time it wraps in Chromium. The plan's fallback was a
+    crossfade. A crossfade would smear a loop that is already seamless, so
+    `music.ts` instead plays the loop on two elements that take turns: the
+    idle one is started as the playing one runs out. It is started early by
+    the time an element takes to begin sounding, about 70 ms, and each
+    handoff measures that time for the next one. Measured this way the seam
+    is 1 to 3 ms.
+  - The second element is given the track only in the last ten seconds of
+    the first pass, so it loads from the HTTP cache rather than downloading
+    the file twice. Nothing is fetched until music is on.
+  - Not checked: the seam in Firefox and Safari, and the track by ear. All
+    timing here was measured from `currentTime`, not listened to.
 
 ## Decisions taken with the owner (2026-12-07)
 

@@ -5,9 +5,6 @@
 - **Arcade: moderator switch for games.** Should a moderator be able to turn
   mini-games and the scoreboard off for the whole room? Today the only off
   switch is each person choosing Calm. ADR 0005 leaves this out of scope.
-- **Arcade: gapless music loops.** Does `<audio loop>` on AAC leave an audible
-  gap in Chrome, Firefox, and Safari? Verify in phase A4. The fallback is a
-  crossfade between two audio elements.
 - **Arcade: audio in git or Git LFS.** The eight tracks add about 9 MB to the
   repository and image. The plan commits them directly. Revisit if clone size
   becomes a complaint.
@@ -140,6 +137,10 @@
 
 ## Resolved
 
+- **Arcade: gapless music loops.** Resolved 2026-12-13 with the pilot track.
+  `<audio loop>` on AAC stalls for about 90 ms per wrap in Chromium. The loop
+  now runs on two alternating elements with a measured lead, which brings the
+  seam to 1 to 3 ms there. Firefox and Safari are still to be checked.
 - **Arcade: display font licences.** Resolved 2026-12-07 in phase A1. All
   eight display faces are SIL OFL 1.1, self-hosted as Latin-subset woff2,
   with licence texts in `client/public/fonts/licenses/`.
