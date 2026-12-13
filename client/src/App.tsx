@@ -1,11 +1,13 @@
 import { Routes, Route } from "react-router-dom";
 import { useArcadeMusic } from "./arcade/audio/useArcadeAudio";
+import { useEffectsTierAttribute } from "./components/ArcadeEffects";
 import { PressStart } from "./components/PressStart";
 import { LandingPage } from "./routes/LandingPage";
 import { RoomPage } from "./routes/RoomPage";
 
 export function App() {
   useArcadeMusic();
+  useEffectsTierAttribute();
 
   return (
     <>

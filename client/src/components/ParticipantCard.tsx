@@ -44,6 +44,7 @@ export function ParticipantCard({ participant, revealed, vote, compact = false, 
           .filter(Boolean)
           .join(" ")}
         aria-label={`${participant.name}, ${railStatusLabel}`}
+        data-participant-id={participant.id}
       >
         <div className="participant-card__identity">
           <div className="participant-card__avatar" aria-hidden="true">
@@ -86,6 +87,7 @@ export function ParticipantCard({ participant, revealed, vote, compact = false, 
       ]
         .filter(Boolean)
         .join(" ")}
+      data-participant-id={participant.id}
     >
       <div className="participant-card__head">
         <div className="participant-card__identity">

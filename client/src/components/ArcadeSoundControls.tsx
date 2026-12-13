@@ -1,5 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { ARCADE_SOUND_OFF, setArcadeSound, useArcadeSound } from "../arcade/audio/preferences";
+import {
+  EFFECTS_TIERS,
+  setEffectsPreference,
+  useEffectsPreference,
+  type EffectsPreference,
+} from "../arcade/fx/tier";
 import { useTheme } from "../hooks/useTheme";
 import { primeRoomAudio } from "../lib/audio";
 import { SoundIcon } from "./icons/SoundIcon";
@@ -78,6 +84,42 @@ export function ArcadeSoundSettings() {
           value={sound.musicVolume}
           onChange={(event) => setArcadeSound({ ...sound, musicVolume: Number(event.target.value) })}
         />
+      </label>
+    </div>
+  );
+}
+
+/** How much visual effect work to do: automatic, or one of the three tiers. */
+export function ArcadeEffectsSetting() {
+  const { t } = useTranslation();
+  const { isCalm } = useTheme();
+  const preference = useEffectsPreference();
+
+  if (isCalm) {
+    return null;
+  }
+
+  return (
+    <div className="room-utility__section">
+      <div className="section-label">{t("arcadeFx.label")}</div>
+      <label className="theme-picker">
+        <span className="sr-only">{t("arcadeFx.label")}</span>
+        <select
+          className="theme-picker__select"
+          aria-label={t("arcadeFx.label")}
+          value={preference}
+          onChange={(event) => setEffectsPreference(event.target.value as EffectsPreference)}
+        >
+          <option value="auto">{t("arcadeFx.auto")}</option>
+          {EFFECTS_TIERS.map((tier) => (
+            <option key={tier} value={tier}>
+              {t(`arcadeFx.${tier}`)}
+            </option>
+          ))}
+        </select>
+        <span className="theme-picker__chevron" aria-hidden="true">
+          ▾
+        </span>
       </label>
     </div>
   );

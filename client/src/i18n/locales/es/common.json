@@ -141,6 +141,15 @@
       }
     }
   },
+  "arcadeFx": {
+    "label": "Efectos",
+    "auto": "Automático",
+    "full": "Completos",
+    "lite": "Reducidos",
+    "off": "Desactivados",
+    "perfect": "¡Perfecto!",
+    "split": "Decisión dividida"
+  },
   "theme": {
     "appearance": "Apariencia",
     "switchToCalm": "Cambiar al modo tranquilo",

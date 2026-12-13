@@ -141,6 +141,15 @@
       }
     }
   },
+  "arcadeFx": {
+    "label": "효과",
+    "auto": "자동",
+    "full": "전체",
+    "lite": "가볍게",
+    "off": "끄기",
+    "perfect": "퍼펙트!",
+    "split": "의견이 갈렸습니다"
+  },
   "theme": {
     "appearance": "표시",
     "switchToCalm": "차분한 모드로 전환",

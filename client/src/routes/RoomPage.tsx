@@ -27,6 +27,7 @@ import { useSession } from "../hooks/useSession";
 import { useSocket } from "../hooks/useSocket";
 import { useRoomTheme } from "../hooks/useTheme";
 import { useRoomSoundEffects } from "../arcade/audio/useArcadeAudio";
+import { ArcadeEffects } from "../components/ArcadeEffects";
 import { ArcadeGame } from "../components/ArcadeGame";
 import { ArcadeScoreboard } from "../components/ArcadeScoreboard";
 import { RoundCard } from "../components/RoundCard";
@@ -947,6 +948,7 @@ export function RoomPage() {
         )}
 
         <RoundCard roundNumber={state.roundNumber} />
+        <ArcadeEffects roomState={state} />
 
         <div className="room-layout">
           <div className="room-layout__main room-layout__stage">

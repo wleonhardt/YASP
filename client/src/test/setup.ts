@@ -13,6 +13,7 @@ function resetBrowserTestState(): void {
   }
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-arcade");
+  document.documentElement.removeAttribute("data-fx");
   document.documentElement.lang = "en";
 }
 

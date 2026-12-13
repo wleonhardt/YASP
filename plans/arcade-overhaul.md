@@ -129,6 +129,41 @@ out.
     the file twice. Nothing is fetched until music is on.
   - Not checked: the seam in Firefox and Safari, and the track by ear. All
     timing here was measured from `currentTime`, not listened to.
+- 2026-12-13: The effects half of phase A3 is in: the engine, the three
+  tiers, and the first effects.
+  - `client/src/arcade/fx/engine.ts` draws square particles from a fixed
+    pool on one full-viewport canvas. The frame loop starts on the first
+    spawn and stops when the last particle dies, so an idle room draws
+    nothing. Particles are plain squares in theme colours. The glow sprites
+    the plan called for were not needed for a pixel look, so there are none.
+  - `client/src/arcade/fx/tier.ts` picks Full, Lite, or Off. Four or fewer
+    cores or under 4 GB of reported memory means Lite. Reduced motion and
+    forced colours mean Off, whatever was chosen. The watchdog steps down
+    one tier when 60 frames average over 24 ms, for the rest of the page's
+    life. The person can pick a tier in the preferences menu, stored under
+    `yasp-arcade-effects`; picking one forgets the watchdog's step down.
+  - The tier is mirrored onto `<html data-fx>`. Only `data-fx="full"`
+    animates the ambient scenes, which closes the A2 gap where they always
+    ran.
+  - `client/src/arcade/fx/effects.ts` maps room events to particles. A vote
+    fires a laser from the voter's dot to the stage with a burst where it
+    lands. Your own vote bursts on the chosen card. A join bursts on the new
+    player. A reveal explodes on the stage, a unanimous one sets off
+    fireworks with a "PERFECT!" banner, and a split one gets a "SPLIT
+    DECISION" banner. Full adds a cursor trail.
+  - The banner sits over the room header, so it never covers the results or
+    the moderator's buttons. It and the canvas are `aria-hidden` and ignore
+    the pointer. The existing live regions still announce the reveal.
+  - Nothing pauses explicitly when the tab is hidden. Browsers stop
+    `requestAnimationFrame` there, and a frame gap over 250 ms is kept away
+    from the watchdog so a hidden tab does not look like a slow device.
+  - Not built yet: the per-card flip bursts and the shake on a split, the
+    power-down when someone leaves, and the timer and honk effects, whose
+    events `diffRoomState` does not produce yet.
+  - Checked in headless Chromium with two players: every effect drew, the
+    canvas was empty when idle, Lite stilled the scene, and Off removed the
+    canvas. Not checked: a throttled-CPU profile, a real weak device, and
+    Firefox and Safari. The watchdog is covered by unit tests only.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -267,7 +302,7 @@ One fixed, full-viewport `<canvas>` sits above the app with
   idle room costs nothing.
 - Particles come from a fixed pool (256 on the high tier, 96 on low) with no
   per-frame allocation.
-- Glow uses pre-rendered sprites. `shadowBlur`, `backdrop-filter`, and large
+- Particles are plain squares. `shadowBlur`, `backdrop-filter`, and large
   CSS blurs are banned in arcade themes because they are what hurts weak GPUs.
 - The canvas backing store is capped at device pixel ratio 1.5 on high and 1
   on low.
@@ -459,7 +494,7 @@ Each phase is one reviewable pull request that passes every gate in
 | A0 | This plan and ADR 0005 | Committed |
 | A1 | Theme engine: eight palettes, fonts, `pickTheme`, theme picker, Calm toggle. Done 2026-12-07. | Contrast test, selection tests, a11y smoke across themes |
 | A2 | Cursor sets, ambient backgrounds, round-change wipe and title card. Done 2026-12-13. | Visual check in every theme, reduced-motion check |
-| A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen | Event diff tests, tier tests, throttled-CPU profile |
+| A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen. Done 2026-12-13, except the timer, honk, leave, and per-card effects. | Event diff tests, tier tests, throttled-CPU profile (not run yet) |
 | A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
 | A5 | Game host and three games, client-only. Done 2026-12-07; a fourth game is planned. | Game logic tests on the fixed-step core, keyboard and touch check |
 | A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table. Done 2026-12-07. | Server tests including Redis mock, validator tests |
