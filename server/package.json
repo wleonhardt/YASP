@@ -16,8 +16,8 @@
     "@fastify/helmet": "^13.2.1",
     "@fastify/static": "^11.0.0",
     "@yasp/shared": "*",
-    "fastify": "^5.12.9",
-    "ioredis": "^6.1.1",
+    "fastify": "^5.12.10",
+    "ioredis": "^6.2.0",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
