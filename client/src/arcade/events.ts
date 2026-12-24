@@ -6,7 +6,9 @@ export type ArcadeEvent =
   | { type: "self_vote" }
   | { type: "vote_cast"; participantId: ParticipantId }
   | { type: "player_joined"; participantId: ParticipantId }
-  | { type: "player_left"; participantId: ParticipantId };
+  | { type: "player_left"; participantId: ParticipantId }
+  | { type: "timer_done" }
+  | { type: "honk" };
 
 /** Votes at least this many deck positions apart count as a split decision. */
 const SPLIT_DECK_DISTANCE = 3;
@@ -51,6 +53,13 @@ export function diffRoomState(previous: PublicRoomState, next: PublicRoomState):
     if (!participant.isSelf && participant.connected && !after.get(participant.id)?.connected) {
       events.push({ type: "player_left", participantId: participant.id });
     }
+  }
+
+  if (next.timer.completedAt !== null && next.timer.completedAt !== previous.timer.completedAt) {
+    events.push({ type: "timer_done" });
+  }
+  if (next.timer.lastHonkAt !== null && next.timer.lastHonkAt !== previous.timer.lastHonkAt) {
+    events.push({ type: "honk" });
   }
 
   if (next.roundNumber > previous.roundNumber) {

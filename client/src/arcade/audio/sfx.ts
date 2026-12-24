@@ -2,7 +2,13 @@ import { playSequence, type ToneSpec } from "../../lib/audio";
 import type { ArcadeEvent } from "../events";
 
 type GameSoundName = "game_score" | "game_over";
-type SoundName = ArcadeEvent["type"] | "reveal_consensus" | "reveal_split" | GameSoundName;
+/** The timer's chime and the honk already have their own sounds in `lib/audio`. */
+type SilentEvent = "timer_done" | "honk";
+type SoundName =
+  | Exclude<ArcadeEvent["type"], SilentEvent>
+  | "reveal_consensus"
+  | "reveal_split"
+  | GameSoundName;
 
 /**
  * Every arcade sound effect, synthesized from a handful of oscillator notes
@@ -58,7 +64,10 @@ const SOUNDS: Record<SoundName, ToneSpec[]> = {
   ],
 };
 
-function soundFor(event: ArcadeEvent): SoundName {
+function soundFor(event: ArcadeEvent): SoundName | null {
+  if (event.type === "timer_done" || event.type === "honk") {
+    return null;
+  }
   if (event.type === "reveal" && event.outcome !== "mixed") {
     return event.outcome === "consensus" ? "reveal_consensus" : "reveal_split";
   }
@@ -67,7 +76,9 @@ function soundFor(event: ArcadeEvent): SoundName {
 
 export function playEventSound(event: ArcadeEvent) {
   const name = soundFor(event);
-  void playSequence(SOUNDS[name], `arcade:${name}`);
+  if (name) {
+    void playSequence(SOUNDS[name], `arcade:${name}`);
+  }
 }
 
 export function playGameSound(name: GameSoundName) {

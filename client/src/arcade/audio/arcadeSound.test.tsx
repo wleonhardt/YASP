@@ -98,6 +98,20 @@ describe("useRoomSoundEffects", () => {
     expect(playSequence).not.toHaveBeenCalled();
   });
 
+  it("adds no sound to the honk and the timer chime, which have their own", () => {
+    setArcadeSound(ARCADE_SOUND_ON);
+    const honked = makePublicRoomState({
+      timer: { ...before.timer, remainingSeconds: 0, completedAt: 1000, lastHonkAt: 1000 },
+    });
+
+    const { rerender } = renderHook(({ state }) => useRoomSoundEffects(state), {
+      initialProps: { state: before },
+    });
+    rerender({ state: honked });
+
+    expect(playSequence).not.toHaveBeenCalled();
+  });
+
   it("stays silent in Calm", () => {
     setArcadeSound(ARCADE_SOUND_ON);
     goCalm();

@@ -42,6 +42,20 @@ describe("ArcadeEffects", () => {
     expect(screen.getByText("Perfect!")).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("raises a banner when the timer runs out", () => {
+    const { rerender } = render(<ArcadeEffects roomState={voting} />);
+
+    rerender(
+      <ArcadeEffects
+        roomState={makePublicRoomState({
+          timer: { ...voting.timer, remainingSeconds: 0, completedAt: 1000 },
+        })}
+      />
+    );
+
+    expect(screen.getByText("Time's up")).toHaveClass("reveal-banner--time-up");
+  });
+
   it("renders nothing when effects are off", () => {
     act(() => setEffectsPreference("off"));
     const { container, rerender } = render(<ArcadeEffects roomState={voting} />);

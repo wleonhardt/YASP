@@ -148,7 +148,8 @@
     "lite": "Lite",
     "off": "Off",
     "perfect": "Perfect!",
-    "split": "Split decision"
+    "split": "Split decision",
+    "timeUp": "Time's up"
   },
   "theme": {
     "appearance": "Appearance",

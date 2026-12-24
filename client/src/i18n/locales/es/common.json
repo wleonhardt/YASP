@@ -148,7 +148,8 @@
     "lite": "Reducidos",
     "off": "Desactivados",
     "perfect": "¡Perfecto!",
-    "split": "Decisión dividida"
+    "split": "Decisión dividida",
+    "timeUp": "¡Tiempo!"
   },
   "theme": {
     "appearance": "Apariencia",

@@ -12,9 +12,10 @@ export function TimerStrip({ state, serverClockOffsetMs = 0 }: Props) {
   const { remainingSeconds } = useRoomTimerCountdown(state.timer, serverClockOffsetMs);
   const timerStatus = getRoomTimerStatus(state.timer, remainingSeconds);
   const statusLabel = t(`room.timerState.${timerStatus}`);
+  const low = state.timer.running && remainingSeconds > 0 && remainingSeconds <= 10;
 
   return (
-    <section className="timer-strip" aria-label={t("room.timer")}>
+    <section className={low ? "timer-strip timer-strip--low" : "timer-strip"} aria-label={t("room.timer")}>
       <div className="timer-strip__copy">
         <div className="section-label">{t("room.timer")}</div>
         <p>

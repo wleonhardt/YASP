@@ -148,7 +148,8 @@
     "lite": "Réduits",
     "off": "Désactivés",
     "perfect": "Parfait !",
-    "split": "Avis partagés"
+    "split": "Avis partagés",
+    "timeUp": "Temps écoulé"
   },
   "theme": {
     "appearance": "Apparence",

@@ -148,7 +148,8 @@
     "lite": "가볍게",
     "off": "끄기",
     "perfect": "퍼펙트!",
-    "split": "의견이 갈렸습니다"
+    "split": "의견이 갈렸습니다",
+    "timeUp": "시간 종료"
   },
   "theme": {
     "appearance": "표시",

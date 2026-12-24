@@ -26,5 +26,26 @@ describe("TimerStrip", () => {
     expect(within(strip).getByText("00:42")).toBeInTheDocument();
     expect(within(strip).getByText("Running")).toHaveAttribute("aria-live", "polite");
     expect(within(strip).queryByRole("button")).not.toBeInTheDocument();
+    expect(strip).not.toHaveClass("timer-strip--low");
+  });
+
+  it("marks the last ten seconds of a running timer", () => {
+    render(
+      <TimerStrip
+        state={makePublicRoomState({
+          timer: {
+            durationSeconds: 60,
+            remainingSeconds: 8,
+            running: true,
+            endsAt: Date.now() + 8_000,
+            completedAt: null,
+            lastHonkAt: null,
+            honkAvailableAt: null,
+          },
+        })}
+      />
+    );
+
+    expect(screen.getByRole("region", { name: /timer/i })).toHaveClass("timer-strip--low");
   });
 });

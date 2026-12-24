@@ -585,3 +585,46 @@
     opacity: 0;
   }
 }
+
+/* A split decision rattles the revealed vote cards while its banner is up. */
+.reveal-banner--split ~ .room-layout .participant-card__vote--revealed,
+.reveal-banner--split ~ .room-layout .participant-card__rail-vote {
+  animation: split-shake 360ms steps(6, end) 2;
+}
+
+@keyframes split-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  25% {
+    transform: translateX(-4px) rotate(-5deg);
+  }
+
+  75% {
+    transform: translateX(4px) rotate(5deg);
+  }
+}
+
+/* ─── Timer running low ───────────────────────────────────── */
+
+/* The last ten seconds turn the timer's border to the danger colour. With
+   effects on it pulses once a second, far below any flash threshold. */
+[data-arcade] .timer-strip--low {
+  border-color: var(--color-danger);
+}
+
+[data-arcade]:not([data-fx="off"]) .timer-strip--low {
+  animation: timer-low 1s steps(2, jump-none) infinite;
+}
+
+@keyframes timer-low {
+  from {
+    border-color: var(--color-danger);
+  }
+
+  to {
+    border-color: var(--color-border);
+  }
+}

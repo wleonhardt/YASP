@@ -148,7 +148,8 @@
     "lite": "Reduziert",
     "off": "Aus",
     "perfect": "Perfekt!",
-    "split": "Geteilte Meinung"
+    "split": "Geteilte Meinung",
+    "timeUp": "Zeit abgelaufen"
   },
   "theme": {
     "appearance": "Darstellung",

@@ -2,7 +2,7 @@ import type { PublicRoomState } from "@yasp/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { diffRoomState } from "../arcade/events";
-import { playEffect } from "../arcade/fx/effects";
+import { participantPoints, playEffect } from "../arcade/fx/effects";
 import { createEngine, type Engine } from "../arcade/fx/engine";
 import { createWatchdog, stepEffectsDown, useEffectsTier } from "../arcade/fx/tier";
 import { useTheme } from "../hooks/useTheme";
@@ -16,7 +16,11 @@ export function useEffectsTierAttribute() {
   }, [tier]);
 }
 
-const BANNERS = { consensus: "arcadeFx.perfect", split: "arcadeFx.split" } as const;
+const BANNERS = {
+  consensus: "arcadeFx.perfect",
+  split: "arcadeFx.split",
+  "time-up": "arcadeFx.timeUp",
+} as const;
 
 /** A cursor trail particle is dropped each time the mouse has moved this far. */
 const TRAIL_SPACING = 28;
@@ -35,7 +39,8 @@ export function ArcadeEffects({ roomState }: { roomState: PublicRoomState }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engine = useRef<Engine | null>(null);
   const previous = useRef(roomState);
-  const [banner, setBanner] = useState<{ key: number; outcome: keyof typeof BANNERS } | null>(null);
+  const lastSeen = useRef(new Map<string, { x: number; y: number }>());
+  const [banner, setBanner] = useState<{ key: number; kind: keyof typeof BANNERS } | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -87,11 +92,18 @@ export function ArcadeEffects({ roomState }: { roomState: PublicRoomState }) {
       return;
     }
     for (const event of diffRoomState(before, roomState)) {
-      playEffect(engine.current.spawn, event, tier === "lite");
-      if (event.type === "reveal" && event.outcome !== "mixed") {
-        setBanner({ key: roomState.roundNumber, outcome: event.outcome });
+      playEffect(engine.current.spawn, event, tier === "lite", lastSeen.current);
+      const kind =
+        event.type === "timer_done"
+          ? "time-up"
+          : event.type === "reveal" && event.outcome !== "mixed"
+            ? event.outcome
+            : null;
+      if (kind) {
+        setBanner((shown) => ({ key: (shown?.key ?? 0) + 1, kind }));
       }
     }
+    lastSeen.current = participantPoints();
   }, [roomState, tier]);
 
   if (!enabled) {
@@ -104,11 +116,11 @@ export function ArcadeEffects({ roomState }: { roomState: PublicRoomState }) {
       {banner ? (
         <div
           key={banner.key}
-          className={`reveal-banner reveal-banner--${banner.outcome}`}
+          className={`reveal-banner reveal-banner--${banner.kind}`}
           aria-hidden="true"
           onAnimationEnd={() => setBanner(null)}
         >
-          {t(BANNERS[banner.outcome])}
+          {t(BANNERS[banner.kind])}
         </div>
       ) : null}
     </>

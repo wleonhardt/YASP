@@ -53,7 +53,34 @@ export function laser(spawn: Spawn, from: Point, to: Point, color: string): numb
   return LASER_SECONDS;
 }
 
-type Palette = { accent: string; ring: string; success: string; warning: string; danger: string };
+/** Particles that leave a point at one speed, so they stay a circle as it grows. */
+export function ring(
+  spawn: Spawn,
+  at: Point,
+  options: { count: number; speed: number; life: number; color: string }
+) {
+  for (let index = 0; index < options.count; index += 1) {
+    const angle = (index / options.count) * Math.PI * 2;
+    spawn({
+      x: at.x,
+      y: at.y,
+      vx: Math.cos(angle) * options.speed,
+      vy: Math.sin(angle) * options.speed,
+      life: options.life,
+      color: options.color,
+      size: 5,
+    });
+  }
+}
+
+type Palette = {
+  accent: string;
+  ring: string;
+  success: string;
+  warning: string;
+  danger: string;
+  muted: string;
+};
 
 function readPalette(): Palette {
   const style = getComputedStyle(document.documentElement);
@@ -64,6 +91,7 @@ function readPalette(): Palette {
     success: token("--color-success"),
     warning: token("--color-warning"),
     danger: token("--color-danger"),
+    muted: token("--color-text-muted"),
   };
 }
 
@@ -83,23 +111,37 @@ function stagePoint(): Point {
   return { x, y: Math.max(80, Math.min(window.innerHeight - 80, y)) };
 }
 
-function participantPoint(participantId: string): Point | null {
-  return centreOf(`[data-participant-id="${CSS.escape(participantId)}"]`);
+/** Where each participant is drawn right now. */
+export function participantPoints(): Map<string, Point> {
+  const points = new Map<string, Point>();
+  for (const element of document.querySelectorAll<HTMLElement>("[data-participant-id]")) {
+    const id = element.dataset.participantId ?? "";
+    const bounds = element.getBoundingClientRect();
+    if (!points.has(id) && bounds.width > 0) {
+      points.set(id, { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+    }
+  }
+  return points;
 }
+
+/** A reveal bursts on at most this many vote cards, to stay inside the particle budget. */
+const MAX_CARD_BURSTS = 12;
 
 /**
  * Draws the effect for one room event. `lite` halves particle counts and
- * shortens lifetimes. Round changes are not handled here: `RoundCard` owns
- * that moment.
+ * shortens lifetimes. `lastSeen` is where participants were before this
+ * event, for someone who has just left the page. Round changes and the timer
+ * running out are not handled here: `RoundCard` and the banner own those.
  */
-export function playEffect(spawn: Spawn, event: ArcadeEvent, lite: boolean) {
+export function playEffect(spawn: Spawn, event: ArcadeEvent, lite: boolean, lastSeen?: Map<string, Point>) {
   const palette = readPalette();
+  const points = participantPoints();
   const count = (full: number) => Math.round(full * (lite ? 0.5 : 1));
   const life = (full: number) => full * (lite ? 0.6 : 1);
 
   switch (event.type) {
     case "vote_cast": {
-      const from = participantPoint(event.participantId);
+      const from = points.get(event.participantId);
       const to = stagePoint();
       const delay = from ? laser(spawn, from, to, palette.ring) : 0;
       burst(spawn, to, { count: count(12), speed: 160, life: life(0.4), colors: [palette.ring], delay });
@@ -113,12 +155,34 @@ export function playEffect(spawn: Spawn, event: ArcadeEvent, lite: boolean) {
       return;
     }
     case "player_joined": {
-      const at = participantPoint(event.participantId);
+      const at = points.get(event.participantId);
       if (at) {
         burst(spawn, at, { count: count(12), speed: 140, life: life(0.5), colors: [palette.success] });
       }
       return;
     }
+    case "player_left": {
+      // Power-down: grey sparks that drop away from where the player was.
+      const at = points.get(event.participantId) ?? lastSeen?.get(event.participantId);
+      if (at) {
+        for (let index = 0; index < count(10); index += 1) {
+          spawn({
+            x: at.x,
+            y: at.y,
+            vx: (Math.random() - 0.5) * 90,
+            vy: -60 * Math.random(),
+            gravity: 420,
+            life: life(0.7),
+            color: palette.muted,
+            size: 4,
+          });
+        }
+      }
+      return;
+    }
+    case "honk":
+      ring(spawn, stagePoint(), { count: count(36), speed: 420, life: life(0.55), color: palette.warning });
+      return;
     case "reveal": {
       if (event.outcome === "consensus") {
         // Fireworks: several shells across the upper half, a beat apart.
@@ -138,15 +202,31 @@ export function playEffect(spawn: Spawn, event: ArcadeEvent, lite: boolean) {
             delay: shell * 0.18,
           });
         }
-        return;
+      } else {
+        burst(spawn, stagePoint(), {
+          count: count(48),
+          speed: 320,
+          life: life(0.7),
+          colors:
+            event.outcome === "split" ? [palette.danger, palette.warning] : [palette.accent, palette.warning],
+          gravity: 260,
+        });
       }
-      burst(spawn, stagePoint(), {
-        count: count(48),
-        speed: 320,
-        life: life(0.7),
-        colors:
-          event.outcome === "split" ? [palette.danger, palette.warning] : [palette.accent, palette.warning],
-        gravity: 260,
+
+      // Each revealed vote card pops in turn.
+      const cards = [...document.querySelectorAll(".participant-card .deck-token--card")].slice(
+        0,
+        MAX_CARD_BURSTS
+      );
+      cards.forEach((card, index) => {
+        const bounds = card.getBoundingClientRect();
+        if (bounds.width > 0) {
+          burst(
+            spawn,
+            { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 },
+            { count: count(6), speed: 110, life: life(0.35), colors: [palette.accent], delay: index * 0.07 }
+          );
+        }
       });
       return;
     }

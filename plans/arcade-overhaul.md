@@ -157,13 +157,30 @@ out.
   - Nothing pauses explicitly when the tab is hidden. Browsers stop
     `requestAnimationFrame` there, and a frame gap over 250 ms is kept away
     from the watchdog so a hidden tab does not look like a slow device.
-  - Not built yet: the per-card flip bursts and the shake on a split, the
-    power-down when someone leaves, and the timer and honk effects, whose
-    events `diffRoomState` does not produce yet.
   - Checked in headless Chromium with two players: every effect drew, the
     canvas was empty when idle, Lite stilled the scene, and Off removed the
-    canvas. Not checked: a throttled-CPU profile, a real weak device, and
-    Firefox and Safari. The watchdog is covered by unit tests only.
+    canvas.
+- 2026-12-24: The rest of the A3 effects are in.
+  - `diffRoomState` now reports `timer_done` and `honk`. Neither adds a
+    sound: the timer's chime and the honk keep the sounds they already had.
+  - A honk sends a shockwave ring out from the stage. The timer running out
+    raises a "TIME'S UP" banner. When the room also reveals in that same
+    update, a "PERFECT!" or "SPLIT DECISION" banner replaces it.
+  - Someone leaving powers down: grey sparks drop from where they were. The
+    effects component remembers where each participant was drawn, because a
+    leaver is already off the page when the effect runs.
+  - A reveal pops each revealed vote card in turn, at most twelve, after the
+    main explosion. A split decision also rattles the vote cards while its
+    banner is up. The cards do not flip: the bursts carry the moment.
+  - The timer-low pulse is not a `diffRoomState` event. That function has no
+    clock, and the countdown already ticks in `TimerStrip`. The strip marks
+    its last ten seconds, and arcade themes turn its border to the danger
+    colour, pulsing once a second unless effects are Off.
+  - The watchdog was run for real. With Chromium's CPU throttled 20 times
+    and the cursor trail kept busy, it stepped Full down to Lite after 2.2
+    seconds. At 12 times and below, frames stayed under 24 ms and the tier
+    held.
+  - Not checked: a real weak device, a phone, and Firefox and Safari.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -282,7 +299,7 @@ diffRoomState(prev: PublicRoomState, next: PublicRoomState): ArcadeEvent[]
 | `split` | Wide spread on reveal | Cards shake apart, "SPLIT DECISION" banner | Low stinger |
 | `round_start` | `roundNumber` increases | Level wipe and title card | Round-start riff |
 | `player_joined` / `player_left` | Participant list changes | Name flies in or powers down | Coin, or power-down |
-| `timer_low` | Timer under ten seconds | Border pulse, at most once per second | Existing tick |
+| `timer_low` | Timer under ten seconds, read from the countdown in `TimerStrip` rather than from `diffRoomState` | Border pulse, at most once per second | Existing tick |
 | `timer_done` | `completedAt` set | "TIME UP" banner | Existing chime |
 | `honk` | `lastHonkAt` changes | Shockwave ring | Existing honk |
 
@@ -494,7 +511,7 @@ Each phase is one reviewable pull request that passes every gate in
 | A0 | This plan and ADR 0005 | Committed |
 | A1 | Theme engine: eight palettes, fonts, `pickTheme`, theme picker, Calm toggle. Done 2026-12-07. | Contrast test, selection tests, a11y smoke across themes |
 | A2 | Cursor sets, ambient backgrounds, round-change wipe and title card. Done 2026-12-13. | Visual check in every theme, reduced-motion check |
-| A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen. Done 2026-12-13, except the timer, honk, leave, and per-card effects. | Event diff tests, tier tests, throttled-CPU profile (not run yet) |
+| A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen. Done 2026-12-24. | Event diff tests, tier tests, throttled-CPU profile |
 | A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
 | A5 | Game host and three games, client-only. Done 2026-12-07; a fourth game is planned. | Game logic tests on the fixed-step core, keyboard and touch check |
 | A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table. Done 2026-12-07. | Server tests including Redis mock, validator tests |

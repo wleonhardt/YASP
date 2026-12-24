@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { burst, laser, playEffect } from "./effects";
+import { burst, laser, participantPoints, playEffect, ring } from "./effects";
 import type { Particle } from "./engine";
 
 function collector() {
@@ -34,6 +34,20 @@ describe("laser", () => {
       expect(particle.y + particle.vy * seconds).toBeCloseTo(100);
       expect(particle.life).toBe(seconds);
     }
+  });
+});
+
+describe("ring", () => {
+  it("sends every particle out at the same speed, in all directions", () => {
+    const { particles, spawn } = collector();
+
+    ring(spawn, { x: 0, y: 0 }, { count: 16, speed: 200, life: 1, color: "#ffff00" });
+
+    expect(particles).toHaveLength(16);
+    for (const particle of particles) {
+      expect(Math.hypot(particle.vx, particle.vy)).toBeCloseTo(200);
+    }
+    expect(new Set(particles.map((particle) => Math.sign(Math.round(particle.vx)))).size).toBe(3);
   });
 });
 
@@ -78,6 +92,55 @@ describe("playEffect", () => {
     expect(full.particles.length).toBeGreaterThan(lite.particles.length);
     expect(full.particles.length).toBeLessThanOrEqual(256);
     expect(lite.particles.length).toBeLessThanOrEqual(96);
+  });
+
+  it("pops each revealed vote card in turn, after the main explosion", () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<article class="participant-card"><span class="deck-token--card"></span></article>
+       <article class="participant-card"><span class="deck-token--card"></span></article>`
+    );
+    const [first, second] = document.querySelectorAll(".deck-token--card");
+    place(first, 800, 500);
+    place(second, 800, 600);
+    const { particles, spawn } = collector();
+
+    playEffect(spawn, { type: "reveal", outcome: "mixed" }, false);
+
+    const firstPop = particles.filter((particle) => particle.y === 520);
+    const secondPop = particles.filter((particle) => particle.y === 620);
+    expect(firstPop).toHaveLength(6);
+    expect(secondPop).toHaveLength(6);
+    expect(secondPop[0].delay).toBeGreaterThan(firstPop[0].delay ?? 0);
+  });
+
+  it("sends a shockwave out from the stage for a honk", () => {
+    const { particles, spawn } = collector();
+
+    playEffect(spawn, { type: "honk" }, false);
+
+    expect(particles).toHaveLength(36);
+    expect(particles.every((particle) => particle.x === 420)).toBe(true);
+  });
+
+  it("powers a leaver down where they were last seen, even once they are off the page", () => {
+    const lastSeen = participantPoints();
+    document.querySelector("[data-participant-id]")!.remove();
+    const { particles, spawn } = collector();
+
+    playEffect(spawn, { type: "player_left", participantId: "p2" }, false, lastSeen);
+
+    expect(particles).toHaveLength(10);
+    expect(particles.every((particle) => particle.x === 920 && particle.y === 320)).toBe(true);
+    expect(particles.every((particle) => (particle.gravity ?? 0) > 0)).toBe(true);
+  });
+
+  it("draws nothing for the timer running out, which the banner covers", () => {
+    const { particles, spawn } = collector();
+
+    playEffect(spawn, { type: "timer_done" }, false);
+
+    expect(particles).toHaveLength(0);
   });
 
   it("draws nothing for a round change, which the round card covers", () => {

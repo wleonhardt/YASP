@@ -100,6 +100,19 @@ describe("diffRoomState", () => {
     expect(diffRoomState(room(), next)).toEqual([{ type: "player_joined", participantId: "cara" }]);
   });
 
+  it("reports the timer running out once, and each honk", () => {
+    const timer = room().timer;
+    const done = room({ timer: { ...timer, remainingSeconds: 0, completedAt: 1000 } });
+    const honked = room({ timer: { ...timer, lastHonkAt: 2000 } });
+    const honkedAgain = room({ timer: { ...timer, lastHonkAt: 9000 } });
+
+    expect(diffRoomState(room(), done)).toEqual([{ type: "timer_done" }]);
+    expect(diffRoomState(done, done)).toEqual([]);
+    expect(diffRoomState(done, room())).toEqual([]);
+    expect(diffRoomState(room(), honked)).toEqual([{ type: "honk" }]);
+    expect(diffRoomState(honked, honkedAgain)).toEqual([{ type: "honk" }]);
+  });
+
   it("reports nothing across two different rooms", () => {
     expect(diffRoomState(room(), room({ id: "OTHER1", roundNumber: 4 }))).toEqual([]);
   });
