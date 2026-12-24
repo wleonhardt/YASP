@@ -12,7 +12,7 @@ All notable changes to YASP are documented in this file.
 - Pixel cursors, animated backdrops, and a "ROUND N" card for each theme
 - Effects for room events: vote lasers, reveal explosions, consensus
   fireworks, a honk shockwave, and banners for a perfect or split vote
-- Sound effects synthesized in the browser, and a streamed music track,
+- Sound effects synthesized in the browser, and a streamed music loop per theme,
   both off until the person opts in on the "Press Start" screen
 - Three mini-games to play while waiting for the reveal, with a room
   high-score table that is never stored beyond the room

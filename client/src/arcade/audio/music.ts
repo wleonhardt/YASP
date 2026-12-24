@@ -1,11 +1,18 @@
 import type { ArcadeThemeId } from "../themes/registry";
 
 /**
- * Music loops composed in AiFi, one per theme. A theme with no entry is
- * silent. Files live in `client/public/audio/music/`.
+ * Music loops composed in AiFi, one per theme. Files live in
+ * `client/public/audio/music/`, with the credits they need in `CREDITS.md`.
  */
-export const MUSIC_TRACKS: Partial<Record<ArcadeThemeId, string>> = {
+export const MUSIC_TRACKS: Record<ArcadeThemeId, string> = {
   "neon-grid": "/audio/music/neon-grid.m4a",
+  "dungeon-8bit": "/audio/music/dungeon-8bit.m4a",
+  "vector-void": "/audio/music/vector-void.m4a",
+  phosphor: "/audio/music/phosphor.m4a",
+  "candy-cabinet": "/audio/music/candy-cabinet.m4a",
+  "pocket-lcd": "/audio/music/pocket-lcd.m4a",
+  "vhs-glitch": "/audio/music/vhs-glitch.m4a",
+  "iso-pastel": "/audio/music/iso-pastel.m4a",
 };
 
 /**

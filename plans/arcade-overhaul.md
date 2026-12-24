@@ -223,6 +223,20 @@ out.
     began and returned to 0.4 after the timer ended. Not checked by ear.
 - 2026-12-24: The owner asked for the mini-games to get their own sound
   effects. It is queued in `next-up.md`. Today the games share two sounds.
+- 2026-12-24: The other seven AiFi tracks are in, so every theme has music.
+  - Versions: `dungeon-8bit` v09, `vector-void` v11, `phosphor` v16,
+    `candy-cabinet` v19, `pocket-lcd` v15, `vhs-glitch` v09, `iso-pastel`
+    v06. The owner heard the first takes of four of them and asked for
+    changes; the versions here are the reworked ones, not yet heard.
+  - Each was re-encoded to 96 kbps. Sample counts match the AiFi exports
+    exactly, and all eight sit within 0.3 LUFS of each other. The folder is
+    about 7.6 MB.
+  - Loop seam in Chrome: every track, `neon-grid` included, hands off either
+    about 5 ms early or about 18 ms late. The two differ by one AAC frame
+    (23 ms), so this comes from the player, not from a track. The pilot
+    measurement had the same outlier. Not checked by ear.
+  - `client/public/audio/music/CREDITS.md` lists the recorded instruments.
+    The Wurlitzer in `vhs-glitch` is CC BY 3.0 and requires attribution.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -554,7 +568,7 @@ Each phase is one reviewable pull request that passes every gate in
 | A1 | Theme engine: eight palettes, fonts, `pickTheme`, theme picker, Calm toggle. Done 2026-12-07. | Contrast test, selection tests, a11y smoke across themes |
 | A2 | Cursor sets, ambient backgrounds, round-change wipe and title card. Done 2026-12-13. | Visual check in every theme, reduced-motion check |
 | A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen. Done 2026-12-24. | Event diff tests, tier tests, throttled-CPU profile |
-| A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
+| A4 | Music player and the eight AiFi tracks. Done 2026-12-24. | No fetch before opt-in, hidden-tab pause, loop check per track |
 | A5 | Game host and three games, client-only. Done 2026-12-07; a fourth game is planned. | Game logic tests on the fixed-step core, keyboard and touch check |
 | A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table. Done 2026-12-07. | Server tests including Redis mock, validator tests |
 | A7 | Landing-page attract mode, docs, accessibility audit update, changelog. Done 2026-12-24. | Full gate run, manual moderator and voter smoke pass (not done yet) |
