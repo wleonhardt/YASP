@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { DeckInput, DeckType, ParticipantRole } from "@yasp/shared";
 import { DEFAULT_DECKS } from "@yasp/shared";
+import { AttractMode } from "../components/AttractMode";
 import { Banner } from "../components/Banner";
 import { ConnectionBadge } from "../components/ConnectionBadge";
 import { ConnectionStatusNotice } from "../components/ConnectionStatusNotice";
@@ -326,6 +327,8 @@ export function LandingPage() {
           </svg>
         </a>
       </main>
+
+      <AttractMode />
 
       <DeckCustomizeModal
         open={showDeckModal}

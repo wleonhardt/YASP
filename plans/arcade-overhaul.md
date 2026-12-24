@@ -181,6 +181,28 @@ out.
     seconds. At 12 times and below, frames stayed under 24 ms and the tier
     held.
   - Not checked: a real weak device, a phone, and Firefox and Safari.
+- 2026-12-24: Phase A7 is in: attract mode and the documentation.
+  - `client/src/components/AttractMode.tsx` runs on the landing page. After
+    fifteen seconds with no key, click, touch, wheel, or mouse movement it
+    fires fireworks, shows a blinking "FREE PLAY" badge, and moves on to the
+    next arcade theme every eight seconds. The first input stops it and
+    leaves the theme where it is.
+  - The themes are only walked when the person has not locked one and music
+    is off. Each theme has its own track, so walking them with music on
+    would restart the music every eight seconds.
+  - Nothing happens in Calm, on the Off effects tier, or while the tab is
+    hidden. Walking all eight themes loads all eight display fonts, which
+    is the one extra cost of the show.
+  - The engine setup and cursor trail moved out of `ArcadeEffects` into
+    `client/src/arcade/fx/useEffectsCanvas.ts` so the landing page can share
+    them. The landing page now has the cursor trail too.
+  - Documented: an Arcade Mode section in `README.md`, an Unreleased entry in
+    `CHANGELOG.md`, an arcade section with its unverified items in the
+    accessibility audit, arcade items in the manual QA checklist, arcade
+    terms in the i18n glossary, and the mini-game score row in the threat
+    model.
+  - Not done: the manual moderator and voter smoke pass. Everything was
+    checked by tests and headless Chromium, not by a person.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -515,7 +537,7 @@ Each phase is one reviewable pull request that passes every gate in
 | A4 | Music player and the eight AiFi tracks | No fetch before opt-in, hidden-tab pause, loop check per track |
 | A5 | Game host and three games, client-only. Done 2026-12-07; a fourth game is planned. | Game logic tests on the fixed-step core, keyboard and touch check |
 | A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table. Done 2026-12-07. | Server tests including Redis mock, validator tests |
-| A7 | Landing-page attract mode, docs, accessibility audit update, changelog | Full gate run, manual moderator and voter smoke pass |
+| A7 | Landing-page attract mode, docs, accessibility audit update, changelog. Done 2026-12-24. | Full gate run, manual moderator and voter smoke pass (not done yet) |
 
 ## Risks
 

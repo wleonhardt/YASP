@@ -86,6 +86,8 @@ No round data persists after reset. Export before you move on if you need a reco
 | 📋 | Round reports with CSV / JSON / Print export |
 | 🌍 | Localized in 9 languages |
 | 🦾 | Keyboard-navigable, live-region announcements |
+| 🕹️ | Arcade mode: eight retro themes, sound, music, mini-games, effects |
+| 🧘 | Calm mode: the plain dark and light themes, one click away |
 | 🧼 | No database · No Redis · No external services needed |
 
 ---
@@ -385,6 +387,8 @@ Full details → [docs/security-scanning.md](./docs/security-scanning.md)
   ✓ Reduced-motion handling
   ✓ Forced-colors fallbacks
   ✓ Automated smoke coverage via  npm run test:a11y
+  ✓ Arcade decoration is hidden from assistive technology,
+    off under reduced motion, and removable with Calm mode
 ```
 
 > YASP should **not** be described as WCAG-conformant yet. Automated and browser/manual QA is complete for core flows; real assistive-technology validation is still outstanding in some areas.
@@ -420,6 +424,42 @@ Recovery UI only appears when the live room connection is unhealthy — the happ
 ```
 
 Common causes: browser extensions, VPNs, proxies, or network policies interfering with WebSocket upgrades.
+
+---
+
+## 🕹️ Arcade Mode
+
+YASP looks and sounds like an 80s arcade by default. Everything here is
+decoration on top of the same room: it never slows a vote, never leaks one,
+and one button turns it all off.
+
+| | What you get |
+|---|---|
+| 🎨 | **Eight themes**: Neon Grid, 8-Bit Dungeon, Vector Void, Phosphor, Candy Cabinet, Pocket LCD, VHS Glitch, Iso Pastel. The whole room shares one, and it changes every round. Anyone can lock their own. |
+| 🖱️ | **Pixel cursors and a moving backdrop** per theme, plus a "ROUND N" card between rounds. |
+| 💥 | **Effects**: a laser for each vote, an explosion on reveal, fireworks on consensus, a shockwave for the honk. |
+| 🔊 | **Sound effects** made in the browser from a few oscillator notes. Nothing is downloaded. |
+| 🎵 | **Music** per theme, streamed only after you turn it on. One track ships today; seven more are planned. |
+| 👾 | **Mini-games** while you wait for the reveal: Blocker Hop, Bug Blaster, Uptime Defense. Scores go on a room high-score table that is gone when the room is. |
+| 🪙 | **Attract mode**: leave the landing page alone for fifteen seconds and it puts on a show. |
+
+**Sound is opt-in.** The first visit asks "Press Start", and the quiet choice
+is the default, so a teammate on a call is never surprised.
+
+**Calm mode** is one button in the top bar. It brings back the plain dark or
+light theme with no effects, games, music, or scoreboard.
+
+**Weak devices are looked after.** Effects run on one canvas that draws
+nothing while the room is idle. A device with four or fewer cores starts on
+the Lite tier, and a frame-time watchdog steps the tier down if frames run
+slow. `prefers-reduced-motion` and forced colours turn effects off entirely.
+The tier can be set by hand under the room's preferences menu.
+
+Your choices stay in your browser's `localStorage`: `yasp-theme`,
+`yasp-arcade-sound`, and `yasp-arcade-effects`.
+
+Design and decisions → [plans/arcade-overhaul.md](./plans/arcade-overhaul.md) ·
+[ADR 0005](./plans/decisions/0005-arcade-layer-ephemeral-scoreboard-and-bundled-audio.md)
 
 ---
 

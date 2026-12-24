@@ -7,12 +7,17 @@
   Done: A0 (plan and ADR), A1 (theme engine), the sound work pulled
   forward from A3 and A4 (event diff, sound effects, Press Start, music
   player), A5 with A6 (three mini-games and the room scoreboard), A2
-  (cursors, ambient backgrounds, round card), and A3 (effects engine, tiers,
-  and every planned effect). Next, in order:
+  (cursors, ambient backgrounds, round card), A3 (effects engine, tiers,
+  and every planned effect), and A7 (attract mode and docs). Every phase is
+  built; none is pushed or reviewed. Next, in order:
   1. Listen to the `neon-grid` pilot in the site, check the loop seam in
      Firefox and Safari, then commission the other seven tracks from AiFi.
   2. Duck the music under the timer's final countdown.
   3. Try the mini-games on a real phone, then add the fourth game.
+  4. Run the manual moderator and voter smoke pass with arcade mode on, in
+     Chrome, Firefox, and Safari, and work through the unverified items in
+     the accessibility audit's arcade section.
+  5. Open pull requests for the stacked `arcade-*` branches.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.
@@ -28,6 +33,9 @@
 
 ## Done
 
+- 2026-12-24: Arcade attract mode on the idle landing page, and the arcade
+  documentation: README, changelog, accessibility audit and checklist, i18n
+  glossary, threat model.
 - 2026-12-24: The rest of the arcade effects: honk shockwave, "TIME'S UP"
   banner, timer-low pulse, power-down when someone leaves, per-card pops on
   reveal, and the split-decision shake. The frame-time watchdog was seen

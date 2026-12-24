@@ -149,7 +149,8 @@
     "off": "끄기",
     "perfect": "퍼펙트!",
     "split": "의견이 갈렸습니다",
-    "timeUp": "시간 종료"
+    "timeUp": "시간 종료",
+    "freePlay": "프리 플레이"
   },
   "theme": {
     "appearance": "표시",

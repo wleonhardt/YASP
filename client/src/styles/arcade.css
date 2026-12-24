@@ -628,3 +628,37 @@
     border-color: var(--color-border);
   }
 }
+
+/* ─── Attract mode ────────────────────────────────────────── */
+
+/* Shown only while the landing page sits idle. It blinks once a second and
+   goes away on the first key, click, touch, or mouse movement. */
+.attract-badge {
+  position: fixed;
+  bottom: var(--space-5);
+  left: 50%;
+  z-index: 94;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-accent);
+  pointer-events: none;
+  color: var(--color-accent);
+  background: var(--color-bg);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 4vw, 1.5rem);
+  font-size-adjust: var(--display-adjust);
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: attract-blink 1s steps(2, jump-none) infinite;
+}
+
+@keyframes attract-blink {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

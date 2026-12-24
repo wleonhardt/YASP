@@ -31,8 +31,11 @@ function randomArcadeTheme(): ArcadeThemeId {
   return ARCADE_THEME_IDS[Math.floor(Math.random() * ARCADE_THEME_IDS.length)];
 }
 
-/** Outside a room there is nothing to derive a theme from, so each page load rolls one. */
-const pageLoadTheme = randomArcadeTheme();
+/**
+ * Outside a room there is nothing to derive a theme from, so each page load
+ * rolls one. Attract mode moves it on while the landing page sits idle.
+ */
+let pageLoadTheme = randomArcadeTheme();
 
 /** The theme the room asks for, while a room page is mounted. */
 let roomTheme: ArcadeThemeId | null = null;
@@ -102,6 +105,12 @@ export function useTheme() {
   }, [setPreference]);
 
   return { preference, theme, isCalm: isCalmTheme(theme), setPreference, toggleCalm } as const;
+}
+
+/** Moves the theme shown outside a room on to the next arcade theme. */
+export function showNextArcadeTheme() {
+  pageLoadTheme = ARCADE_THEME_IDS[(ARCADE_THEME_IDS.indexOf(pageLoadTheme) + 1) % ARCADE_THEME_IDS.length];
+  refresh();
 }
 
 /** Makes everyone in a room share one arcade theme, which changes each round. */

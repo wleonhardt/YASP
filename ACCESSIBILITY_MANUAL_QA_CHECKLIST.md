@@ -67,6 +67,22 @@ Remaining specialist workflows:
 - [x] Confirm `forced-colors: active` includes fallback styling for vote cards, status badges, and progress bars. *(Chromium forced-colors emulation verified after follow-up; actual Windows rendering still needs validation.)*
 - [ ] Verify forced-colors rendering on actual Windows High Contrast mode. *(Not tested — requires Windows.)*
 
+## Arcade Layer
+
+Added December 2026. Items marked done were checked in headless Chromium, not by a person.
+
+- [x] Confirm `prefers-reduced-motion: reduce` removes the effects canvas, banners, round card, and attract mode. *(Unit tests and headless Chromium.)*
+- [x] Confirm the effects setting stills the backdrop on Lite and removes the canvas on Off. *(Headless Chromium.)*
+- [x] Confirm no sound plays before the Press Start screen is answered. *(Unit tests.)*
+- [x] Confirm a mini-game can be started, played, and left with the keyboard, and that the vote is still selected afterwards. *(Accessibility smoke suite.)*
+- [ ] Confirm Calm mode is reachable and announced clearly with a screen reader.
+- [ ] Confirm reveal, round change, and timer events are still announced once each with arcade mode on.
+- [ ] Confirm the mini-game canvas is understandable with a screen reader, or is skipped cleanly.
+- [ ] Confirm each of the eight themes is comfortable to read at 200% zoom.
+- [ ] Confirm custom cursors stay visible on every theme, and note the loss of the enlarged system cursor.
+- [ ] Confirm nothing in arcade mode flashes more than three times a second on a real display.
+- [ ] Confirm `forced-colors: active` on real Windows removes arcade decoration.
+
 ## Speech-Input Readiness
 
 - [x] Confirm all form controls have associated labels matching visible text.

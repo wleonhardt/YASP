@@ -153,6 +153,7 @@ If YASP later adds accounts, persistence, exports, integrations, or stronger ide
 | Room-creation memory abuse | global room cap, per-session moderator cap, shorter TTL for never-active rooms |
 | Participant growth | room participant cap |
 | Timer abuse | bounded auto-reveal delay, room-level and per-participant honk cooldowns |
+| Mini-game score abuse | scores are self-reported and only for fun, so a forged score is accepted by design; the server still requires an integer from 0 to 999,999 for the current round, keeps one best score per participant, and drops scores with the room |
 | Client-error log abuse | body limit, per-IP/global rate limit, strict whitelist sanitization, URL redaction |
 | XFF spoofing under expected ingress | production trusted-proxy hop count set to 2 |
 | Browser hardening | CSP, frame-ancestors, referrer policy, permissions policy, Helmet defaults |

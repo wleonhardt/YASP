@@ -63,6 +63,15 @@ the definition here rather than the surrounding UI copy.
 | **coffee card** | The special break/pause card. Stored internally as the coffee token. |
 | **round** | One voting cycle inside a room. Starts when reset, ends when revealed. |
 | **session replaced** | This browser tab lost control because the same room/session became active in another tab (latest-tab-wins behavior). |
+| **arcade** | The retro look with themes, effects, sound, and mini-games. It is the default. |
+| **Calm** | The plain dark or light look with no arcade layer. Translate the idea of "quiet", not "boring". |
+| **Press Start** | The first-visit screen that asks whether sound may play. It echoes an arcade cabinet; keep it short. |
+| **Free play** | The badge shown in attract mode. An arcade term for a machine that needs no coins. |
+| **effects** | Visual effects only (lasers, explosions). Sound effects are named separately. |
+
+Theme names (Neon Grid, Phosphor, and so on) and mini-game names (Blocker
+Hop, Bug Blaster, Uptime Defense) are product names. Game names stay in
+English in every locale.
 
 ---
 

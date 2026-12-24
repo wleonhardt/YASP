@@ -5,6 +5,14 @@
 - **Arcade: moderator switch for games.** Should a moderator be able to turn
   mini-games and the scoreboard off for the whole room? Today the only off
   switch is each person choosing Calm. ADR 0005 leaves this out of scope.
+- **Arcade: effects setting on the landing page.** The effects tier can
+  only be changed inside a room. On the landing page, Calm and the system's
+  reduced-motion setting are the only ways to stop the animated backdrop.
+  Should the setting also be offered there?
+- **Arcade: custom cursors and enlarged system cursors.** A custom cursor
+  replaces the system one, so a person who enlarged their system cursor
+  loses that in arcade themes. Should cursors get their own off switch, or
+  is Calm enough?
 - **Arcade: audio in git or Git LFS.** The eight tracks add about 9 MB to the
   repository and image. The plan commits them directly. Revisit if clone size
   becomes a complaint.
