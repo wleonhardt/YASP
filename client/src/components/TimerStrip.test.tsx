@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as music from "../arcade/audio/music";
 import { TimerStrip } from "./TimerStrip";
 import { makePublicRoomState } from "../test/roomState";
 
@@ -29,8 +30,9 @@ describe("TimerStrip", () => {
     expect(strip).not.toHaveClass("timer-strip--low");
   });
 
-  it("marks the last ten seconds of a running timer", () => {
-    render(
+  it("marks the last ten seconds of a running timer, and ducks the music for them", () => {
+    const setMusicDucked = vi.spyOn(music, "setMusicDucked");
+    const { unmount } = render(
       <TimerStrip
         state={makePublicRoomState({
           timer: {
@@ -47,5 +49,9 @@ describe("TimerStrip", () => {
     );
 
     expect(screen.getByRole("region", { name: /timer/i })).toHaveClass("timer-strip--low");
+    expect(setMusicDucked).toHaveBeenLastCalledWith(true);
+
+    unmount();
+    expect(setMusicDucked).toHaveBeenLastCalledWith(false);
   });
 });

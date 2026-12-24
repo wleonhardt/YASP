@@ -213,6 +213,16 @@ out.
     not blur.
   - Tracks are delivered under AiFi's `archive/exports/` and copied into
     YASP from this side. AiFi commits locally and does not push.
+- 2026-12-24: The music ducks under the timer's final countdown.
+  - `setMusicDucked` in `music.ts` ramps the music to 35% of the chosen
+    volume over 300 ms, and back. It is a ramp so the change does not click.
+  - `TimerStrip` asks for the duck during the same last ten seconds that it
+    marks as low, which is when the countdown ticks play. The music comes
+    back when the timer ends, pauses, or leaves the page.
+  - Checked in headless Chromium: 0.4 fell to 0.14 as the last ten seconds
+    began and returned to 0.4 after the timer ended. Not checked by ear.
+- 2026-12-24: The owner asked for the mini-games to get their own sound
+  effects. It is queued in `next-up.md`. Today the games share two sounds.
 
 ## Decisions taken with the owner (2026-12-07)
 

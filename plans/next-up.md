@@ -16,7 +16,12 @@
      encoder, confirm the sample count is unchanged, add it to
      `MUSIC_TRACKS`, and measure the loop seam. Still to do by ear: listen
      to all eight, and check the seam in Firefox and Safari.
-  2. Duck the music under the timer's final countdown.
+  2. Give the mini-games their own sound effects. The owner asked for this
+     on 2026-12-24. Today every game shares two sounds, a score blip and a
+     game-over crunch. Each game should have sounds for what happens in it:
+     the hop and the landing in Blocker Hop, the shot and the hit in Bug
+     Blaster, the launch and the intercept in Uptime Defense. Synthesize
+     them like the other effects, so nothing is downloaded.
   3. Try the mini-games on a real phone, then add the fourth game.
   4. Run the manual moderator and voter smoke pass with arcade mode on, in
      Chrome, Firefox, and Safari, and work through the unverified items in
@@ -37,6 +42,8 @@
 
 ## Done
 
+- 2026-12-24: The music ducks to about a third of its volume during the
+  timer's last ten seconds, so the countdown ticks are heard.
 - 2026-12-24: Arcade attract mode on the idle landing page, and the arcade
   documentation: README, changelog, accessibility audit and checklist, i18n
   glossary, threat model.

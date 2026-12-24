@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { PublicRoomState } from "@yasp/shared";
+import { setMusicDucked } from "../arcade/audio/music";
 import { formatCountdown, formatTimerDuration, getRoomTimerStatus, useRoomTimerCountdown } from "./RoomTimer";
 
 type Props = {
@@ -13,6 +15,12 @@ export function TimerStrip({ state, serverClockOffsetMs = 0 }: Props) {
   const timerStatus = getRoomTimerStatus(state.timer, remainingSeconds);
   const statusLabel = t(`room.timerState.${timerStatus}`);
   const low = state.timer.running && remainingSeconds > 0 && remainingSeconds <= 10;
+
+  // The countdown ticks must be heard, so the music steps back for them.
+  useEffect(() => {
+    setMusicDucked(low);
+    return () => setMusicDucked(false);
+  }, [low]);
 
   return (
     <section className={low ? "timer-strip timer-strip--low" : "timer-strip"} aria-label={t("room.timer")}>

@@ -69,6 +69,38 @@ describe("syncMusic", () => {
     expect(spare.play).not.toHaveBeenCalled();
   });
 
+  it("ducks to about a third of the chosen volume over a short ramp, and comes back", async () => {
+    vi.useFakeTimers();
+    const { setMusicDucked, syncMusic } = await loadPlayer();
+    syncMusic("/audio/music/neon-grid.m4a", 0.4);
+    const [audio, spare] = FakeAudio.instances;
+
+    setMusicDucked(true);
+    vi.advanceTimersByTime(100);
+    expect(audio.volume).toBeLessThan(0.4);
+    expect(audio.volume).toBeGreaterThan(0.14);
+
+    vi.advanceTimersByTime(400);
+    expect(audio.volume).toBeCloseTo(0.14);
+    expect(spare.volume).toBeCloseTo(0.14);
+
+    setMusicDucked(false);
+    vi.advanceTimersByTime(500);
+    expect(audio.volume).toBeCloseTo(0.4);
+  });
+
+  it("keeps the duck when the volume setting changes", async () => {
+    vi.useFakeTimers();
+    const { setMusicDucked, syncMusic } = await loadPlayer();
+    syncMusic("/audio/music/neon-grid.m4a", 0.4);
+    setMusicDucked(true);
+    vi.advanceTimersByTime(500);
+
+    syncMusic("/audio/music/neon-grid.m4a", 0.8);
+
+    expect(FakeAudio.instances[0].volume).toBeCloseTo(0.28);
+  });
+
   it("reuses the same elements when the theme changes the track", async () => {
     const { syncMusic } = await loadPlayer();
 

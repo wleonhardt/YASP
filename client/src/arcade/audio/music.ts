@@ -28,6 +28,41 @@ let playing = 0;
 let handoff: ReturnType<typeof setTimeout> | undefined;
 let wantedTrack: string | null = null;
 
+/** While ducked, the music plays at this share of the chosen volume. */
+const DUCKED_GAIN = 0.35;
+/** A duck is a short ramp, not a jump, so it does not click. */
+const DUCK_STEPS = 6;
+const DUCK_STEP_MS = 50;
+
+let volume = 0;
+let gain = 1;
+let targetGain = 1;
+let ramp: ReturnType<typeof setInterval> | undefined;
+
+function applyVolume() {
+  for (const deck of decks) {
+    deck.volume = volume * gain;
+  }
+}
+
+/** Turns the music down under something that must be heard, and back up after. */
+export function setMusicDucked(ducked: boolean) {
+  targetGain = ducked ? DUCKED_GAIN : 1;
+  if (ramp !== undefined || gain === targetGain) {
+    return;
+  }
+
+  ramp = setInterval(() => {
+    const step = (1 - DUCKED_GAIN) / DUCK_STEPS;
+    gain = targetGain > gain ? Math.min(targetGain, gain + step) : Math.max(targetGain, gain - step);
+    applyVolume();
+    if (gain === targetGain) {
+      clearInterval(ramp);
+      ramp = undefined;
+    }
+  }, DUCK_STEP_MS);
+}
+
 function play() {
   if (decks.length === 0 || !wantedTrack || document.hidden) {
     return;
@@ -108,9 +143,10 @@ function createDecks(): HTMLAudioElement[] {
   return [createDeck(0), createDeck(1)];
 }
 
-/** Plays `track` on a loop at `volume`, or stops when `track` is null. */
-export function syncMusic(track: string | null, volume: number) {
+/** Plays `track` on a loop at `nextVolume`, or stops when `track` is null. */
+export function syncMusic(track: string | null, nextVolume: number) {
   wantedTrack = track;
+  volume = nextVolume;
 
   if (!track) {
     pause();
@@ -124,8 +160,6 @@ export function syncMusic(track: string | null, volume: number) {
     pause();
     decks[playing].src = track;
   }
-  for (const deck of decks) {
-    deck.volume = volume;
-  }
+  applyVolume();
   play();
 }
