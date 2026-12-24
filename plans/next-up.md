@@ -10,8 +10,12 @@
   (cursors, ambient backgrounds, round card), A3 (effects engine, tiers,
   and every planned effect), and A7 (attract mode and docs). Every phase is
   built; none is pushed or reviewed. Next, in order:
-  1. Listen to the `neon-grid` pilot in the site, check the loop seam in
-     Firefox and Safari, then commission the other seven tracks from AiFi.
+  1. Integrate the other seven AiFi tracks when they arrive. They were
+     commissioned on 2026-12-24, before anyone listened to the `neon-grid`
+     pilot in the site. For each: re-encode to 96 kbps with ffmpeg's `aac`
+     encoder, confirm the sample count is unchanged, add it to
+     `MUSIC_TRACKS`, and measure the loop seam. Still to do by ear: listen
+     to all eight, and check the seam in Firefox and Safari.
   2. Duck the music under the timer's final countdown.
   3. Try the mini-games on a real phone, then add the fourth game.
   4. Run the manual moderator and voter smoke pass with arcade mode on, in

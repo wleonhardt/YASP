@@ -203,6 +203,16 @@ out.
     model.
   - Not done: the manual moderator and voter smoke pass. Everything was
     checked by tests and headless Chromium, not by a person.
+- 2026-12-24: The other seven tracks were commissioned from AiFi, in the
+  session that made the pilot. The owner chose to go ahead before listening
+  to the pilot in the site.
+  - The brief carries each theme's row from the table below and the pilot's
+    constraints, plus two things the integration taught. Loudness is matched
+    to `neon-grid` v11, because the room changes theme every round and the
+    level must not jump. Tempo and key vary between tracks so neighbours do
+    not blur.
+  - Tracks are delivered under AiFi's `archive/exports/` and copied into
+    YASP from this side. AiFi commits locally and does not push.
 
 ## Decisions taken with the owner (2026-12-07)
 
