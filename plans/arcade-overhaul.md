@@ -237,6 +237,10 @@ out.
     measurement had the same outlier. Not checked by ear.
   - `client/public/audio/music/CREDITS.md` lists the recorded instruments.
     The Wurlitzer in `vhs-glitch` is CC BY 3.0 and requires attribution.
+- 2026-12-24: `phosphor` v23 replaces v16. The owner heard v16 and found its
+  drum lost and the piece short of structure. v23 has a steady half-time kit
+  and a returning theme, and runs 84 s. The owner has approved every other
+  loop in AiFi; v23 has not been heard yet.
 
 ## Decisions taken with the owner (2026-12-07)
 

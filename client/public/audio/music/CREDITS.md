@@ -22,7 +22,7 @@ below. The recordings are mixed into the music and are not shipped on their own.
   Community Sample Library (CC0).
 - `iso-pastel.m4a`: Shinyguitar by Karoryfer Samples (CC0).
 - `vhs-glitch.m4a`: Growlybass by Karoryfer Samples (CC0).
-- `neon-grid.m4a`, `candy-cabinet.m4a`, `vhs-glitch.m4a`, `iso-pastel.m4a`:
-  LM-2 and TR-505 drum samples from oramics/sampled, which labels them public
+- `neon-grid.m4a`, `phosphor.m4a`, `candy-cabinet.m4a`, `vhs-glitch.m4a`,
+  `iso-pastel.m4a`: LM-2 and TR-505 drum samples from oramics/sampled, which labels them public
   domain. That label is the collection's own claim, not a statement from the
   original rights holder.
