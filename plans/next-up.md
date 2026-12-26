@@ -10,9 +10,8 @@
   (cursors, ambient backgrounds, round card), A3 (effects engine, tiers,
   and every planned effect), and A7 (attract mode and docs). Every phase is
   built; none is pushed or reviewed. Next, in order:
-  1. Listen to `phosphor` v23, the only music track the owner has not
-     approved. In the site, check that the vote and timer sounds still cut
-     through it, and check the loop seam in Firefox and Safari.
+  1. In the site, check that the vote and timer sounds still cut through
+     `phosphor`, and check the loop seam in Firefox and Safari.
   2. Give the mini-games their own sound effects. The owner asked for this
      on 2026-12-24. Today every game shares two sounds, a score blip and a
      game-over crunch. Each game should have sounds for what happens in it:
@@ -40,7 +39,8 @@
 ## Done
 
 - 2026-12-24: All eight AiFi music tracks ship, one per theme, with a credits
-  file. `vhs-glitch` uses a CC BY 3.0 instrument, so the credits must stay.
+  file. `vhs-glitch` and `phosphor` use CC BY instruments, so the credits
+  must stay.
 - 2026-12-24: The music ducks to about a third of its volume during the
   timer's last ten seconds, so the countdown ticks are heard.
 - 2026-12-24: Arcade attract mode on the idle landing page, and the arcade

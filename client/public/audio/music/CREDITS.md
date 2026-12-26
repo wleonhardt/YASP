@@ -11,6 +11,12 @@ below. The recordings are mixed into the music and are not shipped on their own.
   by Greg Sullivan, SFZ conversion by kinwie, licensed under
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The samples were
   played, processed, and mixed with other instruments.
+- `phosphor.m4a` uses the tenor saxophone from
+  [MTG Solo Saxophones](https://github.com/sfzinstruments/MTG.SoloSax) by the
+  Music Technology Group, Universitat Pompeu Fabra, from its good-sounds
+  dataset, licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The samples were
+  played, processed, and mixed with other instruments.
 
 ## With thanks
 

@@ -241,6 +241,10 @@ out.
   drum lost and the piece short of structure. v23 has a steady half-time kit
   and a returning theme, and runs 84 s. The owner has approved every other
   loop in AiFi; v23 has not been heard yet.
+- 2026-12-25: `phosphor` v31 replaces v23. The owner asked for bars 1 to 16
+  to be revised and chose v31. It adds a tenor saxophone melody and a
+  walking bass, and is still 84 s long. The saxophone recordings are
+  CC BY 4.0 and require attribution. The owner has now approved every loop.
 
 ## Decisions taken with the owner (2026-12-07)
 
