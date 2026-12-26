@@ -25,9 +25,24 @@ export type GamePalette = {
   danger: string;
 };
 
+/** Things that happen inside a game and have their own sound effect. */
+export type GameSound =
+  | "hop"
+  | "gate_cleared"
+  | "ship_shot"
+  | "bug_hit"
+  | "ship_hit"
+  | "wave_cleared"
+  | "launch"
+  | "intercept"
+  | "server_lost";
+
 export type Game = {
-  /** Advances the game by one step of 1 / STEPS_PER_SECOND seconds. */
-  step(input: GameInput): void;
+  /**
+   * Advances the game by one step of 1 / STEPS_PER_SECOND seconds and reports
+   * the sounds it made. The end of the game is not one of them: see `over`.
+   */
+  step(input: GameInput): GameSound[];
   draw(context: CanvasRenderingContext2D, palette: GamePalette): void;
   score(): number;
   over(): boolean;

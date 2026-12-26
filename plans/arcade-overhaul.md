@@ -245,6 +245,16 @@ out.
   to be revised and chose v31. It adds a tenor saxophone melody and a
   walking bass, and is still 84 s long. The saxophone recordings are
   CC BY 4.0 and require attribution. The owner has now approved every loop.
+- 2026-12-25: Each mini-game has its own sound effects.
+  - `Game.step` now returns the sounds that step made, and `GameCanvas`
+    plays them when sound effects are on. The games stay free of audio code.
+  - Blocker Hop has a hop and a gap cleared. The queue entry said
+    "landing", but nothing lands in that game, so clearing a gap stands in.
+    Bug Blaster has a shot, a hit, a lost life, and a cleared wave. Uptime
+    Defense has a launch, an intercept, and a lost server.
+  - These replace the shared score blip. The game-over crunch is still
+    shared, and it also covers the last life and the last server.
+  - Played in headless Chromium: all nine sounds fired. Not checked by ear.
 
 ## Decisions taken with the owner (2026-12-07)
 

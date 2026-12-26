@@ -1,4 +1,4 @@
-import { GAME_HEIGHT, GAME_WIDTH, type CreateGame } from "./types";
+import { GAME_HEIGHT, GAME_WIDTH, type CreateGame, type GameSound } from "./types";
 
 const PLAYER_X = 56;
 const PLAYER_SIZE = 8;
@@ -24,10 +24,12 @@ export const create: CreateGame = (random) => {
   return {
     step(input) {
       if (dead) {
-        return;
+        return [];
       }
+      const sounds: GameSound[] = [];
       if (input.firePressed) {
         velocity = -3.4;
+        sounds.push("hop");
       }
       velocity = Math.min(velocity + 0.3, 5);
       y += velocity;
@@ -38,6 +40,7 @@ export const create: CreateGame = (random) => {
         if (!gate.passed && gate.x + GATE_WIDTH < PLAYER_X) {
           gate.passed = true;
           passed += 1;
+          sounds.push("gate_cleared");
         }
         const overlaps = gate.x < PLAYER_X + PLAYER_SIZE && gate.x + GATE_WIDTH > PLAYER_X;
         if (overlaps && (y < gate.gapTop || y + PLAYER_SIZE > gate.gapTop + gate.gap)) {
@@ -53,6 +56,7 @@ export const create: CreateGame = (random) => {
       if (y < 0 || y + PLAYER_SIZE > GAME_HEIGHT) {
         dead = true;
       }
+      return sounds;
     },
     draw(context, palette) {
       context.fillStyle = palette.background;

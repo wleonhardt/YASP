@@ -86,7 +86,10 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
       owed = document.activeElement === canvas ? owed + Math.min(now - (last ?? now), 250) : 0;
       last = now;
       while (owed >= STEP_MS && !game.over()) {
-        game.step(input.current);
+        const sounds = game.step(input.current);
+        if (callbacks.current.soundEffects) {
+          sounds.forEach(playGameSound);
+        }
         input.current.firePressed = false;
         owed -= STEP_MS;
       }
@@ -96,9 +99,6 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
         shown = game.score();
         setScore(shown);
         callbacks.current.onScore(shown);
-        if (callbacks.current.soundEffects) {
-          playGameSound("game_score");
-        }
       }
       if (game.over()) {
         if (callbacks.current.soundEffects) {

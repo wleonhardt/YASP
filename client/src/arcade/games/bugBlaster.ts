@@ -1,4 +1,4 @@
-import { GAME_HEIGHT, GAME_WIDTH, type CreateGame } from "./types";
+import { GAME_HEIGHT, GAME_WIDTH, type CreateGame, type GameSound } from "./types";
 
 const SHIP_Y = GAME_HEIGHT - 12;
 const BUG_WIDTH = 12;
@@ -36,8 +36,9 @@ export const create: CreateGame = (random) => {
   return {
     step(input) {
       if (dead) {
-        return;
+        return [];
       }
+      const sounds: GameSound[] = [];
 
       if (input.pointer) {
         shipX += Math.max(-4, Math.min(4, input.pointer.x - shipX));
@@ -50,6 +51,7 @@ export const create: CreateGame = (random) => {
       if (input.fire && cooldown <= 0) {
         shots.push({ x: shipX, y: SHIP_Y - 4 });
         cooldown = 8;
+        sounds.push("ship_shot");
       }
 
       const speed = 0.4 + wave * 0.15 + (ROWS * COLUMNS - bugs.length) * 0.04;
@@ -81,6 +83,7 @@ export const create: CreateGame = (random) => {
         if (hit >= 0) {
           bugs.splice(hit, 1);
           points += 10;
+          sounds.push("bug_hit");
           return false;
         }
         return shot.y > 0;
@@ -101,10 +104,17 @@ export const create: CreateGame = (random) => {
 
       if (lives === 0 || bugs.some((bug) => bug.y + BUG_HEIGHT >= SHIP_Y)) {
         dead = true;
-      } else if (bugs.length === 0) {
+        return sounds;
+      }
+      if (struck) {
+        sounds.push("ship_hit");
+      }
+      if (bugs.length === 0) {
         points += 50;
         addWave();
+        sounds.push("wave_cleared");
       }
+      return sounds;
     },
     draw(context, palette) {
       context.fillStyle = palette.background;

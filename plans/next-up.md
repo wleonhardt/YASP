@@ -12,12 +12,8 @@
   built; none is pushed or reviewed. Next, in order:
   1. In the site, check that the vote and timer sounds still cut through
      `phosphor`, and check the loop seam in Firefox and Safari.
-  2. Give the mini-games their own sound effects. The owner asked for this
-     on 2026-12-24. Today every game shares two sounds, a score blip and a
-     game-over crunch. Each game should have sounds for what happens in it:
-     the hop and the landing in Blocker Hop, the shot and the hit in Bug
-     Blaster, the launch and the intercept in Uptime Defense. Synthesize
-     them like the other effects, so nothing is downloaded.
+  2. Listen to the mini-game sounds while playing, over the music, and
+     adjust any that grate or get lost.
   3. Try the mini-games on a real phone, then add the fourth game.
   4. Run the manual moderator and voter smoke pass with arcade mode on, in
      Chrome, Firefox, and Safari, and work through the unverified items in
@@ -38,6 +34,9 @@
 
 ## Done
 
+- 2026-12-25: Each mini-game has its own synthesized sound effects: hop and
+  gap cleared in Blocker Hop; shot, hit, lost life, and cleared wave in Bug
+  Blaster; launch, intercept, and lost server in Uptime Defense.
 - 2026-12-24: All eight AiFi music tracks ship, one per theme, with a credits
   file. `vhs-glitch` and `phosphor` use CC BY instruments, so the credits
   must stay.

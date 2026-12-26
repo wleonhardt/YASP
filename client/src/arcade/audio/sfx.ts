@@ -1,7 +1,8 @@
 import { playSequence, type ToneSpec } from "../../lib/audio";
 import type { ArcadeEvent } from "../events";
+import type { GameSound } from "../games/types";
 
-type GameSoundName = "game_score" | "game_over";
+type GameSoundName = GameSound | "game_over";
 /** The timer's chime and the honk already have their own sounds in `lib/audio`. */
 type SilentEvent = "timer_done" | "honk";
 type SoundName =
@@ -55,8 +56,46 @@ const SOUNDS: Record<SoundName, ToneSpec[]> = {
   ],
   // Power-down.
   player_left: [{ at: 0, duration: 0.35, frequency: 440, endFrequency: 110, volume: 0.06, type: "triangle" }],
-  // Mini-game point: one short blip.
-  game_score: [{ at: 0, duration: 0.05, frequency: 880, volume: 0.05, type: "square" }],
+  // Blocker Hop, a hop: a quick chirp upward.
+  hop: [{ at: 0, duration: 0.09, frequency: 330, endFrequency: 660, volume: 0.04, type: "square" }],
+  // Blocker Hop, through a gap: a two-note chime.
+  gate_cleared: [
+    { at: 0, duration: 0.06, frequency: 784, volume: 0.05, type: "triangle" },
+    { at: 0.06, duration: 0.12, frequency: 1175, volume: 0.06, type: "triangle" },
+  ],
+  // Bug Blaster, a shot: a thin falling zap. Quiet, because it repeats while Space is held.
+  ship_shot: [{ at: 0, duration: 0.07, frequency: 1760, endFrequency: 520, volume: 0.025, type: "square" }],
+  // Bug Blaster, a bug destroyed: a short crunch over a falling squeak.
+  bug_hit: [
+    { at: 0, duration: 0.09, frequency: 3200, endFrequency: 700, volume: 0.09, type: "noise" },
+    { at: 0, duration: 0.08, frequency: 620, endFrequency: 200, volume: 0.04, type: "square" },
+  ],
+  // Bug Blaster, a life lost: a low rumble.
+  ship_hit: [
+    { at: 0, duration: 0.28, frequency: 1100, endFrequency: 150, volume: 0.12, type: "noise" },
+    { at: 0, duration: 0.28, frequency: 220, endFrequency: 70, volume: 0.06, type: "sawtooth" },
+  ],
+  // Bug Blaster, a wave cleared: three notes up.
+  wave_cleared: [
+    { at: 0.06, duration: 0.07, frequency: 587, volume: 0.05, type: "square" },
+    { at: 0.13, duration: 0.07, frequency: 740, volume: 0.05, type: "square" },
+    { at: 0.2, duration: 0.16, frequency: 880, volume: 0.05, type: "square" },
+  ],
+  // Uptime Defense, a launch: a whoosh that opens up, over a rising tone.
+  launch: [
+    { at: 0, duration: 0.18, frequency: 300, endFrequency: 1800, volume: 0.06, type: "noise" },
+    { at: 0, duration: 0.16, frequency: 180, endFrequency: 420, volume: 0.05, type: "triangle" },
+  ],
+  // Uptime Defense, an incident stopped: a pop and a bright ping.
+  intercept: [
+    { at: 0, duration: 0.12, frequency: 2600, endFrequency: 400, volume: 0.09, type: "noise" },
+    { at: 0.03, duration: 0.16, frequency: 1397, endFrequency: 1319, volume: 0.05, type: "sine" },
+  ],
+  // Uptime Defense, a server lost: a two-tone alarm.
+  server_lost: [
+    { at: 0, duration: 0.14, frequency: 311, volume: 0.06, type: "sawtooth" },
+    { at: 0.15, duration: 0.22, frequency: 208, endFrequency: 156, volume: 0.07, type: "sawtooth" },
+  ],
   // Mini-game over: a small crunch and a falling tone.
   game_over: [
     { at: 0, duration: 0.25, frequency: 1800, endFrequency: 200, volume: 0.1, type: "noise" },

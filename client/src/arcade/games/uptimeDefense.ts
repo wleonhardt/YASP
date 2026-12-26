@@ -1,4 +1,4 @@
-import { GAME_HEIGHT, GAME_WIDTH, type CreateGame } from "./types";
+import { GAME_HEIGHT, GAME_WIDTH, type CreateGame, type GameSound } from "./types";
 
 const SERVER_Y = GAME_HEIGHT - 14;
 const SERVER_XS = [36, 92, 148, 204];
@@ -24,8 +24,9 @@ export const create: CreateGame = (random) => {
   return {
     step(input) {
       if (!alive.includes(true)) {
-        return;
+        return [];
       }
+      const sounds: GameSound[] = [];
       elapsed += 1;
 
       if (input.pointer) {
@@ -40,6 +41,7 @@ export const create: CreateGame = (random) => {
 
       if (input.firePressed && blasts.length < MAX_BLASTS) {
         blasts.push({ x: cursor.x, y: cursor.y, age: 0 });
+        sounds.push("launch");
       }
       blasts = blasts.filter((blast) => {
         blast.age += 1;
@@ -71,14 +73,21 @@ export const create: CreateGame = (random) => {
           blasts.some((blast) => Math.hypot(blast.x - threat.x, blast.y - threat.y) <= blastRadius(blast))
         ) {
           points += 25;
+          sounds.push("intercept");
           return false;
         }
         if (threat.y >= SERVER_Y) {
-          alive[threat.target] = false;
+          if (alive[threat.target]) {
+            alive[threat.target] = false;
+            if (alive.includes(true)) {
+              sounds.push("server_lost");
+            }
+          }
           return false;
         }
         return true;
       });
+      return sounds;
     },
     draw(context, palette) {
       context.fillStyle = palette.background;

@@ -1,9 +1,11 @@
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ARCADE_SOUND_OFF, ARCADE_SOUND_ON, setArcadeSound } from "../arcade/audio/preferences";
 import { loadGame, pickGame } from "../arcade/games";
 import type { Game } from "../arcade/games/types";
 import { useTheme } from "../hooks/useTheme";
+import * as audio from "../lib/audio";
 import { ArcadeGame } from "./ArcadeGame";
 
 vi.mock("../arcade/games", async (importOriginal) => ({
@@ -11,12 +13,13 @@ vi.mock("../arcade/games", async (importOriginal) => ({
   loadGame: vi.fn(),
 }));
 
-/** A game that scores `score` on its first step and ends after `length` steps. */
+/** A game that hops and scores `score` on its first step, and ends after `length` steps. */
 function fakeGame(score: number, length = Infinity): Game {
   let steps = 0;
   return {
     step: () => {
       steps += 1;
+      return steps === 1 ? ["hop"] : [];
     },
     draw: () => {},
     score: () => (steps > 0 ? score : 0),
@@ -125,6 +128,25 @@ describe("ArcadeGame", () => {
     await user.click(screen.getByRole("button", { name: "Play" }));
 
     expect(await screen.findByText("Score: 40")).toBeVisible();
+  });
+
+  it.each([
+    [
+      "plays the game's own sounds and the game over sound",
+      ARCADE_SOUND_ON,
+      ["arcade:hop", "arcade:game_over"],
+    ],
+    ["is silent when sound effects are off", ARCADE_SOUND_OFF, []],
+  ])("%s", async (_name, sound, expected) => {
+    const playSequence = vi.spyOn(audio, "playSequence").mockResolvedValue(true);
+    setArcadeSound(sound);
+    const user = userEvent.setup();
+    renderGame(fakeGame(120, 3));
+
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    await screen.findByRole("button", { name: "Play again" });
+
+    expect(playSequence.mock.calls.map(([, key]) => key)).toEqual(expected);
   });
 
   it("is not offered in Calm", () => {

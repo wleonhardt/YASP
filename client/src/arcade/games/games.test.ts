@@ -4,7 +4,7 @@ import { seededRandom } from "../random";
 import { create as createBlockerHop } from "./blockerHop";
 import { create as createBugBlaster } from "./bugBlaster";
 import { GAME_IDS, pickGame } from "./index";
-import type { CreateGame, GameInput } from "./types";
+import type { CreateGame, GameInput, GameSound } from "./types";
 import { create as createUptimeDefense } from "./uptimeDefense";
 
 const IDLE: GameInput = {
@@ -19,15 +19,20 @@ const IDLE: GameInput = {
 
 const MAX_STEPS = 30_000;
 
-/** Plays until the game ends and reports how long it lasted and what it scored. */
+/** Plays until the game ends and reports how long it lasted, what it scored, and every sound it made. */
 function play(create: CreateGame, seed: number, inputAt: (step: number) => GameInput) {
   const game = create(seededRandom(seed));
+  const sounds: GameSound[] = [];
   let steps = 0;
   while (!game.over() && steps < MAX_STEPS) {
-    game.step(inputAt(steps));
+    sounds.push(...game.step(inputAt(steps)));
     steps += 1;
   }
-  return { steps, score: game.score(), over: game.over() };
+  return { steps, score: game.score(), over: game.over(), sounds };
+}
+
+function count(sounds: GameSound[], name: GameSound) {
+  return sounds.filter((sound) => sound === name).length;
 }
 
 const GAMES: [string, CreateGame][] = [
@@ -66,7 +71,7 @@ describe.each(GAMES)("%s", (_name, create) => {
       game.step(IDLE);
     }
     const score = game.score();
-    game.step({ ...IDLE, fire: true, firePressed: true });
+    expect(game.step({ ...IDLE, fire: true, firePressed: true })).toEqual([]);
     expect(game.over()).toBe(true);
     expect(game.score()).toBe(score);
   });
@@ -78,6 +83,15 @@ describe("blocker-hop", () => {
     const hopping = play(createBlockerHop, 1, (step) => ({ ...IDLE, firePressed: step % 11 === 0 }));
     expect(hopping.steps).toBeGreaterThan(idle.steps);
   });
+
+  it("sounds each hop and each gap cleared", () => {
+    expect(play(createBlockerHop, 1, () => IDLE).sounds).toEqual([]);
+
+    const game = play(createBlockerHop, 1, (step) => ({ ...IDLE, firePressed: step % 23 === 0 }));
+    expect(count(game.sounds, "hop")).toBe(Math.ceil(game.steps / 23));
+    expect(game.score).toBeGreaterThan(0);
+    expect(count(game.sounds, "gate_cleared")).toBe(game.score / 10);
+  });
 });
 
 describe("bug-blaster", () => {
@@ -87,6 +101,26 @@ describe("bug-blaster", () => {
 
   it("scores nothing without firing", () => {
     expect(play(createBugBlaster, 1, () => IDLE).score).toBe(0);
+  });
+
+  it("sounds shots, hits, and cleared waves", () => {
+    const sweep = (step: number) => ({
+      ...IDLE,
+      fire: true,
+      left: step % 140 >= 70,
+      right: step % 140 < 70,
+    });
+    const game = play(createBugBlaster, 1, sweep);
+    expect(count(game.sounds, "ship_shot")).toBeGreaterThan(count(game.sounds, "bug_hit"));
+    expect(count(game.sounds, "wave_cleared")).toBeGreaterThan(0);
+    expect(count(game.sounds, "bug_hit") * 10 + count(game.sounds, "wave_cleared") * 50).toBe(game.score);
+  });
+
+  it("sounds a lost life, but leaves the last one to the game over sound", () => {
+    // Under the bugs and never firing, so bombs end the game.
+    const game = play(createBugBlaster, 1, (step) => ({ ...IDLE, left: step < 10 }));
+    expect(count(game.sounds, "ship_shot")).toBe(0);
+    expect(count(game.sounds, "ship_hit")).toBe(2);
   });
 });
 
@@ -102,6 +136,20 @@ describe("uptime-defense", () => {
     expect(idle.score).toBe(0);
     expect(guarding.score).toBeGreaterThan(0);
     expect(guarding.steps).toBeGreaterThan(idle.steps);
+  });
+
+  it("sounds launches, intercepts, and every lost server but the last", () => {
+    const idle = play(createUptimeDefense, 1, () => IDLE);
+    expect(idle.sounds).toEqual(["server_lost", "server_lost", "server_lost"]);
+
+    const guarding = play(createUptimeDefense, 1, (step) => ({
+      ...IDLE,
+      firePressed: step % 30 === 0,
+      pointer: { x: 92, y: 136 },
+    }));
+    expect(count(guarding.sounds, "launch")).toBe(Math.ceil(guarding.steps / 30));
+    expect(guarding.score).toBeGreaterThan(0);
+    expect(count(guarding.sounds, "intercept")).toBe(guarding.score / 25);
   });
 });
 
