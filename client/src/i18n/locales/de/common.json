@@ -138,6 +138,18 @@
       "uptime-defense": {
         "name": "Uptime Defense",
         "howTo": "Ziele mit den Pfeiltasten oder dem Zeiger. Drücke die Leertaste oder tippe, um eine Druckwelle auszulösen und Störungen zu stoppen, bevor sie die Server erreichen."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "Drücke die Leertaste oder tippe, um jedes Ticket auf den Stapel fallen zu lassen. Was übersteht, wird abgeschnitten."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "Bewege dich mit den Pfeiltasten oder dem Zeiger. Fange den Kaffee und weiche den Bugs aus. Nach drei Fehlern ist das Spiel vorbei."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "Steuere mit den Pfeiltasten oder tippe auf die Seite, zu der du abbiegen willst. Friss Tickets und meide die Wände und deinen eigenen Schwanz."
       }
     }
   },

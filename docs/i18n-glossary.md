@@ -70,8 +70,8 @@ the definition here rather than the surrounding UI copy.
 | **effects** | Visual effects only (lasers, explosions). Sound effects are named separately. |
 
 Theme names (Neon Grid, Phosphor, and so on) and mini-game names (Blocker
-Hop, Bug Blaster, Uptime Defense) are product names. Game names stay in
-English in every locale.
+Hop, Bug Blaster, Uptime Defense, Ticket Tower, Coffee Catch, Backlog
+Crawler) are product names. Game names stay in English in every locale.
 
 ---
 

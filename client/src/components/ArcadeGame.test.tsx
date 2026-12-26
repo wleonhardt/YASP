@@ -31,6 +31,9 @@ const GAME_NAMES = {
   "blocker-hop": "Blocker Hop",
   "bug-blaster": "Bug Blaster",
   "uptime-defense": "Uptime Defense",
+  "ticket-tower": "Ticket Tower",
+  "coffee-catch": "Coffee Catch",
+  "backlog-crawler": "Backlog Crawler",
 };
 
 function renderGame(game: Game, bestScore = 0) {

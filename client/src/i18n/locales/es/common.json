@@ -138,6 +138,18 @@
       "uptime-defense": {
         "name": "Uptime Defense",
         "howTo": "Apunta con las flechas o el puntero. Pulsa Espacio o toca para lanzar una onda y detener las incidencias antes de que lleguen a los servidores."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "Pulsa Espacio o toca para soltar cada ticket sobre la pila. Lo que sobresale se corta."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "Muévete con las flechas o el puntero. Atrapa el café y esquiva los bugs. Con tres errores se acaba la partida."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "Dirige con las flechas o toca el lado hacia el que quieres girar. Come tickets y evita las paredes y tu propia cola."
       }
     }
   },

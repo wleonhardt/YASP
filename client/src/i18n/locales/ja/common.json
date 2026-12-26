@@ -138,6 +138,18 @@
       "uptime-defense": {
         "name": "Uptime Defense",
         "howTo": "矢印キーかポインターで狙います。スペースキーを押すかタップして衝撃波を起こし、インシデントがサーバーに届く前に止めます。"
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "スペースキーを押すかタップして、チケットを積み重ねます。はみ出した部分は切り取られます。"
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "矢印キーかポインターで移動します。コーヒーを受け止め、バグをよけます。3 回ミスするとゲームオーバーです。"
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "矢印キーで操縦するか、曲がりたい側をタップします。チケットを食べながら、壁と自分のしっぽを避けます。"
       }
     }
   },

@@ -1,10 +1,13 @@
 import { ARCADE_MAX_SCORE } from "@yasp/shared";
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../random";
+import { create as createBacklogCrawler } from "./backlogCrawler";
 import { create as createBlockerHop } from "./blockerHop";
 import { create as createBugBlaster } from "./bugBlaster";
+import { create as createCoffeeCatch } from "./coffeeCatch";
 import { GAME_IDS, pickGame } from "./index";
-import type { CreateGame, GameInput, GameSound } from "./types";
+import { create as createTicketTower } from "./ticketTower";
+import type { CreateGame, Game, GameInput, GamePalette, GameSound } from "./types";
 import { create as createUptimeDefense } from "./uptimeDefense";
 
 const IDLE: GameInput = {
@@ -35,10 +38,36 @@ function count(sounds: GameSound[], name: GameSound) {
   return sounds.filter((sound) => sound === name).length;
 }
 
+const PALETTE: GamePalette = {
+  background: "background",
+  ink: "ink",
+  dim: "dim",
+  accent: "accent",
+  danger: "danger",
+};
+
+type Block = { colour: string; x: number; y: number; width: number; height: number };
+
+/** What a player sees: every block the game paints, in order. */
+function look(game: Game): Block[] {
+  const blocks: Block[] = [];
+  const context = {
+    fillStyle: "",
+    fillRect(x: number, y: number, width: number, height: number) {
+      blocks.push({ colour: this.fillStyle, x, y, width, height });
+    },
+  };
+  game.draw(context as unknown as CanvasRenderingContext2D, PALETTE);
+  return blocks;
+}
+
 const GAMES: [string, CreateGame][] = [
   ["blocker-hop", createBlockerHop],
   ["bug-blaster", createBugBlaster],
   ["uptime-defense", createUptimeDefense],
+  ["ticket-tower", createTicketTower],
+  ["coffee-catch", createCoffeeCatch],
+  ["backlog-crawler", createBacklogCrawler],
 ];
 
 describe.each(GAMES)("%s", (_name, create) => {
@@ -150,6 +179,133 @@ describe("uptime-defense", () => {
     expect(count(guarding.sounds, "launch")).toBe(Math.ceil(guarding.steps / 30));
     expect(guarding.score).toBeGreaterThan(0);
     expect(count(guarding.sounds, "intercept")).toBe(guarding.score / 25);
+  });
+});
+
+describe("ticket-tower", () => {
+  /** Drops on the given steps and never again. */
+  const dropAt = (...steps: number[]) =>
+    play(createTicketTower, 1, (step) => ({ ...IDLE, firePressed: steps.includes(step) }));
+  /** Long enough for a ticket to slide from one wall to the other. */
+  const CROSSING = Array.from({ length: 130 }, (_, step) => step);
+
+  it("rewards a lined-up drop, accepts an overlap, and ends on a miss", () => {
+    const drops = CROSSING.map((step) => dropAt(step));
+
+    expect(drops[0]).toMatchObject({ score: 0, sounds: [] });
+    expect(drops.some(({ sounds, score }) => sounds[0] === "ticket_perfect" && score === 20)).toBe(true);
+    expect(drops.some(({ sounds, score }) => sounds[0] === "ticket_drop" && score === 10)).toBe(true);
+  });
+
+  it("is harder after a sloppy drop than after a perfect one", () => {
+    const landings = (first: number) =>
+      CROSSING.filter((step) => dropAt(first, first + 1 + step).score > dropAt(first).score).length;
+    const perfect = CROSSING.find((step) => dropAt(step).sounds[0] === "ticket_perfect") as number;
+    const sloppy = CROSSING.find((step) => dropAt(step).sounds[0] === "ticket_drop") as number;
+
+    expect(landings(sloppy)).toBeGreaterThan(0);
+    expect(landings(sloppy)).toBeLessThan(landings(perfect));
+  });
+});
+
+describe("coffee-catch", () => {
+  it("lets a player who follows the coffee catch every one of them", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const game = createCoffeeCatch(seededRandom(seed));
+      const sounds: GameSound[] = [];
+      let steps = 0;
+      while (!game.over() && steps < MAX_STEPS) {
+        const cups = look(game).filter(({ colour }) => colour === "ink");
+        const lowest = cups.sort((a, b) => b.y + b.height - (a.y + a.height))[0];
+        const pointer = lowest ? { x: lowest.x + lowest.width / 2, y: 0 } : null;
+        sounds.push(...game.step({ ...IDLE, pointer }));
+        steps += 1;
+      }
+
+      const caught = count(sounds, "coffee_caught");
+      const streaks = count(sounds, "coffee_streak");
+      expect(count(sounds, "coffee_spilled")).toBe(0);
+      expect(streaks).toBeGreaterThan(0);
+      expect(game.score()).toBe(caught * 10 + streaks * 25);
+    }
+  });
+
+  it("ends after three mistakes and leaves the last to the game over sound", () => {
+    const { sounds } = play(createCoffeeCatch, 1, () => ({ ...IDLE, left: true }));
+    expect(count(sounds, "coffee_spilled") + count(sounds, "bug_caught")).toBe(2);
+  });
+});
+
+describe("backlog-crawler", () => {
+  type Turn = "left" | "right" | "up" | "down";
+  const OPPOSITE: Record<Turn, Turn> = { left: "right", right: "left", up: "down", down: "up" };
+
+  /** Steers to one ticket after another with the arrow keys. */
+  function hunt(tickets: number) {
+    const game = createBacklogCrawler(seededRandom(1));
+    const sounds: GameSound[] = [];
+    let heading: Turn = "right";
+    for (let step = 0; step < 2000 && !game.over() && game.score() < tickets * 10; step += 1) {
+      const blocks = look(game);
+      const head = blocks.find(({ colour }) => colour === "accent") as Block;
+      const ticket = blocks.find(({ colour }) => colour === "ink") as Block;
+      const across = Math.floor(ticket.x / 10) - head.x / 10;
+      const down = Math.floor(ticket.y / 10) - head.y / 10;
+      const useful: Turn[] = [];
+      if (across !== 0) {
+        useful.push(across > 0 ? "right" : "left");
+      }
+      if (down !== 0) {
+        useful.push(down > 0 ? "down" : "up");
+      }
+      const turn = useful.find((option) => option !== OPPOSITE[heading]) ?? (across === 0 ? "left" : "up");
+      const made = game.step({ ...IDLE, [turn]: true });
+      if (made.includes("crawler_turn")) {
+        heading = turn;
+      }
+      sounds.push(...made);
+    }
+    return { game, sounds };
+  }
+
+  it("eats tickets when steered with the arrow keys", () => {
+    const { game, sounds } = hunt(5);
+    expect(game.score()).toBe(50);
+    expect(count(sounds, "ticket_eaten")).toBe(5);
+    expect(count(sounds, "crawler_turn")).toBeGreaterThan(0);
+  });
+
+  it("turns toward the side that is tapped", () => {
+    const tap = (y: number) => {
+      const game = createBacklogCrawler(seededRandom(1));
+      game.step({ ...IDLE, firePressed: true, pointer: { x: 200, y } });
+      const head = () => (look(game).find(({ colour }) => colour === "accent") as Block).y;
+      const before = head();
+      for (let step = 0; step < 6; step += 1) {
+        game.step(IDLE);
+      }
+      return head() - before;
+    };
+    expect(tap(0)).toBeLessThan(0);
+    expect(tap(159)).toBeGreaterThan(0);
+  });
+
+  it("ignores a turn straight back onto itself", () => {
+    const idle = play(createBacklogCrawler, 1, () => IDLE);
+    const reversing = play(createBacklogCrawler, 1, () => ({ ...IDLE, left: true }));
+    expect(reversing.steps).toBe(idle.steps);
+  });
+
+  it("can circle in a tight square while short, but bites its tail once it has grown", () => {
+    const circle = (game: Game) => {
+      const turns: Turn[] = ["up", "left", "down", "right"];
+      for (let step = 0; step < 240; step += 1) {
+        game.step(step % 6 === 0 ? { ...IDLE, [turns[(step / 6) % 4]]: true } : IDLE);
+      }
+      return game.over();
+    };
+    expect(circle(createBacklogCrawler(seededRandom(1)))).toBe(false);
+    expect(circle(hunt(5).game)).toBe(true);
   });
 });
 

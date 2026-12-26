@@ -440,7 +440,7 @@ and one button turns it all off.
 | 💥 | **Effects**: a laser for each vote, an explosion on reveal, fireworks on consensus, a shockwave for the honk. |
 | 🔊 | **Sound effects** made in the browser from a few oscillator notes. Nothing is downloaded. |
 | 🎵 | **Music** per theme, streamed only after you turn it on. Eight original loops, one for each theme ([credits](client/public/audio/music/CREDITS.md)). |
-| 👾 | **Mini-games** while you wait for the reveal: Blocker Hop, Bug Blaster, Uptime Defense. Scores go on a room high-score table that is gone when the room is. |
+| 👾 | **Mini-games** while you wait for the reveal: Blocker Hop, Bug Blaster, Uptime Defense, Ticket Tower, Coffee Catch, Backlog Crawler. Scores go on a room high-score table that is gone when the room is. |
 | 🪙 | **Attract mode**: leave the landing page alone for fifteen seconds and it puts on a show. |
 
 **Sound is opt-in.** The first visit asks "Press Start", and the quiet choice

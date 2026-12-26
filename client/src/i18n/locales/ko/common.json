@@ -138,6 +138,18 @@
       "uptime-defense": {
         "name": "Uptime Defense",
         "howTo": "화살표 키나 포인터로 조준하세요. 스페이스 키를 누르거나 탭해서 충격파를 일으켜 장애가 서버에 닿기 전에 막으세요."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "스페이스 키를 누르거나 탭해서 티켓을 더미 위에 떨어뜨리세요. 튀어나온 부분은 잘려 나갑니다."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "화살표 키나 포인터로 이동하세요. 커피를 받고 버그를 피하세요. 세 번 실수하면 게임이 끝납니다."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "화살표 키로 조종하거나 돌고 싶은 쪽을 탭하세요. 티켓을 먹고 벽과 자신의 꼬리를 피하세요."
       }
     }
   },

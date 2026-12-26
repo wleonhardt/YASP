@@ -14,7 +14,7 @@
      `phosphor`, and check the loop seam in Firefox and Safari.
   2. Listen to the mini-game sounds while playing, over the music, and
      adjust any that grate or get lost.
-  3. Try the mini-games on a real phone, then add the fourth game.
+  3. Try the six mini-games on a real phone, and check how hard they feel.
   4. Run the manual moderator and voter smoke pass with arcade mode on, in
      Chrome, Firefox, and Safari, and work through the unverified items in
      the accessibility audit's arcade section.
@@ -34,6 +34,8 @@
 
 ## Done
 
+- 2026-12-25: Three more mini-games: Ticket Tower, Coffee Catch, and Backlog
+  Crawler, each with its own sounds. They replace the planned arena game.
 - 2026-12-25: Each mini-game has its own synthesized sound effects: hop and
   gap cleared in Blocker Hop; shot, hit, lost life, and cleared wave in Bug
   Blaster; launch, intercept, and lost server in Uptime Defense.

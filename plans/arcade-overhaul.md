@@ -255,6 +255,21 @@ out.
   - These replace the shared score blip. The game-over crunch is still
     shared, and it also covers the last life and the last server.
   - Played in headless Chromium: all nine sounds fired. Not checked by ear.
+- 2026-12-25: Three more games: Ticket Tower, Coffee Catch, and Backlog
+  Crawler. The owner asked for games that are simple to play and to build.
+  - Ticket Tower drops a ticket by itself on its fourth bounce, so an idle
+    game still ends. The first ticket is narrow enough that one still at a
+    wall misses it.
+  - Coffee Catch never drops an item farther from the last one than the mug
+    can travel in between, so every coffee can be caught. A test plays five
+    levels to check this.
+  - Backlog Crawler keeps up to two turns waiting, so two quick presses make
+    a U-turn. A tap turns the crawler toward the tapped side of its heading.
+  - Adding games changes which game a room is offered in a given round. This
+    matters only while two client versions share a room during a deploy.
+  - Played in headless Chromium with keyboard, pointer, and simulated taps.
+    Not checked by ear, on a real phone, or for difficulty by a person.
+    Native speakers have not reviewed the new instructions.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -494,15 +509,20 @@ spectators, and they end the instant votes are revealed.
   optional decoration, so screen-reader users are told a game is available and
   nothing more is announced while it runs.
 
-Launch set, all original. Each borrows a genre's mechanics and nothing else:
+All original. Each borrows a genre's mechanics and nothing else:
 
 | Game | Genre | Play |
 |---|---|---|
 | Blocker Hop | One-button hopper | Hop a ticket through the gaps between blockers. The gaps narrow and the pace rises. |
 | Bug Blaster | Fixed shooter | Bugs march down the backlog. Slide and zap them before they reach production. Three lives. |
 | Uptime Defense | Missile defence | Incidents fall toward four servers. Set off blasts to stop them. The game ends when the last server is down. |
+| Ticket Tower | Stacker | A ticket slides over the stack. Drop it. Whatever hangs over is cut off, so the next one is narrower. A miss ends the game. |
+| Coffee Catch | Catcher | Slide a mug under falling coffee and away from bugs. Five in a row earn a bonus. Three mistakes end the game. |
+| Backlog Crawler | Grid crawler | Eat tickets and grow longer. A wall or your own tail ends the game. |
 
-Planned fourth game: a flap-and-bump arena game, after the visual phases.
+The last three were added on 2026-12-25. They replace the planned
+flap-and-bump arena game, which was harder to learn and needed enemy movement
+and bounce physics.
 Pinball was considered and dropped, because believable ball physics and a
 table layout would cost far more code than the other games combined.
 
@@ -565,6 +585,7 @@ client/src/arcade/
     types.ts           Game interface
     index.ts           pickGame and the lazy loaders
     blockerHop.ts  bugBlaster.ts  uptimeDefense.ts
+    ticketTower.ts  coffeeCatch.ts  backlogCrawler.ts
 client/src/components/
   GameCanvas.tsx       fixed-step loop, keyboard and pointer input
   ArcadeGame.tsx       the panel: Play, lifecycle, score submit
@@ -587,7 +608,7 @@ Each phase is one reviewable pull request that passes every gate in
 | A2 | Cursor sets, ambient backgrounds, round-change wipe and title card. Done 2026-12-13. | Visual check in every theme, reduced-motion check |
 | A3 | `diffRoomState`, effects engine, effects tiers, synthesized sound effects, Press Start screen. Done 2026-12-24. | Event diff tests, tier tests, throttled-CPU profile |
 | A4 | Music player and the eight AiFi tracks. Done 2026-12-24. | No fetch before opt-in, hidden-tab pause, loop check per track |
-| A5 | Game host and three games, client-only. Done 2026-12-07; a fourth game is planned. | Game logic tests on the fixed-step core, keyboard and touch check |
+| A5 | Game host and three games, client-only. Done 2026-12-07; three more games on 2026-12-25. | Game logic tests on the fixed-step core, keyboard and touch check |
 | A6 | Scoreboard: shared types, validator, `RoomService`, memory and Redis stores, client table. Done 2026-12-07. | Server tests including Redis mock, validator tests |
 | A7 | Landing-page attract mode, docs, accessibility audit update, changelog. Done 2026-12-24. | Full gate run, manual moderator and voter smoke pass (not done yet) |
 

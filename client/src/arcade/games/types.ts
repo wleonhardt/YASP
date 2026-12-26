@@ -35,7 +35,15 @@ export type GameSound =
   | "wave_cleared"
   | "launch"
   | "intercept"
-  | "server_lost";
+  | "server_lost"
+  | "ticket_drop"
+  | "ticket_perfect"
+  | "coffee_caught"
+  | "coffee_streak"
+  | "coffee_spilled"
+  | "bug_caught"
+  | "crawler_turn"
+  | "ticket_eaten";
 
 export type Game = {
   /**

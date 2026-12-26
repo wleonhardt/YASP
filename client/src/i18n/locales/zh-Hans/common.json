@@ -138,6 +138,18 @@
       "uptime-defense": {
         "name": "Uptime Defense",
         "howTo": "用方向键或指针瞄准。按空格键或点按引爆冲击波，在故障到达服务器之前拦住它们。"
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "按空格键或点按，把每张工单放到堆叠上。伸出去的部分会被切掉。"
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "用方向键或指针移动。接住咖啡，躲开 bug。失误三次游戏结束。"
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "用方向键控制方向，或点按想转向的一侧。吃掉工单，别撞到墙壁和自己的尾巴。"
       }
     }
   },

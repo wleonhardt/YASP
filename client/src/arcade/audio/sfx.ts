@@ -96,6 +96,39 @@ const SOUNDS: Record<SoundName, ToneSpec[]> = {
     { at: 0, duration: 0.14, frequency: 311, volume: 0.06, type: "sawtooth" },
     { at: 0.15, duration: 0.22, frequency: 208, endFrequency: 156, volume: 0.07, type: "sawtooth" },
   ],
+  // Ticket Tower, an off-centre drop: a dull thud.
+  ticket_drop: [
+    { at: 0, duration: 0.1, frequency: 196, endFrequency: 98, volume: 0.1, type: "triangle" },
+    { at: 0, duration: 0.05, frequency: 1200, endFrequency: 300, volume: 0.06, type: "noise" },
+  ],
+  // Ticket Tower, a perfect drop: the thud with a bright chord on top.
+  ticket_perfect: [
+    { at: 0, duration: 0.1, frequency: 196, endFrequency: 98, volume: 0.1, type: "triangle" },
+    { at: 0.03, duration: 0.2, frequency: 1047, volume: 0.05, type: "triangle" },
+    { at: 0.08, duration: 0.22, frequency: 1568, volume: 0.05, type: "triangle" },
+  ],
+  // Coffee Catch, a catch: a soft plop.
+  coffee_caught: [{ at: 0, duration: 0.09, frequency: 440, endFrequency: 880, volume: 0.07, type: "sine" }],
+  // Coffee Catch, five in a row: a quick run upward.
+  coffee_streak: [
+    { at: 0.08, duration: 0.06, frequency: 1047, volume: 0.04, type: "square" },
+    { at: 0.14, duration: 0.06, frequency: 1319, volume: 0.04, type: "square" },
+    { at: 0.2, duration: 0.14, frequency: 1568, volume: 0.04, type: "square" },
+  ],
+  // Coffee Catch, a coffee missed: a splash over a falling tone.
+  coffee_spilled: [
+    { at: 0, duration: 0.2, frequency: 1500, endFrequency: 250, volume: 0.1, type: "noise" },
+    { at: 0, duration: 0.22, frequency: 262, endFrequency: 131, volume: 0.06, type: "triangle" },
+  ],
+  // Coffee Catch, a bug in the mug: a harsh buzz.
+  bug_caught: [{ at: 0, duration: 0.26, frequency: 147, endFrequency: 110, volume: 0.08, type: "sawtooth" }],
+  // Backlog Crawler, a turn: a faint tick. Quiet, because it repeats constantly.
+  crawler_turn: [{ at: 0, duration: 0.03, frequency: 494, volume: 0.02, type: "square" }],
+  // Backlog Crawler, a ticket eaten: two quick bites.
+  ticket_eaten: [
+    { at: 0, duration: 0.05, frequency: 523, endFrequency: 392, volume: 0.05, type: "square" },
+    { at: 0.06, duration: 0.07, frequency: 784, endFrequency: 659, volume: 0.05, type: "square" },
+  ],
   // Mini-game over: a small crunch and a falling tone.
   game_over: [
     { at: 0, duration: 0.25, frequency: 1800, endFrequency: 200, volume: 0.1, type: "noise" },
