@@ -114,6 +114,19 @@ describe("ArcadeGame", () => {
     expect(step.mock.calls.length).toBe(stepsWhenPaused);
   });
 
+  it("starts at once when the frame clock is far behind performance.now()", async () => {
+    const requestFrame = window.requestAnimationFrame.bind(window);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) =>
+      requestFrame((now) => callback(now - 1_000_000))
+    );
+    const user = userEvent.setup();
+    renderGame(fakeGame(40));
+
+    await user.click(screen.getByRole("button", { name: "Play" }));
+
+    expect(await screen.findByText("Score: 40")).toBeVisible();
+  });
+
   it("is not offered in Calm", () => {
     const theme = renderHook(() => useTheme());
     act(() => theme.result.current.setPreference("dark"));

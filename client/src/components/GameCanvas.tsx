@@ -78,12 +78,12 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
     canvas.focus();
     const palette = readPalette(canvas);
     let frame = 0;
-    let last = performance.now();
+    let last: number | undefined;
     let owed = 0;
     let shown = 0;
 
     const tick = (now: number) => {
-      owed = document.activeElement === canvas ? owed + Math.min(now - last, 250) : 0;
+      owed = document.activeElement === canvas ? owed + Math.min(now - (last ?? now), 250) : 0;
       last = now;
       while (owed >= STEP_MS && !game.over()) {
         game.step(input.current);
