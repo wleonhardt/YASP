@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
 import { logger } from "./utils/logger.js";
+import { hopCountTrustProxy } from "./transport/ip.js";
 import { CLIENT_ERROR_BODY_LIMIT, TRUSTED_PROXY_HOP_COUNT } from "./config.js";
 import {
   normalizeClientErrorReport,
@@ -19,11 +20,13 @@ const CLIENT_ERROR_EVENT = "client_error";
 
 export async function createApp() {
   // trustProxy tells Fastify how many hops of X-Forwarded-For to trust when
-  // computing `request.ip`. See config.ts for the topology. Passing 0 as
-  // `false` keeps dev/tests (no proxy) behaving like a direct TCP peer.
+  // computing `request.ip`. See config.ts for the topology. A hop count of 0
+  // maps to `false`, which keeps dev/tests (no proxy) behaving like a direct
+  // TCP peer. Fastify no longer accepts a bare number here, so the hop count
+  // is passed as a trust function (see hopCountTrustProxy).
   const app = Fastify({
     logger: false,
-    trustProxy: TRUSTED_PROXY_HOP_COUNT > 0 ? TRUSTED_PROXY_HOP_COUNT : false,
+    trustProxy: hopCountTrustProxy(TRUSTED_PROXY_HOP_COUNT),
   });
 
   // Helmet config (PR E / F-08).

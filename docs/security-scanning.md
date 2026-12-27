@@ -206,6 +206,11 @@ only **enables GitHub auto-merge** for low-risk Dependabot PRs. It does not
 merge directly and does not bypass branch protection — required checks still
 decide whether GitHub actually merges.
 
+The workflow runs on the `pull_request` event. GitHub blocks
+`pull_request_target` by default in public repositories since 2026-12-02,
+which made the previous trigger fail at startup. The job is metadata-only
+(it never checks out PR code), so it does not need `pull_request_target`.
+
 | PR type | Auto-merge eligible? |
 |---|---|
 | GitHub Actions update, patch/minor, single dep | ✅ if not in denylist |
@@ -215,7 +220,8 @@ decide whether GitHub actually merges.
 | Docker ecosystem update | ❌ always manual |
 | Any PR touching `cdk/` | ❌ always manual |
 | Any PR touching deploy workflows | ❌ always manual |
-| Grouped / multi-dependency PR | ❌ always manual |
+| Grouped npm PR where every dependency is a devDependency patch/minor | ✅ if no dependency is in the denylist |
+| Any other grouped / multi-dependency PR | ❌ always manual |
 
 **Excluded dependencies** (always manual regardless of semver range):
 React / React DOM · Vite · Vitest · TypeScript · ESLint stack
@@ -224,6 +230,23 @@ i18next / react-i18next · Fastify core (`fastify`, `@fastify/*`) ·
 Socket.IO core (`socket.io`, `socket.io-client`, `@socket.io/*`)
 
 **Excluded paths:** `cdk/**` · `Dockerfile` · deploy workflows
+
+**Grouped PRs** are judged on every dependency individually, not on the
+group's summary metadata. One production dependency, major update, denylisted
+package, or dependency with missing metadata keeps the whole PR manual, and
+security status does not widen this.
+
+**Dev-group exemption:** inside a qualifying dev group (every dependency a
+devDependency patch/minor), Vitest and ESLint plugins (`eslint-plugin-*`) are
+not treated as denylisted. They are test-and-lint-only tools that cannot reach
+the production bundle, and the required checks exercise them directly. They
+stay denylisted for single-dependency PRs. Vite, TypeScript, `eslint`,
+`@eslint/*`, and `@typescript-eslint/*` remain denylisted everywhere, so a
+dev group containing any of them still needs manual review.
+
+The rules are covered by
+[`tests/scripts/dependabot-automerge-policy.test.mjs`](../tests/scripts/dependabot-automerge-policy.test.mjs),
+which runs the workflow's eligibility script against mocked PR metadata.
 
 This is intentionally conservative — the repo has recent history of bot PRs
 breaking lint, tests, and build. Coverage can expand once the false-positive

@@ -1,7 +1,14 @@
 name: Dependabot auto-merge
 
+# Trigger note: this used to run on `pull_request_target`. Since 2026-12-02
+# GitHub blocks that event by default in public repositories (runs end in
+# `startup_failure` before any job is created), so the workflow runs on
+# `pull_request` instead. That is safe here because it never checks out PR
+# code. Dependabot-triggered `pull_request` runs get a read-only token by
+# default; the `permissions` block below raises it to what the auto-merge
+# mutation needs.
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types:
       - opened
@@ -32,8 +39,8 @@ jobs:
 
     steps:
       # Fetch Dependabot's dependency metadata without checking out PR code.
-      # This workflow intentionally stays metadata-only because
-      # `pull_request_target` runs with a writable repo token.
+      # This workflow intentionally stays metadata-only because it runs with
+      # a token that can change the PR's auto-merge setting.
       - name: Fetch Dependabot metadata
         id: dependabot-metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
@@ -48,6 +55,8 @@ jobs:
           DEPENDENCY_NAMES: ${{ steps.dependabot-metadata.outputs.dependency-names }}
           DEPENDENCY_TYPE: ${{ steps.dependabot-metadata.outputs.dependency-type }}
           UPDATE_TYPE: ${{ steps.dependabot-metadata.outputs.update-type }}
+          DEPENDENCY_GROUP: ${{ steps.dependabot-metadata.outputs.dependency-group }}
+          UPDATED_DEPENDENCIES_JSON: ${{ steps.dependabot-metadata.outputs.updated-dependencies-json }}
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -60,6 +69,21 @@ jobs:
               .split(',')
               .map((name) => name.trim())
               .filter(Boolean);
+            const dependencyGroup = (process.env.DEPENDENCY_GROUP || '').trim();
+
+            // Per-dependency metadata. The aggregate outputs above only report
+            // the highest update type and dependency type found, and silently
+            // ignore entries with missing values, so grouped PRs are judged
+            // on every dependency individually. Fail closed if unparseable.
+            let updatedDependencies = null;
+            try {
+              const parsed = JSON.parse(process.env.UPDATED_DEPENDENCIES_JSON || '');
+              if (Array.isArray(parsed)) {
+                updatedDependencies = parsed;
+              }
+            } catch {
+              updatedDependencies = null;
+            }
 
             const changedFiles = await github.paginate(github.rest.pulls.listFiles, {
               owner: context.repo.owner,
@@ -82,7 +106,8 @@ jobs:
             ].includes(updateType);
 
             // Start conservative:
-            // - single-dependency PRs only
+            // - single-dependency PRs, plus grouped npm PRs in which every
+            //   dependency is a devDependency patch/minor update
             // - no majors
             // - no runtime/framework/lint-stack hotspots
             // - no CDK, Docker, or deploy workflow changes
@@ -112,7 +137,15 @@ jobs:
               /^@socket\.io\//,
             ];
 
+            // Test-and-lint-only tools that the denylist blocks for
+            // single-dependency PRs but that may ride along in a qualifying
+            // dev group (every dependency a devDependency patch/minor).
+            // They cannot reach the production bundle, and the required
+            // checks exercise them directly.
+            const devGroupDenylistExemptions = [/^vitest$/, /^eslint-plugin-/];
+
             const reasons = [];
+            let isQualifyingDevGroup = false;
 
             if (pr.draft) {
               reasons.push('draft PR');
@@ -126,10 +159,52 @@ jobs:
               reasons.push(`unsupported update type: ${updateType || 'unknown'}`);
             }
 
-            if (dependencyNames.length !== 1) {
-              reasons.push(
-                `grouped or multi-dependency PR (${dependencyNames.length || 0} dependencies) stays manual`,
-              );
+            if (dependencyNames.length === 0) {
+              reasons.push('missing Dependabot dependency names');
+            } else if (dependencyNames.length > 1) {
+              // Grouped PRs are only eligible when every dependency in the
+              // group is an npm devDependency patch/minor update. Security
+              // status does not widen this: a grouped PR that touches any
+              // production dependency stays manual.
+              const groupReasons = [];
+
+              if (ecosystem !== 'npm') {
+                groupReasons.push(`grouped ${ecosystem || 'unknown'} PR`);
+              }
+              if (!dependencyGroup) {
+                groupReasons.push('multi-dependency PR without a Dependabot group');
+              }
+              if (!updatedDependencies || updatedDependencies.length !== dependencyNames.length) {
+                groupReasons.push('per-dependency metadata is missing or incomplete');
+              } else {
+                const describe = (dependency) => dependency.dependencyName || 'unknown';
+                const notDev = updatedDependencies.filter(
+                  (dependency) => dependency.dependencyType !== 'direct:development',
+                );
+                const notPatchOrMinor = updatedDependencies.filter(
+                  (dependency) =>
+                    ![
+                      'version-update:semver-patch',
+                      'version-update:semver-minor',
+                    ].includes(dependency.updateType),
+                );
+                if (notDev.length > 0) {
+                  groupReasons.push(`not a devDependency: ${notDev.map(describe).join(', ')}`);
+                }
+                if (notPatchOrMinor.length > 0) {
+                  groupReasons.push(
+                    `not a patch/minor update: ${notPatchOrMinor.map(describe).join(', ')}`,
+                  );
+                }
+              }
+
+              if (groupReasons.length > 0) {
+                reasons.push(
+                  `grouped PR (${dependencyNames.length} dependencies) stays manual: ${groupReasons.join('; ')}`,
+                );
+              } else {
+                isQualifyingDevGroup = true;
+              }
             }
 
             if (ecosystem === 'docker') {
@@ -147,8 +222,13 @@ jobs:
               reasons.push(`touches risky path(s): ${riskyFiles.join(', ')}`);
             }
 
-            const riskyDependencies = dependencyNames.filter((name) =>
-              riskyDependencyPatterns.some((pattern) => pattern.test(name)),
+            const riskyDependencies = dependencyNames.filter(
+              (name) =>
+                riskyDependencyPatterns.some((pattern) => pattern.test(name)) &&
+                !(
+                  isQualifyingDevGroup &&
+                  devGroupDenylistExemptions.some((pattern) => pattern.test(name))
+                ),
             );
             if (riskyDependencies.length > 0) {
               reasons.push(`dependency denylist hit: ${riskyDependencies.join(', ')}`);
@@ -164,6 +244,7 @@ jobs:
               `dependencyType=${dependencyType || 'unknown'}`,
               `updateType=${updateType || 'unknown'}`,
               `dependencies=${dependencyNames.join(', ') || 'unknown'}`,
+              `dependencyGroup=${dependencyGroup || 'none'}`,
               `securityUpdate=${isSecurityUpdate}`,
               `eligible=${eligible}`,
             ].join('\n');

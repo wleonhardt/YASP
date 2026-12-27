@@ -10,7 +10,7 @@
 
 [![CDK](https://img.shields.io/badge/AWS_CDK-v2-FF9900?style=flat-square&logo=amazon-aws&logoColor=white)](https://docs.aws.amazon.com/cdk/v2/guide/home.html)
 [![Region](https://img.shields.io/badge/region-us--east--1-FF9900?style=flat-square&logo=amazon-aws&logoColor=white)](https://aws.amazon.com)
-[![Node 20](https://img.shields.io/badge/node-20+-6C63FF?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Node 22](https://img.shields.io/badge/node-22+-6C63FF?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
 *Optional infrastructure-as-code for hosting YASP behind CloudFront on a single EC2 instance.*
 *YASP runs fine as a plain Docker container — this stack adds CloudFront, WAF, and Basic Auth for lightweight internal-tool hosting.*
@@ -77,7 +77,7 @@ Full security picture → [`SECURITY_THREAT_MODEL.md`](../SECURITY_THREAT_MODEL.
 
 - AWS account with permissions for EC2, CloudFront, WAF, ECR, IAM, S3, SNS, CloudWatch, SSM
 - AWS CLI v2 configured, CDK bootstrapped in `us-east-1`
-- Node.js 20+, npm, Docker
+- Node.js 22+, npm, Docker
 - Must deploy in `us-east-1` — CloudFront WAF requires `CLOUDFRONT` scope
 
 ---

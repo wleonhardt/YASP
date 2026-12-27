@@ -53,6 +53,21 @@ export function extractClientIp(
   return chain[idx] ?? "unknown";
 }
 
+/**
+ * Fastify `trustProxy` value equivalent to trusting the closest `trustedHops`
+ * addresses, mirroring `extractClientIp` above.
+ *
+ * Fastify >= 5.12.5 fails closed on a numeric `trustProxy` (hop-count-only
+ * trust cannot validate the immediate peer), so the hop count is expressed as
+ * a trust function instead. This keeps the pre-existing semantics: it is only
+ * sound while Node is reachable solely through the documented proxy chain.
+ * Returns `false` (trust nothing) when `trustedHops` is 0.
+ */
+export function hopCountTrustProxy(trustedHops: number): false | ((address: string, hop: number) => boolean) {
+  if (trustedHops <= 0) return false;
+  return (_address, hop) => hop < trustedHops;
+}
+
 function parseXForwardedFor(value: string | string[] | undefined): string[] {
   if (value === undefined) return [];
   const raw = Array.isArray(value) ? value.join(",") : value;

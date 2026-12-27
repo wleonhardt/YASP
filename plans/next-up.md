@@ -83,6 +83,41 @@
   Calm toggle that restores the previous dark and light looks. Contrast is
   enforced by `client/src/arcade/themes/themes.test.ts`, and the Playwright
   accessibility suite runs in all ten themes.
+- 2026-12-11: Exempted Vitest and `eslint-plugin-*` from the auto-merge
+  denylist when they are part of a qualifying dev group (every dependency a
+  devDependency patch/minor). They remain denylisted for single-dependency
+  PRs; Vite, TypeScript, and the ESLint core packages remain denylisted
+  everywhere.
+- 2026-12-11: Loosened the Dependabot auto-merge policy to allow grouped npm
+  PRs where every dependency is a devDependency patch/minor update, judged
+  per dependency and failing closed on missing metadata. Added script-level
+  policy tests that run the workflow's eligibility logic against mocked
+  inputs.
+- 2026-12-11: Moved the nightly Fuzz workflow from Node 20 to Node 24 so
+  every workflow runs on the same supported runtime. Jazzer.js 2.1 runs
+  unchanged there.
+- 2026-12-11: Repaired the Dependabot auto-merge workflow. It had ended in
+  `startup_failure` on every run since GitHub began blocking
+  `pull_request_target` by default in public repositories (2026-12-02). It
+  now runs on `pull_request`; the eligibility policy is unchanged.
+- 2026-12-11: Consolidated the follow-up Dependabot batch (#92 through #99)
+  that opened once `main` was current. Notable majors: `@fastify/static` 11,
+  `ioredis` 6 (with `ioredis-mock` 9), `vitest` 5, `jsdom` 31,
+  `@testing-library/jest-dom` 8 and `actions/checkout` 7. The newer axe-core
+  rules flagged the room-code copy button for WCAG 2.5.3 (Label in Name): its
+  `aria-label` hid the visible room code, so the button now takes its
+  accessible name from its visible content.
+- 2026-12-11: Consolidated the ten open Dependabot PRs (#66, #67, #68, #69,
+  #70, #72, #82, #83, #85, #90) into one change, plus in-range security
+  updates so `npm audit` is clean for the root and `cdk/` lockfiles.
+  TypeScript stays on 6.x in both projects (typescript-eslint and ts-node do
+  not support TypeScript 7 yet) and Dependabot now ignores that major.
+  Fastify's security release stopped honoring numeric `trustProxy`, so the
+  server passes the trusted hop count as an equivalent trust function
+  (`hopCountTrustProxy`); client-IP resolution is unchanged.
+  CI (`validate`, `a11y-smoke`, `cdk-synth`, `lint-strict`, `knip`) moved from
+  Node 20 to Node 24 and the documented minimum is now Node 22, because
+  jsdom 30, jest-dom 7 and concurrently 10 no longer support Node 20.
 - 2026-05-21: Retired the automatic AWS deployment workflow so GitHub-driven
   production releases now target OCI only. The CDK stack remains available as
   manual optional infrastructure, while README, the OCI runbook, the CDK

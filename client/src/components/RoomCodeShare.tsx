@@ -55,11 +55,13 @@ export function RoomCodeShare({ roomId, onCopyError, copyEnabled = true }: Props
           type="button"
           onClick={handleCopy}
           aria-describedby={feedbackId}
-          aria-label={t("room.copyLink")}
         >
+          {/* The accessible name comes from the visible content (room code +
+              action label) so it always contains the visible text, as
+              WCAG 2.5.3 Label in Name requires. */}
           <code className="room-code-share__code">{roomId}</code>
           <span className="room-code-share__divider" aria-hidden="true" />
-          <span className="room-code-share__action" aria-hidden="true">
+          <span className="room-code-share__action">
             {copied ? (
               <span className="room-code-share__copied">{t("room.copied")}</span>
             ) : (

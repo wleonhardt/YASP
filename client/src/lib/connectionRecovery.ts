@@ -5,12 +5,7 @@ export type ConnectionTransport = "websocket" | "polling" | "unknown";
 export type HealthProbeStatus = "unknown" | "reachable" | "unreachable";
 
 export type ConnectionProblem =
-  | "none"
-  | "offline"
-  | "realtime_blocked"
-  | "transport_failed"
-  | "backend_unreachable"
-  | "unknown";
+  "none" | "offline" | "realtime_blocked" | "transport_failed" | "backend_unreachable" | "unknown";
 
 export type ConnectionDiagnostics = {
   status: ConnectionStatus;

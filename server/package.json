@@ -12,19 +12,19 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fastify/cors": "^11.2.0",
-    "@fastify/helmet": "^13.0.2",
-    "@fastify/static": "^9.1.3",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/static": "^11.0.0",
     "@yasp/shared": "*",
-    "fastify": "^5.8.5",
-    "ioredis": "^5.8.2",
-    "socket.io": "^4.7.5"
+    "fastify": "^5.12.9",
+    "ioredis": "^6.1.1",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "@types/node": "^25.9.1",
-    "ioredis-mock": "^8.9.0",
-    "socket.io-client": "^4.8.3",
-    "tsx": "^4.22.3",
-    "vitest": "^4.1.7"
+    "@types/node": "^26.4.0",
+    "ioredis-mock": "^9.0.0",
+    "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
   }
 }

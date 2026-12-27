@@ -6,10 +6,7 @@ type GameSoundName = GameSound | "game_over";
 /** The timer's chime and the honk already have their own sounds in `lib/audio`. */
 type SilentEvent = "timer_done" | "honk";
 type SoundName =
-  | Exclude<ArcadeEvent["type"], SilentEvent>
-  | "reveal_consensus"
-  | "reveal_split"
-  | GameSoundName;
+  Exclude<ArcadeEvent["type"], SilentEvent> | "reveal_consensus" | "reveal_split" | GameSoundName;
 
 /**
  * Every arcade sound effect, synthesized from a handful of oscillator notes
