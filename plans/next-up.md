@@ -35,6 +35,10 @@
 
 ## Done
 
+- 2026-12-27: Fixed the trigger of the OCI deploy workflow. It waited for a
+  `push` event that a `workflow_run` chain never carries, so all 19 of its
+  runs since 2026-05-21 were skipped. It still needs its `production`
+  environment variables and secrets, listed in `docs/oci-always-free.md`.
 - 2026-12-27: Each theme plays a 10 to 12 minute song from its notes in place
   of a short recorded loop (ADR 0006). Weak devices skip the reverb.
 - 2026-12-26: Touch screens show a Stop button under a running mini-game in

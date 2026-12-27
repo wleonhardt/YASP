@@ -22,7 +22,10 @@ env:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    # Docker Publish is itself started by a workflow_run, so its event is never
+    # `push`. It only succeeds for a push to main: for anything else its one job
+    # is skipped, and so is its conclusion.
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
