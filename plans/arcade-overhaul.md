@@ -270,6 +270,22 @@ out.
   - Played in headless Chromium with keyboard, pointer, and simulated taps.
     Not checked by ear, on a real phone, or for difficulty by a person.
     Native speakers have not reviewed the new instructions.
+- 2026-12-27: Each theme has a 10 to 12 minute song in place of its short
+  loop. The owner kept all eight in AiFi. They are played from notes in the
+  browser; see ADR 0006.
+  - `song.ts` is a port of AiFi's player. Rendered against the original for
+    all eight songs, across a loop join and an alternate phrase, with both
+    limiters off, the difference is 71 to 97 dB below the music. The new
+    limiter lets a peak reach 0.8 dB higher than AiFi's.
+  - Work, as a share of one M1 Pro core in headless Chromium: about 9 to 11%
+    in full, and about 3% without the room reverb, which is what weak devices
+    get. A recorded loop took about 1.6%.
+  - Checked in the built app: every theme plays and they sit within about
+    1.5 dB of each other, a new round changes the song, quick theme changes
+    leave one song playing, muting and Calm suspend the audio, and music plays
+    over plain HTTP at a network address.
+  - Not checked: Firefox, Safari, a phone, a real weak device, and the songs
+    under the site's own sounds by ear.
 
 ## Decisions taken with the owner (2026-12-07)
 
@@ -438,6 +454,10 @@ is dropped when a ninth starts.
 
 ### Music
 
+> Replaced on 2026-12-27 by [ADR 0006](decisions/0006-music-played-from-notes.md):
+> each theme now has a 10 to 12 minute song played from its notes. The rest of
+> this section is the original design.
+
 AiFi composes and renders the eight tracks. YASP ships them as audio files and
 streams them. This was chosen over replaying AiFi's score through an in-browser
 chip synthesizer for three reasons:
@@ -580,7 +600,8 @@ client/src/arcade/
     effects/           one file per effect
   audio/
     sfx.ts             synthesized effects on top of lib/audio.ts
-    music.ts           streaming player
+    music.ts           which song plays, volume, pausing
+    song.ts            plays one song from its notes and samples
   games/
     types.ts           Game interface
     index.ts           pickGame and the lazy loaders
@@ -593,7 +614,7 @@ client/src/components/
 client/src/styles/arcade.css  font faces and shared [data-arcade] rules
 client/src/styles/themes/   one CSS file per theme
 client/public/cursors/      SVG cursor sets
-client/public/audio/music/  the eight tracks
+client/public/audio/music/  one folder per song: notes and samples
 ```
 
 ## Phases
@@ -614,7 +635,7 @@ Each phase is one reviewable pull request that passes every gate in
 
 ## Risks
 
-- **Looping AAC may gap.** AAC encoders add priming samples, and
+- **Looping AAC may gap.** Gone since ADR 0006: songs loop by their notes. AAC encoders add priming samples, and
   `<audio loop>` can leave an audible gap at the seam. Verify in phase A4 on
   Chrome, Firefox, and Safari. The fallback is a short crossfade between two
   audio elements, which the loop-friendly composition brief already supports.

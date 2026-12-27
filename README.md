@@ -439,7 +439,7 @@ and one button turns it all off.
 | 🖱️ | **Pixel cursors and a moving backdrop** per theme, plus a "ROUND N" card between rounds. |
 | 💥 | **Effects**: a laser for each vote, an explosion on reveal, fireworks on consensus, a shockwave for the honk. |
 | 🔊 | **Sound effects** made in the browser from a few oscillator notes. Nothing is downloaded. |
-| 🎵 | **Music** per theme, streamed only after you turn it on. Eight original loops, one for each theme ([credits](client/public/audio/music/CREDITS.md)). |
+| 🎵 | **Music** per theme, loaded only after you turn it on. Eight original songs of 10 to 12 minutes, one for each theme ([credits](client/public/audio/music/CREDITS.md)). |
 | 👾 | **Mini-games** while you wait for the reveal: Blocker Hop, Bug Blaster, Uptime Defense, Ticket Tower, Coffee Catch, Backlog Crawler. Scores go on a room high-score table that is gone when the room is. |
 | 🪙 | **Attract mode**: leave the landing page alone for fifteen seconds and it puts on a show. |
 

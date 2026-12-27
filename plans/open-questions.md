@@ -13,7 +13,7 @@
   replaces the system one, so a person who enlarged their system cursor
   loses that in arcade themes. Should cursors get their own off switch, or
   is Calm enough?
-- **Arcade: audio in git or Git LFS.** The eight tracks add about 9 MB to the
+- **Arcade: audio in git or Git LFS.** The eight songs add about 9 MB to the
   repository and image. The plan commits them directly. Revisit if clone size
   becomes a complaint.
 - **UI: discussion-phase enhancements.** The reveal-and-discuss phase is

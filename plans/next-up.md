@@ -11,7 +11,8 @@
   and every planned effect), and A7 (attract mode and docs). Every phase is
   built; none is pushed or reviewed. Next, in order:
   1. In the site, check that the vote and timer sounds still cut through
-     `phosphor`, and check the loop seam in Firefox and Safari.
+     `phosphor`, and that the songs play in Firefox, in Safari, on a phone,
+     and on a real weak device.
   2. Listen to the mini-game sounds while playing, over the music, and
      adjust any that grate or get lost.
   3. Try the six mini-games on a real phone, and check how hard they feel.
@@ -34,6 +35,8 @@
 
 ## Done
 
+- 2026-12-27: Each theme plays a 10 to 12 minute song from its notes in place
+  of a short recorded loop (ADR 0006). Weak devices skip the reverb.
 - 2026-12-26: Touch screens show a Stop button under a running mini-game in
   place of the "Press Escape to stop" hint, which they could not follow.
 - 2026-12-26: Simulated a six-person session across all six mini-games and

@@ -7,3 +7,4 @@ test-results/
 package-lock.json
 *.md
 .agents/
+client/public/audio/music/*/song.json

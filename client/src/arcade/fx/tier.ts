@@ -71,14 +71,21 @@ function getPreference(): EffectsPreference {
   return EFFECTS_TIERS.find((tier) => tier === stored) ?? "auto";
 }
 
-function getTier(): EffectsTier {
-  const device = {
+function readDevice(): Device {
+  return {
     cores: navigator.hardwareConcurrency,
     memoryGb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
   };
+}
+
+export function isWeakDevice(): boolean {
+  return detectTier(readDevice()) === "lite";
+}
+
+function getTier(): EffectsTier {
   return resolveTier(
     getPreference(),
-    device,
+    readDevice(),
     cap,
     mediaQueries().some((query) => query.matches)
   );
