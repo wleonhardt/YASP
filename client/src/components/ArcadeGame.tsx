@@ -6,6 +6,9 @@ import type { Game } from "../arcade/games/types";
 import { useTheme } from "../hooks/useTheme";
 import { GameCanvas } from "./GameCanvas";
 
+/** Long enough that someone still tapping or pressing Space as a game ends sees how it ended. */
+const RESTART_DELAY_MS = 600;
+
 type ArcadeGameProps = {
   roomId: string;
   roundNumber: number;
@@ -31,6 +34,7 @@ export function ArcadeGame({ roomId, roundNumber, bestScore, onSubmitScore }: Ar
   const [lastScore, setLastScore] = useState<number | null>(null);
   const score = useRef(0);
   const submitted = useRef(bestScore);
+  const endedAt = useRef(-Infinity);
   const playButtonRef = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   const howToId = useId();
@@ -56,12 +60,16 @@ export function ArcadeGame({ roomId, roundNumber, bestScore, onSubmitScore }: Ar
   }
 
   const start = async () => {
+    if (performance.now() - endedAt.current < RESTART_DELAY_MS) {
+      return;
+    }
     score.current = 0;
     setGame(await loadGame(gameId, roomId, roundNumber));
   };
 
   const end = () => {
     submit();
+    endedAt.current = performance.now();
     setLastScore(score.current);
     setGame(null);
   };

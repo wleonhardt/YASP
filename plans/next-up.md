@@ -34,6 +34,10 @@
 
 ## Done
 
+- 2026-12-26: Simulated a six-person session across all six mini-games and
+  fixed what it found: key presses and taps shorter than one game step were
+  dropped, pressing Space as a game ended restarted it before the result could
+  be read, and a score earned while the connection was down was lost.
 - 2026-12-25: Three more mini-games: Ticket Tower, Coffee Catch, and Backlog
   Crawler, each with its own sounds. They replace the planned arena game.
 - 2026-12-25: Each mini-game has its own synthesized sound effects: hop and

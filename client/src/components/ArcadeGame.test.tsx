@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ARCADE_SOUND_OFF, ARCADE_SOUND_ON, setArcadeSound } from "../arcade/audio/preferences";
@@ -37,7 +37,7 @@ const GAME_NAMES = {
 };
 
 function renderGame(game: Game, bestScore = 0) {
-  vi.mocked(loadGame).mockResolvedValue(game);
+  vi.mocked(loadGame).mockReset().mockResolvedValue(game);
   const onSubmitScore = vi.fn();
   const view = render(
     <ArcadeGame roomId="ROOM01" roundNumber={3} bestScore={bestScore} onSubmitScore={onSubmitScore} />
@@ -118,6 +118,43 @@ describe("ArcadeGame", () => {
     await new Promise((resolve) => setTimeout(resolve, 150));
 
     expect(step.mock.calls.length).toBe(stepsWhenPaused);
+  });
+
+  it("does not restart when Space is still being mashed as the game ends", async () => {
+    const user = userEvent.setup();
+    renderGame(fakeGame(120, 3));
+
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    await screen.findByRole("button", { name: "Play again" });
+    await user.keyboard(" ");
+    expect(screen.getByRole("status")).toHaveTextContent("Game over. Score: 120");
+    expect(loadGame).toHaveBeenCalledTimes(1);
+
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await user.keyboard(" ");
+    expect(loadGame).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["left", { key: "ArrowLeft" }],
+    ["fire", { key: " " }],
+  ] as const)("notices a %s press shorter than one step", async (control, key) => {
+    const user = userEvent.setup();
+    const game = fakeGame(40);
+    const seen: boolean[] = [];
+    vi.spyOn(game, "step").mockImplementation((input) => {
+      seen.push(input[control]);
+      return [];
+    });
+    renderGame(game);
+
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    const canvas = await screen.findByRole("application");
+    fireEvent.keyDown(canvas, key);
+    fireEvent.keyUp(canvas, key);
+    await waitFor(() => expect(seen).toContain(true));
+
+    await waitFor(() => expect(seen[seen.length - 1]).toBe(false));
   });
 
   it("starts at once when the frame clock is far behind performance.now()", async () => {

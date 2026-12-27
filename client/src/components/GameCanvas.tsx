@@ -60,6 +60,8 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
     firePressed: false,
     pointer: null,
   });
+  /** Let go of since the last step. Cleared after a step, so a press shorter than one still counts. */
+  const released = useRef(new Set<"left" | "right" | "up" | "down" | "fire">());
   const callbacks = useRef({ soundEffects, onScore, onEnd });
   const [score, setScore] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -91,6 +93,10 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
           sounds.forEach(playGameSound);
         }
         input.current.firePressed = false;
+        released.current.forEach((control) => {
+          input.current[control] = false;
+        });
+        released.current.clear();
         owed -= STEP_MS;
       }
       game.draw(context, palette);
@@ -125,7 +131,12 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
       return;
     }
     event.preventDefault();
-    input.current[control] = down;
+    if (down) {
+      released.current.delete(control);
+      input.current[control] = true;
+    } else {
+      released.current.add(control);
+    }
     if (control !== "fire") {
       input.current.pointer = null;
     } else if (down && !event.repeat) {
@@ -142,7 +153,7 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
   };
 
   const releasePointer = () => {
-    input.current.fire = false;
+    released.current.add("fire");
   };
 
   return (
@@ -162,6 +173,7 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
         onPointerDown={(event) => {
           event.currentTarget.focus();
           movePointer(event);
+          released.current.delete("fire");
           input.current.fire = true;
           input.current.firePressed = true;
         }}

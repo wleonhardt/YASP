@@ -35,17 +35,44 @@ function createSocketMock(): Socket {
 }
 
 describe("useRoom", () => {
-  it("emits submit_arcade_score without waiting for an ack", () => {
+  it("emits submit_arcade_score with the expected payload", () => {
     const socket = createSocketMock();
     const { result } = renderHook(() => useRoom(socket, "session-1"));
 
     act(() => result.current.submitArcadeScore("ROOM01", 2, 150));
 
-    expect(socket.emit).toHaveBeenCalledWith("submit_arcade_score", {
-      roomId: "ROOM01",
-      roundNumber: 2,
-      score: 150,
+    expect(socket.emit).toHaveBeenCalledWith(
+      "submit_arcade_score",
+      { roomId: "ROOM01", roundNumber: 2, score: 150 },
+      expect.any(Function)
+    );
+  });
+
+  it("sends a mini-game score again after rejoining when the server did not take it", async () => {
+    const socket = createSocketMock();
+    const recorded: unknown[] = [];
+    let joined = false;
+    vi.mocked(socket.emit).mockImplementation((event: string, payload: unknown, callback) => {
+      if (event === "join_room") {
+        joined = true;
+      } else if (joined) {
+        recorded.push(payload);
+      }
+      callback(joined ? { ok: true } : { ok: false, error: { code: "NOT_ALLOWED", message: "Not in room" } });
+      return socket;
     });
+    const { result } = renderHook(() => useRoom(socket, "session-1"));
+
+    act(() => result.current.submitArcadeScore("ROOM01", 2, 150));
+    expect(result.current.error).toBeNull();
+    await act(async () => {
+      await result.current.joinRoom("ROOM01", "Ada", "voter");
+    });
+    await act(async () => {
+      await result.current.joinRoom("ROOM01", "Ada", "voter");
+    });
+
+    expect(recorded).toEqual([{ roomId: "ROOM01", roundNumber: 2, score: 150 }]);
   });
 
   it("emits update_settings with the expected payload", async () => {
