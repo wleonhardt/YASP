@@ -1,12 +1,13 @@
 let audioContext: AudioContext | null = null;
 
-type ToneSpec = {
+export type ToneSpec = {
   at: number;
   duration: number;
+  /** Pitch in Hz. For `noise` it is the cutoff of the low-pass filter instead. */
   frequency: number;
   endFrequency?: number;
   volume: number;
-  type?: OscillatorType;
+  type?: OscillatorType | "noise";
 };
 
 type TimerTickMode = "slow" | "fast";
@@ -51,33 +52,72 @@ export async function primeRoomAudio(): Promise<boolean> {
   return context.state === "running";
 }
 
+let noiseBuffer: AudioBuffer | null = null;
+
+/** One second of white noise, generated once and shared by every noise burst. */
+function getNoiseBuffer(context: AudioContext): AudioBuffer {
+  if (!noiseBuffer) {
+    noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+    const samples = noiseBuffer.getChannelData(0);
+    for (let index = 0; index < samples.length; index += 1) {
+      samples[index] = Math.random() * 2 - 1;
+    }
+  }
+  return noiseBuffer;
+}
+
+/** Sounds scheduled and not yet finished. Bounds the work a burst of events can ask for. */
+let activeVoices = 0;
+const MAX_ACTIVE_VOICES = 16;
+
 function scheduleTone(context: AudioContext, destination: AudioNode, startAt: number, tone: ToneSpec): void {
   const noteStart = startAt + tone.at;
   const noteEnd = noteStart + tone.duration;
-  const oscillator = context.createOscillator();
   const noteGain = context.createGain();
+  let source: AudioScheduledSourceNode;
+  let pitch: AudioParam;
 
-  oscillator.type = tone.type ?? "triangle";
-  oscillator.frequency.setValueAtTime(tone.frequency, noteStart);
+  if (tone.type === "noise") {
+    const noise = context.createBufferSource();
+    noise.buffer = getNoiseBuffer(context);
+    noise.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    noise.connect(filter);
+    filter.connect(noteGain);
+    source = noise;
+    pitch = filter.frequency;
+  } else {
+    const oscillator = context.createOscillator();
+    oscillator.type = tone.type ?? "triangle";
+    oscillator.connect(noteGain);
+    source = oscillator;
+    pitch = oscillator.frequency;
+  }
+
+  pitch.setValueAtTime(tone.frequency, noteStart);
   if (tone.endFrequency) {
-    oscillator.frequency.linearRampToValueAtTime(tone.endFrequency, noteEnd);
+    pitch.linearRampToValueAtTime(tone.endFrequency, noteEnd);
   }
 
   noteGain.gain.setValueAtTime(0.0001, noteStart);
   noteGain.gain.exponentialRampToValueAtTime(Math.max(0.0002, tone.volume), noteStart + 0.015);
   noteGain.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
 
-  oscillator.connect(noteGain);
   noteGain.connect(destination);
-  oscillator.start(noteStart);
-  oscillator.stop(noteEnd);
+  activeVoices += 1;
+  source.onended = () => {
+    activeVoices -= 1;
+  };
+  source.start(noteStart);
+  source.stop(noteEnd);
 }
 
 /** Dedup map: prevents the same sound from being scheduled more than once per call site within a short window (React Strict Mode fires effects twice). */
 const lastPlayedAt = new Map<string, number>();
 const DEDUP_WINDOW_MS = 80;
 
-async function playSequence(tones: ToneSpec[], key?: string): Promise<boolean> {
+export async function playSequence(tones: ToneSpec[], key?: string): Promise<boolean> {
   if (key) {
     const now = performance.now();
     const last = lastPlayedAt.get(key);
@@ -89,7 +129,7 @@ async function playSequence(tones: ToneSpec[], key?: string): Promise<boolean> {
 
   const ready = await primeRoomAudio();
   const context = getAudioContext();
-  if (!ready || !context) {
+  if (!ready || !context || activeVoices + tones.length > MAX_ACTIVE_VOICES) {
     return false;
   }
 

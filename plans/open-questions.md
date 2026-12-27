@@ -2,6 +2,20 @@
 
 ## Open
 
+- **Arcade: moderator switch for games.** Should a moderator be able to turn
+  mini-games and the scoreboard off for the whole room? Today the only off
+  switch is each person choosing Calm. ADR 0005 leaves this out of scope.
+- **Arcade: effects setting on the landing page.** The effects tier can
+  only be changed inside a room. On the landing page, Calm and the system's
+  reduced-motion setting are the only ways to stop the animated backdrop.
+  Should the setting also be offered there?
+- **Arcade: custom cursors and enlarged system cursors.** A custom cursor
+  replaces the system one, so a person who enlarged their system cursor
+  loses that in arcade themes. Should cursors get their own off switch, or
+  is Calm enough?
+- **Arcade: audio in git or Git LFS.** The eight songs add about 9 MB to the
+  repository and image. The plan commits them directly. Revisit if clone size
+  becomes a complaint.
 - **Security: proxy trust by hop count vs proxy address.** Fastify >= 5.12.5
   fails closed on numeric `trustProxy` because hop-count-only trust cannot
   validate the immediate peer: a client that reaches Node directly can spoof
@@ -146,6 +160,13 @@
 
 ## Resolved
 
+- **Arcade: gapless music loops.** Resolved 2026-12-13 with the pilot track.
+  `<audio loop>` on AAC stalls for about 90 ms per wrap in Chromium. The loop
+  now runs on two alternating elements with a measured lead, which brings the
+  seam to 1 to 3 ms there. Firefox and Safari are still to be checked.
+- **Arcade: display font licences.** Resolved 2026-12-07 in phase A1. All
+  eight display faces are SIL OFL 1.1, self-hosted as Latin-subset woff2,
+  with licence texts in `client/public/fonts/licenses/`.
 - 2026-04-16: The red AWS deploys were not caused by an application
   regression. `journalctl -u yasp` showed Docker failing to register a newly
   pulled image layer with `no space left on device`, so the correct fix was

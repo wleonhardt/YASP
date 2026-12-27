@@ -6,6 +6,7 @@ import "./i18n";
 import { installGlobalCrashReporter } from "./lib/crashReporting";
 import "./styles/globals.css";
 import "./styles/theme.css";
+import "./styles/arcade.css";
 
 installGlobalCrashReporter();
 

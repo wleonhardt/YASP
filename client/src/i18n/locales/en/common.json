@@ -96,10 +96,95 @@
       "healthProbe": "Health probe"
     }
   },
+  "pressStart": {
+    "title": "Press Start",
+    "description": "YASP has sound effects and music. If you are on a call, your teammates may hear them.",
+    "withSound": "Start with sound",
+    "quiet": "Start quiet",
+    "hint": "You can change this at any time."
+  },
+  "arcadeSound": {
+    "heading": "Arcade sound",
+    "effectsOn": "Sound effects on",
+    "effectsOff": "Sound effects off",
+    "musicIsOn": "Music on",
+    "musicIsOff": "Music off",
+    "musicOn": "Turn music on",
+    "musicOff": "Turn music off",
+    "musicVolume": "Music volume"
+  },
+  "arcadeGame": {
+    "label": "Mini-game",
+    "play": "Play",
+    "playAgain": "Play again",
+    "score": "Score: {{score}}",
+    "best": "Your best this round: {{score}}",
+    "gameOver": "Game over. Score: {{score}}",
+    "paused": "Paused. Select the game to continue.",
+    "exitHint": "Press Escape to stop.",
+    "stop": "Stop",
+    "highScores": "High scores",
+    "playerColumn": "Player",
+    "roundColumn": "This round",
+    "sessionColumn": "Session",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Press Space or tap to hop through the gaps between blockers."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Move with the arrow keys or the pointer. Hold Space or press down to fire."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Aim with the arrow keys or the pointer. Press Space or tap to set off a blast and stop incidents before they reach the servers."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "Press Space or tap to drop each ticket on the stack. Whatever hangs over is cut off."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "Move with the arrow keys or the pointer. Catch the coffee and dodge the bugs. Three mistakes end the game."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "Steer with the arrow keys, or tap the side you want to turn to. Eat tickets, and keep off the walls and your own tail."
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "Effects",
+    "auto": "Automatic",
+    "full": "Full",
+    "lite": "Lite",
+    "off": "Off",
+    "perfect": "Perfect!",
+    "split": "Split decision",
+    "timeUp": "Time's up",
+    "freePlay": "Free play"
+  },
   "theme": {
     "appearance": "Appearance",
-    "switchToLight": "Switch to light mode",
-    "switchToDark": "Switch to dark mode"
+    "switchToCalm": "Switch to calm mode",
+    "switchToArcade": "Switch to arcade mode",
+    "pickerLabel": "Theme",
+    "arcadeGroup": "Arcade",
+    "arcadeEveryRound": "New theme every round",
+    "calmGroup": "Calm",
+    "calmDark": "Calm dark",
+    "calmLight": "Calm light",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

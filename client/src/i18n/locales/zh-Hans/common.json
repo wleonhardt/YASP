@@ -96,10 +96,95 @@
       "healthProbe": "健康探针"
     }
   },
+  "pressStart": {
+    "title": "按下开始",
+    "description": "YASP 带有音效和音乐。如果你正在通话，队友可能会听到。",
+    "withSound": "开启声音开始",
+    "quiet": "静音开始",
+    "hint": "你可以随时更改此设置。"
+  },
+  "arcadeSound": {
+    "heading": "街机声音",
+    "effectsOn": "音效已开启",
+    "effectsOff": "音效已关闭",
+    "musicIsOn": "音乐已开启",
+    "musicIsOff": "音乐已关闭",
+    "musicOn": "开启音乐",
+    "musicOff": "关闭音乐",
+    "musicVolume": "音乐音量"
+  },
+  "arcadeGame": {
+    "label": "小游戏",
+    "play": "开始游戏",
+    "playAgain": "再玩一次",
+    "score": "得分：{{score}}",
+    "best": "你本轮的最高分：{{score}}",
+    "gameOver": "游戏结束。得分：{{score}}",
+    "paused": "已暂停。选中游戏即可继续。",
+    "exitHint": "按 Escape 键停止。",
+    "stop": "停止",
+    "highScores": "高分榜",
+    "playerColumn": "玩家",
+    "roundColumn": "本轮",
+    "sessionColumn": "本次会话",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "按空格键或点按，从阻碍之间的缺口跳过去。"
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "用方向键或指针移动。按住空格键或按下即可开火。"
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "用方向键或指针瞄准。按空格键或点按引爆冲击波，在故障到达服务器之前拦住它们。"
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "按空格键或点按，把每张工单放到堆叠上。伸出去的部分会被切掉。"
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "用方向键或指针移动。接住咖啡，躲开 bug。失误三次游戏结束。"
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "用方向键控制方向，或点按想转向的一侧。吃掉工单，别撞到墙壁和自己的尾巴。"
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "特效",
+    "auto": "自动",
+    "full": "完整",
+    "lite": "精简",
+    "off": "关闭",
+    "perfect": "完美！",
+    "split": "意见分歧",
+    "timeUp": "时间到",
+    "freePlay": "免费游玩"
+  },
   "theme": {
     "appearance": "外观",
-    "switchToLight": "切换到浅色模式",
-    "switchToDark": "切换到深色模式"
+    "switchToCalm": "切换到平静模式",
+    "switchToArcade": "切换到街机模式",
+    "pickerLabel": "主题",
+    "arcadeGroup": "街机",
+    "arcadeEveryRound": "每轮更换主题",
+    "calmGroup": "平静",
+    "calmDark": "平静深色",
+    "calmLight": "平静浅色",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

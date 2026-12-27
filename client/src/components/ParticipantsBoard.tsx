@@ -114,6 +114,7 @@ export function ParticipantsBoard({ state, variant = "board" }: Props) {
                 .filter(Boolean)
                 .join(" ")}
               title={participant.name}
+              data-participant-id={participant.id}
               aria-label={`${participant.name}, ${
                 participant.connected ? t("connection.connectedFull") : t("room.participant.offline")
               }${participant.hasVoted ? `, ${t("room.participant.voted")}` : ""}`}

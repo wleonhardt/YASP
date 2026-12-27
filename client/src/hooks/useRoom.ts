@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import type {
   PublicRoomState,
@@ -6,6 +6,7 @@ import type {
   ServerErrorEvent,
   ParticipantRole,
   RoomSettings,
+  SubmitArcadeScoreInput,
 } from "@yasp/shared";
 import type { CreateRoomOutput, JoinRoomOutput, DeckInput } from "@yasp/shared";
 
@@ -13,6 +14,8 @@ export function useRoom(socket: Socket, sessionId: string) {
   const [roomState, setRoomState] = useState<PublicRoomState | null>(null);
   const [error, setError] = useState<ServerErrorEvent | null>(null);
   const [sessionReplaced, setSessionReplaced] = useState(false);
+  /** The last mini-game score the server has not confirmed. */
+  const unsavedScore = useRef<SubmitArcadeScoreInput | null>(null);
 
   useEffect(() => {
     const onRoomState = (state: PublicRoomState) => {
@@ -73,6 +76,18 @@ export function useRoom(socket: Socket, sessionId: string) {
     [emitAck, sessionId]
   );
 
+  /** Fails quietly: a lost mini-game score is not worth an error banner. */
+  const sendUnsavedScore = useCallback(() => {
+    const input = unsavedScore.current;
+    if (input) {
+      socket.emit("submit_arcade_score", input, (result: AckResult) => {
+        if (result.ok && unsavedScore.current === input) {
+          unsavedScore.current = null;
+        }
+      });
+    }
+  }, [socket]);
+
   const joinRoom = useCallback(
     async (
       roomId: string,
@@ -80,14 +95,19 @@ export function useRoom(socket: Socket, sessionId: string) {
       role: ParticipantRole
     ): Promise<AckResult<JoinRoomOutput>> => {
       setSessionReplaced(false);
-      return emitAck<JoinRoomOutput>("join_room", {
+      const result = await emitAck<JoinRoomOutput>("join_room", {
         roomId,
         sessionId,
         displayName,
         requestedRole: role,
       });
+      if (result.ok) {
+        // A score sent while the connection was down is refused until the room is rejoined.
+        sendUnsavedScore();
+      }
+      return result;
     },
-    [emitAck, sessionId]
+    [emitAck, sendUnsavedScore, sessionId]
   );
 
   const leaveRoom = useCallback(
@@ -216,6 +236,15 @@ export function useRoom(socket: Socket, sessionId: string) {
     [emitAck]
   );
 
+  /** Sent without an ack: a rejected score, such as one for a round that has moved on, is not an error worth showing. */
+  const submitArcadeScore = useCallback(
+    (roomId: string, roundNumber: number, score: number) => {
+      unsavedScore.current = { roomId, roundNumber, score };
+      sendUnsavedScore();
+    },
+    [sendUnsavedScore]
+  );
+
   const updateSettings = useCallback(
     async (roomId: string, settings: Partial<RoomSettings>): Promise<AckResult> => {
       return emitAck("update_settings", { roomId, settings });
@@ -247,6 +276,7 @@ export function useRoom(socket: Socket, sessionId: string) {
     pauseTimer,
     resetTimer,
     honkTimer,
+    submitArcadeScore,
     updateSettings,
   };
 }

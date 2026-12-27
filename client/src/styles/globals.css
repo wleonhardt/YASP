@@ -1428,7 +1428,8 @@ select.input {
 
 /* ─── Theme toggle ───────────────────────────────────────── */
 
-.language-switcher {
+.language-switcher,
+.theme-picker {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1438,12 +1439,14 @@ select.input {
   overflow: hidden;
 }
 
-.language-switcher:focus-within {
+.language-switcher:focus-within,
+.theme-picker:focus-within {
   border-color: #6aadff;
   box-shadow: 0 0 0 3px rgba(106, 173, 255, 0.18);
 }
 
-.language-switcher__select {
+.language-switcher__select,
+.theme-picker__select {
   appearance: none;
   min-width: 7rem;
   height: 36px;
@@ -1458,15 +1461,18 @@ select.input {
   line-height: normal;
 }
 
-.language-switcher__select:hover {
+.language-switcher__select:hover,
+.theme-picker__select:hover {
   background: var(--color-surface-soft);
 }
 
-.language-switcher__select:focus-visible {
+.language-switcher__select:focus-visible,
+.theme-picker__select:focus-visible {
   outline: none;
 }
 
-.language-switcher__chevron {
+.language-switcher__chevron,
+.theme-picker__chevron {
   position: absolute;
   right: 0.55rem;
   color: var(--color-text-secondary);
@@ -1934,11 +1940,13 @@ select.input {
   font-weight: 600;
 }
 
-.room-utility__section--language .language-switcher {
+.room-utility__section--language .language-switcher,
+.room-utility__section .theme-picker {
   width: 100%;
 }
 
-.room-utility__section--language .language-switcher__select {
+.room-utility__section--language .language-switcher__select,
+.room-utility__section .theme-picker__select {
   width: 100%;
   min-width: 0;
   height: 40px;
@@ -4167,6 +4175,11 @@ select.input {
   .status-corner,
   .landing-page__status {
     position: static;
+  }
+
+  .landing-page__status {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .controls-panel__transfer-row {

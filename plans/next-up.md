@@ -2,6 +2,24 @@
 
 ## Queue
 
+- Arcade overhaul, in progress. Plan in
+  [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
+  Done: A0 (plan and ADR), A1 (theme engine), the sound work pulled
+  forward from A3 and A4 (event diff, sound effects, Press Start, music
+  player), A5 with A6 (three mini-games and the room scoreboard), A2
+  (cursors, ambient backgrounds, round card), A3 (effects engine, tiers,
+  and every planned effect), and A7 (attract mode and docs). Every phase is
+  built; none is pushed or reviewed. Next, in order:
+  1. In the site, check that the vote and timer sounds still cut through
+     `phosphor`, and that the songs play in Firefox, in Safari, on a phone,
+     and on a real weak device.
+  2. Listen to the mini-game sounds while playing, over the music, and
+     adjust any that grate or get lost.
+  3. Try the six mini-games on a real phone, and check how hard they feel.
+  4. Run the manual moderator and voter smoke pass with arcade mode on, in
+     Chrome, Firefox, and Safari, and work through the unverified items in
+     the accessibility audit's arcade section.
+  5. Open pull requests for the stacked `arcade-*` branches.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.
@@ -17,6 +35,58 @@
 
 ## Done
 
+- 2026-12-27: Fixed the trigger of the OCI deploy workflow. It waited for a
+  `push` event that a `workflow_run` chain never carries, so all 19 of its
+  runs since 2026-05-21 were skipped. It still needs its `production`
+  environment variables and secrets, listed in `docs/oci-always-free.md`.
+- 2026-12-27: Each theme plays a 10 to 12 minute song from its notes in place
+  of a short recorded loop (ADR 0006). Weak devices skip the reverb.
+- 2026-12-26: Touch screens show a Stop button under a running mini-game in
+  place of the "Press Escape to stop" hint, which they could not follow.
+- 2026-12-26: Simulated a six-person session across all six mini-games and
+  fixed what it found: key presses and taps shorter than one game step were
+  dropped, pressing Space as a game ended restarted it before the result could
+  be read, and a score earned while the connection was down was lost.
+- 2026-12-25: Three more mini-games: Ticket Tower, Coffee Catch, and Backlog
+  Crawler, each with its own sounds. They replace the planned arena game.
+- 2026-12-25: Each mini-game has its own synthesized sound effects: hop and
+  gap cleared in Blocker Hop; shot, hit, lost life, and cleared wave in Bug
+  Blaster; launch, intercept, and lost server in Uptime Defense.
+- 2026-12-24: All eight AiFi music tracks ship, one per theme, with a credits
+  file. `vhs-glitch` and `phosphor` use CC BY instruments, so the credits
+  must stay.
+- 2026-12-24: The music ducks to about a third of its volume during the
+  timer's last ten seconds, so the countdown ticks are heard.
+- 2026-12-24: Arcade attract mode on the idle landing page, and the arcade
+  documentation: README, changelog, accessibility audit and checklist, i18n
+  glossary, threat model.
+- 2026-12-24: The rest of the arcade effects: honk shockwave, "TIME'S UP"
+  banner, timer-low pulse, power-down when someone leaves, per-card pops on
+  reveal, and the split-decision shake. The frame-time watchdog was seen
+  stepping down under a 20-times CPU throttle.
+- 2026-12-13: Arcade effects engine: lasers, explosions, fireworks, and
+  reveal banners on one canvas, with Full, Lite, and Off tiers, a frame-time
+  watchdog, and a tier setting.
+- 2026-12-13: The `neon-grid` music track from AiFi ships, and the music
+  loop runs on two alternating audio elements because a single looping
+  element stalls for about 90 ms per wrap in Chromium.
+- 2026-12-13: Arcade phase A2. Per-theme pixel cursors, a CSS-only ambient
+  scene behind the page in each theme with its contrast enforced by test,
+  and the "ROUND N" card that wipes in the new theme when a round starts.
+- 2026-12-07: Arcade mini-games and scoreboard (phases A5 and A6). Blocker
+  Hop, Bug Blaster, and Uptime Defense, one per round via `pickGame`, offered
+  under the vote deck once a person has voted. Scores go to the server
+  through `submit_arcade_score` and show per person in a "High scores" table
+  after reveal.
+- 2026-12-07: Arcade sound. Synthesized sound effects driven by
+  `diffRoomState`, the Press Start sound choice, and a streaming music player
+  with a top-bar music button and sound settings. No music track ships yet.
+- 2026-12-07: Arcade overhaul phase A1, the theme engine. Arcade themes are
+  the default, one shared theme per room per round via `pickTheme`, with
+  eight palettes, eight OFL display fonts, a theme picker, and a one-click
+  Calm toggle that restores the previous dark and light looks. Contrast is
+  enforced by `client/src/arcade/themes/themes.test.ts`, and the Playwright
+  accessibility suite runs in all ten themes.
 - 2026-12-11: Exempted Vitest and `eslint-plugin-*` from the auto-merge
   denylist when they are part of a qualifying dev group (every dependency a
   devDependency patch/minor). They remain denylisted for single-dependency

@@ -91,6 +91,7 @@ export function deserializeRoom(sr: SerializedRoom): Room {
     ...sr,
     currentStoryLabel: sr.currentStoryLabel ?? null,
     storyQueue: sr.storyQueue ?? [],
+    arcade: sr.arcade ?? { roundScores: {}, sessionTotals: {} },
     participants: new Map(sr.participants),
     votes: new Map(sr.votes),
   };

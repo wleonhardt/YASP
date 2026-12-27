@@ -1,4 +1,4 @@
-import type { ServerErrorEvent, DeckType, RoomSettings } from "@yasp/shared";
+import { ARCADE_MAX_SCORE, type ServerErrorEvent, type DeckType, type RoomSettings } from "@yasp/shared";
 import type { DeckInput } from "@yasp/shared";
 
 export type ValidationResult = { valid: true } | { valid: false; error: ServerErrorEvent };
@@ -121,6 +121,19 @@ export function validateVote(value: unknown, deckCards: string[]): ValidationRes
   }
   if (!deckCards.includes(value)) {
     return { valid: false, error: { code: "INVALID_VOTE", message: "Vote value not in current deck" } };
+  }
+  return { valid: true };
+}
+
+export function validateArcadeScore(roundNumber: unknown, score: unknown): ValidationResult {
+  if (!Number.isInteger(roundNumber)) {
+    return { valid: false, error: { code: "NOT_ALLOWED", message: "Round number must be an integer" } };
+  }
+  if (!Number.isInteger(score) || (score as number) < 0 || (score as number) > ARCADE_MAX_SCORE) {
+    return {
+      valid: false,
+      error: { code: "NOT_ALLOWED", message: `Score must be an integer from 0 to ${ARCADE_MAX_SCORE}` },
+    };
   }
   return { valid: true };
 }

@@ -1,0 +1,93 @@
+[data-arcade="iso-pastel"] {
+  color-scheme: light;
+
+  --font-display: "Pixelify Sans", var(--font-sans);
+  --display-adjust: 0.5;
+  --display-tracking: 0.01em;
+
+  --color-bg-base: #ece2f7;
+  --color-bg: #f3ecfb;
+  --color-bg-elevated: #ffffff;
+  --color-surface: #f8f3fd;
+  --color-surface-strong: #ffffff;
+  --color-surface-soft: #eee5f8;
+  --color-border: #cdbde6;
+  --color-border-strong: #8a6fd0;
+  --color-text: #2b2140;
+  --color-text-secondary: #51446e;
+  --color-text-muted: #5f5180;
+  --color-accent: #6b3fd1;
+  --color-accent-strong: #5a2fbd;
+  --color-on-accent: #ffffff;
+  --color-ring: #6b3fd1;
+  --color-success: #0d6b4f;
+  --color-warning: #8a4a12;
+  --color-danger: #b02a4a;
+  --color-info: #2a5fb0;
+  --color-ready-surface: #d8f5e8;
+  --color-warning-surface: #ffeed6;
+  --color-danger-surface: #ffe1e8;
+  --color-info-surface: #dceaff;
+  --color-self-surface: #e6dbfa;
+  --color-overlay: rgba(43, 33, 64, 0.4);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: linear-gradient(180deg, #f3ecfb 0%, #ece2f7 100%);
+
+  --shadow-1: 4px 4px 0 #cdbde6;
+  --shadow-2: 6px 6px 0 #cdbde6;
+  --shadow-3: 8px 8px 0 #cdbde6;
+  --shadow-glow: none;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --cursor-default: url("/cursors/iso-pastel/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/iso-pastel/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/iso-pastel/text.svg") 7 16, text;
+
+  --ambient-ink: #cdbde6;
+  --ambient-opacity: 0.2;
+  --ambient-ink-2: #cdbde6;
+  --ambient-opacity-2: 0.1;
+}
+
+/* Ambient scene: an isometric tile floor, with two soft discs bobbing above it. */
+[data-arcade="iso-pastel"] body::before {
+  background:
+    linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        var(--ambient-ink) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      0 0 / 56px 32px,
+    linear-gradient(
+        to top left,
+        transparent calc(50% - 1px),
+        var(--ambient-ink) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      0 0 / 56px 32px;
+}
+
+[data-arcade="iso-pastel"] body::after {
+  background:
+    radial-gradient(circle at 14% 30%, var(--ambient-ink-2) 0 9vmin, transparent calc(9vmin + 1px)),
+    radial-gradient(circle at 88% 68%, var(--ambient-ink-2) 0 13vmin, transparent calc(13vmin + 1px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="iso-pastel"] body::after {
+    animation: iso-pastel-bob 7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes iso-pastel-bob {
+  to {
+    transform: translateY(-24px);
+  }
+}

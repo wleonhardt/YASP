@@ -96,10 +96,95 @@
       "healthProbe": "ヘルスプローブ"
     }
   },
+  "pressStart": {
+    "title": "プレススタート",
+    "description": "YASP には効果音と音楽があります。通話中の場合、チームメンバーに聞こえることがあります。",
+    "withSound": "サウンドありで開始",
+    "quiet": "サウンドなしで開始",
+    "hint": "この設定はいつでも変更できます。"
+  },
+  "arcadeSound": {
+    "heading": "アーケードサウンド",
+    "effectsOn": "効果音オン",
+    "effectsOff": "効果音オフ",
+    "musicIsOn": "音楽オン",
+    "musicIsOff": "音楽オフ",
+    "musicOn": "音楽をオンにする",
+    "musicOff": "音楽をオフにする",
+    "musicVolume": "音楽の音量"
+  },
+  "arcadeGame": {
+    "label": "ミニゲーム",
+    "play": "プレイ",
+    "playAgain": "もう一度プレイ",
+    "score": "スコア: {{score}}",
+    "best": "このラウンドの自己ベスト: {{score}}",
+    "gameOver": "ゲームオーバー。スコア: {{score}}",
+    "paused": "一時停止中。ゲームを選択すると再開します。",
+    "exitHint": "Escape キーで終了します。",
+    "stop": "終了",
+    "highScores": "ハイスコア",
+    "playerColumn": "プレイヤー",
+    "roundColumn": "このラウンド",
+    "sessionColumn": "セッション",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "スペースキーを押すかタップして、ブロッカーのすき間を跳び抜けます。"
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "矢印キーかポインターで移動します。スペースキーを押し続けるか、押して発射します。"
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "矢印キーかポインターで狙います。スペースキーを押すかタップして衝撃波を起こし、インシデントがサーバーに届く前に止めます。"
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "スペースキーを押すかタップして、チケットを積み重ねます。はみ出した部分は切り取られます。"
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "矢印キーかポインターで移動します。コーヒーを受け止め、バグをよけます。3 回ミスするとゲームオーバーです。"
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "矢印キーで操縦するか、曲がりたい側をタップします。チケットを食べながら、壁と自分のしっぽを避けます。"
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "エフェクト",
+    "auto": "自動",
+    "full": "フル",
+    "lite": "軽量",
+    "off": "オフ",
+    "perfect": "パーフェクト！",
+    "split": "意見が割れました",
+    "timeUp": "タイムアップ",
+    "freePlay": "フリープレイ"
+  },
   "theme": {
     "appearance": "表示",
-    "switchToLight": "ライトモードに切り替え",
-    "switchToDark": "ダークモードに切り替え"
+    "switchToCalm": "落ち着いたモードに切り替え",
+    "switchToArcade": "アーケードモードに切り替え",
+    "pickerLabel": "テーマ",
+    "arcadeGroup": "アーケード",
+    "arcadeEveryRound": "ラウンドごとに新しいテーマ",
+    "calmGroup": "落ち着いた表示",
+    "calmDark": "落ち着いた表示（ダーク）",
+    "calmLight": "落ち着いた表示（ライト）",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

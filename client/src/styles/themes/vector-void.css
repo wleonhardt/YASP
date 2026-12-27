@@ -1,0 +1,80 @@
+[data-arcade="vector-void"] {
+  color-scheme: dark;
+
+  --font-display: "Share Tech Mono", var(--font-sans);
+  --display-adjust: 0.52;
+  --display-tracking: 0.06em;
+
+  --color-bg-base: #000000;
+  --color-bg: #05070d;
+  --color-bg-elevated: #0f1420;
+  --color-surface: #0a0e17;
+  --color-surface-strong: #121826;
+  --color-surface-soft: #030509;
+  --color-border: #24304a;
+  --color-border-strong: #6f8fd0;
+  --color-text: #eaf6ff;
+  --color-text-secondary: #b4c8e0;
+  --color-text-muted: #9fb4cf;
+  --color-accent: #5dffa1;
+  --color-accent-strong: #8dffbe;
+  --color-on-accent: #00170a;
+  --color-ring: #ffffff;
+  --color-success: #5dffa1;
+  --color-warning: #ffe066;
+  --color-danger: #ff7b7b;
+  --color-info: #7fd0ff;
+  --color-ready-surface: #06200f;
+  --color-warning-surface: #2a240a;
+  --color-danger-surface: #2a0d0d;
+  --color-info-surface: #0a1f2e;
+  --color-self-surface: #0b2417;
+  --color-overlay: rgba(0, 0, 0, 0.84);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: linear-gradient(180deg, #05070d 0%, #000000 100%);
+
+  --shadow-1: 0 0 0 1px #5dffa1;
+  --shadow-2: 0 0 0 1px #5dffa1, 4px 4px 0 #24304a;
+  --shadow-3: 0 0 0 1px #5dffa1, 6px 6px 0 #24304a;
+  --shadow-glow: none;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+
+  --cursor-default: url("/cursors/vector-void/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/vector-void/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/vector-void/text.svg") 7 16, text;
+
+  --ambient-ink: #3a5cff;
+  --ambient-opacity: 0.26;
+  --ambient-ink-2: #3a5cff;
+  --ambient-opacity-2: 0.2;
+}
+
+/* Ambient scene: a still starfield with a second layer of stars drifting past. */
+[data-arcade="vector-void"] body::before {
+  background:
+    radial-gradient(var(--ambient-ink) 1.5px, transparent 2px) 0 0 / 90px 90px,
+    radial-gradient(var(--ambient-ink) 1.5px, transparent 2px) 45px 30px / 130px 130px;
+}
+
+[data-arcade="vector-void"] body::after {
+  left: -220px;
+  background: radial-gradient(var(--ambient-ink-2) 2.5px, transparent 3px) 0 0 / 220px 220px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="vector-void"] body::after {
+    animation: vector-void-drift 40s linear infinite;
+  }
+}
+
+@keyframes vector-void-drift {
+  to {
+    transform: translateX(220px);
+  }
+}

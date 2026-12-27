@@ -2,6 +2,33 @@
 
 All notable changes to YASP are documented in this file.
 
+## [Unreleased]
+
+### Features
+
+- Arcade mode is the new default look: eight retro themes that the whole room
+  shares and that change every round, with a personal theme lock
+- Calm mode keeps the previous dark and light themes, one click away
+- Pixel cursors, animated backdrops, and a "ROUND N" card for each theme
+- Effects for room events: vote lasers, reveal explosions, consensus
+  fireworks, a honk shockwave, and banners for a perfect or split vote
+- Sound effects synthesized in the browser, and a 10 to 12 minute song per theme,
+  both off until the person opts in on the "Press Start" screen
+- Six mini-games to play while waiting for the reveal, with a room
+  high-score table that is never stored beyond the room
+- Attract mode on an idle landing page
+- Effects tiers (Full, Lite, Off) chosen from the device, a frame-time
+  watchdog, and a manual setting
+
+### Accessibility
+
+- Arcade decoration is hidden from assistive technology and ignores the
+  pointer
+- Reduced motion and forced colours turn effects, the round card, and attract
+  mode off
+- Every arcade theme is tested for 4.5:1 text contrast, including over its
+  animated backdrop
+
 ## [1.0.0] - 2026-05-08
 
 Initial public release of YASP (Yet Another Scrum Poker).

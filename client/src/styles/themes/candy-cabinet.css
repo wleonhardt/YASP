@@ -1,0 +1,82 @@
+[data-arcade="candy-cabinet"] {
+  color-scheme: light;
+
+  --font-display: "Bungee", var(--font-sans);
+  --display-adjust: 0.5;
+  --display-tracking: 0.01em;
+
+  --color-bg-base: #ffe3ef;
+  --color-bg: #fff1f7;
+  --color-bg-elevated: #ffffff;
+  --color-surface: #fff7fb;
+  --color-surface-strong: #ffffff;
+  --color-surface-soft: #ffe9f2;
+  --color-border: #f5a8c8;
+  --color-border-strong: #d6337a;
+  --color-text: #2a0a3d;
+  --color-text-secondary: #5a2b6e;
+  --color-text-muted: #6b3b80;
+  --color-accent: #c2185b;
+  --color-accent-strong: #a3124b;
+  --color-on-accent: #ffffff;
+  --color-ring: #1a4fd6;
+  --color-success: #0b6b3a;
+  --color-warning: #8a4b00;
+  --color-danger: #b3141f;
+  --color-info: #1a4fd6;
+  --color-ready-surface: #d9f7e6;
+  --color-warning-surface: #fff0cc;
+  --color-danger-surface: #ffe0e0;
+  --color-info-surface: #dfe9ff;
+  --color-self-surface: #ffe0f0;
+  --color-overlay: rgba(42, 10, 61, 0.42);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: linear-gradient(180deg, #fff1f7 0%, #ffe3ef 100%);
+
+  --shadow-1: 4px 4px 0 #2a0a3d;
+  --shadow-2: 6px 6px 0 #2a0a3d;
+  --shadow-3: 8px 8px 0 #2a0a3d;
+  --shadow-glow: none;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --cursor-default: url("/cursors/candy-cabinet/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/candy-cabinet/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/candy-cabinet/text.svg") 7 16, text;
+
+  --ambient-ink: #f5a8c8;
+  --ambient-opacity: 0.1;
+  --ambient-ink-2: #f5a8c8;
+  --ambient-opacity-2: 0.08;
+}
+
+/* Ambient scene: polka dots, with marquee bulbs chasing along the top and bottom. */
+[data-arcade="candy-cabinet"] body::before {
+  background:
+    radial-gradient(var(--ambient-ink) 6px, transparent 6.5px) 0 0 / 48px 48px,
+    radial-gradient(var(--ambient-ink) 6px, transparent 6.5px) 24px 24px / 48px 48px;
+}
+
+[data-arcade="candy-cabinet"] body::after {
+  inset-inline: -32px;
+  background:
+    radial-gradient(circle, var(--ambient-ink-2) 5px, transparent 5.5px) 0 0 / 32px 20px repeat-x,
+    radial-gradient(circle, var(--ambient-ink-2) 5px, transparent 5.5px) 0 100% / 32px 20px repeat-x;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="candy-cabinet"] body::after {
+    animation: candy-marquee 0.9s steps(1) infinite;
+  }
+}
+
+@keyframes candy-marquee {
+  50% {
+    transform: translateX(16px);
+  }
+}

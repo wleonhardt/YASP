@@ -96,10 +96,95 @@
       "healthProbe": "헬스 프로브"
     }
   },
+  "pressStart": {
+    "title": "프레스 스타트",
+    "description": "YASP에는 효과음과 음악이 있습니다. 통화 중이라면 팀원에게 들릴 수 있습니다.",
+    "withSound": "소리 켜고 시작",
+    "quiet": "조용히 시작",
+    "hint": "언제든지 변경할 수 있습니다."
+  },
+  "arcadeSound": {
+    "heading": "아케이드 사운드",
+    "effectsOn": "효과음 켜짐",
+    "effectsOff": "효과음 꺼짐",
+    "musicIsOn": "음악 켜짐",
+    "musicIsOff": "음악 꺼짐",
+    "musicOn": "음악 켜기",
+    "musicOff": "음악 끄기",
+    "musicVolume": "음악 음량"
+  },
+  "arcadeGame": {
+    "label": "미니게임",
+    "play": "플레이",
+    "playAgain": "다시 플레이",
+    "score": "점수: {{score}}",
+    "best": "이번 라운드 내 최고 점수: {{score}}",
+    "gameOver": "게임 오버. 점수: {{score}}",
+    "paused": "일시 중지됨. 게임을 선택하면 계속됩니다.",
+    "exitHint": "Escape 키를 누르면 종료됩니다.",
+    "stop": "종료",
+    "highScores": "최고 점수",
+    "playerColumn": "플레이어",
+    "roundColumn": "이번 라운드",
+    "sessionColumn": "세션",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "스페이스 키를 누르거나 탭해서 블로커 사이의 틈을 뛰어넘으세요."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "화살표 키나 포인터로 이동하세요. 스페이스 키를 누르고 있거나 눌러서 발사하세요."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "화살표 키나 포인터로 조준하세요. 스페이스 키를 누르거나 탭해서 충격파를 일으켜 장애가 서버에 닿기 전에 막으세요."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "스페이스 키를 누르거나 탭해서 티켓을 더미 위에 떨어뜨리세요. 튀어나온 부분은 잘려 나갑니다."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "화살표 키나 포인터로 이동하세요. 커피를 받고 버그를 피하세요. 세 번 실수하면 게임이 끝납니다."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "화살표 키로 조종하거나 돌고 싶은 쪽을 탭하세요. 티켓을 먹고 벽과 자신의 꼬리를 피하세요."
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "효과",
+    "auto": "자동",
+    "full": "전체",
+    "lite": "가볍게",
+    "off": "끄기",
+    "perfect": "퍼펙트!",
+    "split": "의견이 갈렸습니다",
+    "timeUp": "시간 종료",
+    "freePlay": "프리 플레이"
+  },
   "theme": {
     "appearance": "표시",
-    "switchToLight": "라이트 모드로 전환",
-    "switchToDark": "다크 모드로 전환"
+    "switchToCalm": "차분한 모드로 전환",
+    "switchToArcade": "아케이드 모드로 전환",
+    "pickerLabel": "테마",
+    "arcadeGroup": "아케이드",
+    "arcadeEveryRound": "라운드마다 새 테마",
+    "calmGroup": "차분한 화면",
+    "calmDark": "차분한 다크",
+    "calmLight": "차분한 라이트",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

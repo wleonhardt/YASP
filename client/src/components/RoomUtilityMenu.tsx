@@ -17,6 +17,8 @@ import { ConnectionBadge, getConnectionLabels } from "./ConnectionBadge";
 import { ModeratorDrawer } from "./ModeratorDrawer";
 import { SoundIcon } from "./icons/SoundIcon";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ArcadeEffectsSetting, ArcadeSoundSettings } from "./ArcadeSoundControls";
+import { ThemePicker } from "./ThemePicker";
 import { ThemeToggle } from "./ThemeToggle";
 
 type Props = {
@@ -289,6 +291,7 @@ export function RoomUtilityMenu({
               <div className="room-utility__section">
                 <div className="section-label">{t("theme.appearance")}</div>
                 <ThemeToggle showLabel className="room-utility__theme-toggle" />
+                <ThemePicker />
               </div>
 
               {moderatorControls ? (
@@ -346,6 +349,9 @@ export function RoomUtilityMenu({
                   <span>{timerSoundEnabled ? t("room.timerSoundOn") : t("room.timerSoundOff")}</span>
                 </button>
               </div>
+
+              <ArcadeSoundSettings />
+              <ArcadeEffectsSetting />
 
               <div className="room-utility__section room-utility__section--language">
                 <div className="section-label">{t("language.label")}</div>

@@ -96,10 +96,95 @@
       "healthProbe": "Health-Probe"
     }
   },
+  "pressStart": {
+    "title": "Start drücken",
+    "description": "YASP hat Soundeffekte und Musik. Wenn du in einem Call bist, können deine Teammitglieder sie hören.",
+    "withSound": "Mit Ton starten",
+    "quiet": "Leise starten",
+    "hint": "Du kannst das jederzeit ändern."
+  },
+  "arcadeSound": {
+    "heading": "Arcade-Sound",
+    "effectsOn": "Soundeffekte an",
+    "effectsOff": "Soundeffekte aus",
+    "musicIsOn": "Musik an",
+    "musicIsOff": "Musik aus",
+    "musicOn": "Musik einschalten",
+    "musicOff": "Musik ausschalten",
+    "musicVolume": "Musiklautstärke"
+  },
+  "arcadeGame": {
+    "label": "Minispiel",
+    "play": "Spielen",
+    "playAgain": "Nochmal spielen",
+    "score": "Punkte: {{score}}",
+    "best": "Dein Bestwert in dieser Runde: {{score}}",
+    "gameOver": "Spiel vorbei. Punkte: {{score}}",
+    "paused": "Pausiert. Wähle das Spiel aus, um weiterzuspielen.",
+    "exitHint": "Mit Escape beenden.",
+    "stop": "Beenden",
+    "highScores": "Bestenliste",
+    "playerColumn": "Spieler",
+    "roundColumn": "Diese Runde",
+    "sessionColumn": "Sitzung",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Drücke die Leertaste oder tippe, um durch die Lücken zwischen den Blockern zu hüpfen."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Bewege dich mit den Pfeiltasten oder dem Zeiger. Halte die Leertaste oder drücke, um zu schießen."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Ziele mit den Pfeiltasten oder dem Zeiger. Drücke die Leertaste oder tippe, um eine Druckwelle auszulösen und Störungen zu stoppen, bevor sie die Server erreichen."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "Drücke die Leertaste oder tippe, um jedes Ticket auf den Stapel fallen zu lassen. Was übersteht, wird abgeschnitten."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "Bewege dich mit den Pfeiltasten oder dem Zeiger. Fange den Kaffee und weiche den Bugs aus. Nach drei Fehlern ist das Spiel vorbei."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "Steuere mit den Pfeiltasten oder tippe auf die Seite, zu der du abbiegen willst. Friss Tickets und meide die Wände und deinen eigenen Schwanz."
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "Effekte",
+    "auto": "Automatisch",
+    "full": "Voll",
+    "lite": "Reduziert",
+    "off": "Aus",
+    "perfect": "Perfekt!",
+    "split": "Geteilte Meinung",
+    "timeUp": "Zeit abgelaufen",
+    "freePlay": "Freispiel"
+  },
   "theme": {
     "appearance": "Darstellung",
-    "switchToLight": "Zum hellen Modus wechseln",
-    "switchToDark": "Zum dunklen Modus wechseln"
+    "switchToCalm": "Zum ruhigen Modus wechseln",
+    "switchToArcade": "Zum Arcade-Modus wechseln",
+    "pickerLabel": "Design",
+    "arcadeGroup": "Arcade",
+    "arcadeEveryRound": "Jede Runde ein neues Design",
+    "calmGroup": "Ruhig",
+    "calmDark": "Ruhig dunkel",
+    "calmLight": "Ruhig hell",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

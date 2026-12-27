@@ -96,10 +96,95 @@
       "healthProbe": "Sonda de estado"
     }
   },
+  "pressStart": {
+    "title": "Prime Start",
+    "description": "O YASP tem efeitos sonoros e música. Se estiveres numa chamada, a tua equipa pode ouvi-los.",
+    "withSound": "Começar com som",
+    "quiet": "Começar em silêncio",
+    "hint": "Podes alterar isto a qualquer momento."
+  },
+  "arcadeSound": {
+    "heading": "Som arcade",
+    "effectsOn": "Efeitos sonoros ligados",
+    "effectsOff": "Efeitos sonoros desligados",
+    "musicIsOn": "Música ligada",
+    "musicIsOff": "Música desligada",
+    "musicOn": "Ligar música",
+    "musicOff": "Desligar música",
+    "musicVolume": "Volume da música"
+  },
+  "arcadeGame": {
+    "label": "Minijogo",
+    "play": "Jogar",
+    "playAgain": "Jogar outra vez",
+    "score": "Pontos: {{score}}",
+    "best": "O teu melhor nesta ronda: {{score}}",
+    "gameOver": "Fim do jogo. Pontos: {{score}}",
+    "paused": "Em pausa. Seleciona o jogo para continuar.",
+    "exitHint": "Prime Escape para parar.",
+    "stop": "Parar",
+    "highScores": "Melhores pontuações",
+    "playerColumn": "Jogador",
+    "roundColumn": "Esta ronda",
+    "sessionColumn": "Sessão",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Prime Espaço ou toca para saltar pelas aberturas entre os bloqueios."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Move-te com as setas ou o ponteiro. Mantém Espaço ou prime para disparar."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Aponta com as setas ou o ponteiro. Prime Espaço ou toca para lançar uma onda e travar os incidentes antes de chegarem aos servidores."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "Prime Espaço ou toca para largar cada ticket na pilha. O que ficar de fora é cortado."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "Move-te com as setas ou o ponteiro. Apanha o café e desvia-te dos bugs. Três erros acabam o jogo."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "Conduz com as setas ou toca no lado para onde queres virar. Come tickets e evita as paredes e a tua própria cauda."
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "Efeitos",
+    "auto": "Automático",
+    "full": "Completos",
+    "lite": "Reduzidos",
+    "off": "Desligados",
+    "perfect": "Perfeito!",
+    "split": "Decisão dividida",
+    "timeUp": "Tempo esgotado",
+    "freePlay": "Jogo grátis"
+  },
   "theme": {
     "appearance": "Aspeto",
-    "switchToLight": "Mudar para o modo claro",
-    "switchToDark": "Mudar para o modo escuro"
+    "switchToCalm": "Mudar para o modo calmo",
+    "switchToArcade": "Mudar para o modo arcade",
+    "pickerLabel": "Tema",
+    "arcadeGroup": "Arcade",
+    "arcadeEveryRound": "Tema novo a cada ronda",
+    "calmGroup": "Calmo",
+    "calmDark": "Calmo escuro",
+    "calmLight": "Calmo claro",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

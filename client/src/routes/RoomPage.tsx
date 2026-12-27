@@ -13,6 +13,7 @@ import { ResultsPanel } from "../components/ResultsPanel";
 import { RoundActionBar } from "../components/RoundActionBar";
 import { RoundReportModal } from "../components/RoundReportModal";
 import { SessionReportModal } from "../components/SessionReportModal";
+import { MusicToggle } from "../components/ArcadeSoundControls";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { TimerStrip } from "../components/TimerStrip";
 import { Toast, type ToastState } from "../components/Toast";
@@ -24,6 +25,12 @@ import { getNextRovingValue } from "../lib/rovingFocus";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../hooks/useSession";
 import { useSocket } from "../hooks/useSocket";
+import { useRoomTheme } from "../hooks/useTheme";
+import { useRoomSoundEffects } from "../arcade/audio/useArcadeAudio";
+import { ArcadeEffects } from "../components/ArcadeEffects";
+import { ArcadeGame } from "../components/ArcadeGame";
+import { ArcadeScoreboard } from "../components/ArcadeScoreboard";
+import { RoundCard } from "../components/RoundCard";
 import {
   buildRoundReport,
   formatRoundReportTime,
@@ -82,6 +89,7 @@ export function RoomPage() {
     pauseTimer,
     resetTimer: resetSharedTimer,
     honkTimer,
+    submitArcadeScore,
     updateSettings,
   } = useRoom(connection.socket, sessionId);
 
@@ -112,6 +120,8 @@ export function RoomPage() {
         ? t("documentTitle.join", { roomId })
         : t("documentTitle.joining", { roomId });
   useDocumentTitle(roomTitle);
+  useRoomTheme(roomId ?? "", roomState?.roundNumber ?? 1);
+  useRoomSoundEffects(roomState);
   const serverClockOffsetMs = useServerClockOffset(connection.socket, Boolean(roomState));
 
   const autoJoinAttempted = useRef(false);
@@ -672,6 +682,15 @@ export function RoomPage() {
     return result.ok;
   }, [actionsDisabled, honkTimer, roomId]);
 
+  const handleSubmitArcadeScore = useCallback(
+    (roundNumber: number, score: number) => {
+      if (roomId) {
+        submitArcadeScore(roomId, roundNumber, score);
+      }
+    },
+    [roomId, submitArcadeScore]
+  );
+
   const handleUpdateSettings = useCallback(
     async (settings: Partial<RoomSettings>) => {
       if (!roomId || actionsDisabled) {
@@ -723,6 +742,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <MusicToggle />
           <ThemeToggle />
         </header>
 
@@ -749,6 +769,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <MusicToggle />
           <ThemeToggle />
         </header>
 
@@ -828,6 +849,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <MusicToggle />
           <ThemeToggle />
         </header>
         <main id="main" className="app-panel empty-state">
@@ -925,6 +947,9 @@ export function RoomPage() {
           </section>
         )}
 
+        <RoundCard roundNumber={state.roundNumber} />
+        <ArcadeEffects roomState={state} />
+
         <div className="room-layout">
           <div className="room-layout__main room-layout__stage">
             {timerStripVisible ? (
@@ -944,29 +969,43 @@ export function RoomPage() {
               disabled={actionsDisabled}
             />
             {state.revealed ? (
-              <ResultsPanel
-                state={state}
-                onCopyRoundSummary={isMeModerator(state) ? handleCopyRoundSummary : undefined}
-                onOpenRoundReport={() => setRoundReportOpen(true)}
-                roundReportButtonRef={roundReportButtonRef}
-                onOpenSessionReport={
-                  state.sessionRounds.length > 0 ? () => setSessionReportOpen(true) : undefined
-                }
-                onCopySessionSummary={
-                  isMeModerator(state) && state.sessionRounds.length > 0
-                    ? handleCopySessionSummary
-                    : undefined
-                }
-                sessionReportButtonRef={sessionReportButtonRef}
-              />
+              <>
+                <ResultsPanel
+                  state={state}
+                  onCopyRoundSummary={isMeModerator(state) ? handleCopyRoundSummary : undefined}
+                  onOpenRoundReport={() => setRoundReportOpen(true)}
+                  roundReportButtonRef={roundReportButtonRef}
+                  onOpenSessionReport={
+                    state.sessionRounds.length > 0 ? () => setSessionReportOpen(true) : undefined
+                  }
+                  onCopySessionSummary={
+                    isMeModerator(state) && state.sessionRounds.length > 0
+                      ? handleCopySessionSummary
+                      : undefined
+                  }
+                  sessionReportButtonRef={sessionReportButtonRef}
+                />
+                <ArcadeScoreboard state={state} />
+              </>
             ) : (
-              <VoteDeck
-                state={state}
-                selectedCard={selectedCard}
-                onVote={handleVote}
-                onClearVote={handleClearVote}
-                disabled={actionsDisabled}
-              />
+              <>
+                <VoteDeck
+                  state={state}
+                  selectedCard={selectedCard}
+                  onVote={handleVote}
+                  onClearVote={handleClearVote}
+                  disabled={actionsDisabled}
+                />
+                {localUserHasVoted || getSelf(state)?.role === "spectator" ? (
+                  <ArcadeGame
+                    key={state.roundNumber}
+                    roomId={state.id}
+                    roundNumber={state.roundNumber}
+                    bestScore={state.arcade.roundScores[state.me.participantId ?? ""] ?? 0}
+                    onSubmitScore={handleSubmitArcadeScore}
+                  />
+                ) : null}
+              </>
             )}
           </div>
 

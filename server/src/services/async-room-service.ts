@@ -105,6 +105,17 @@ export class AsyncRoomService {
     return this.withRoom(roomId, (service) => service.castVote(roomId, sessionId, value));
   }
 
+  submitArcadeScore(
+    roomId: RoomId,
+    sessionId: SessionId,
+    roundNumber: number,
+    score: number
+  ): Promise<AckResult<{ room: Room }>> {
+    return this.withRoom(roomId, (service) =>
+      service.submitArcadeScore(roomId, sessionId, roundNumber, score)
+    );
+  }
+
   clearVote(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
     return this.withRoom(roomId, (service) => service.clearVote(roomId, sessionId));
   }

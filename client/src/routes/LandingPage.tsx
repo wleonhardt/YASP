@@ -5,12 +5,15 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { DeckInput, DeckType, ParticipantRole } from "@yasp/shared";
 import { DEFAULT_DECKS } from "@yasp/shared";
+import { AttractMode } from "../components/AttractMode";
 import { Banner } from "../components/Banner";
 import { ConnectionBadge } from "../components/ConnectionBadge";
 import { ConnectionStatusNotice } from "../components/ConnectionStatusNotice";
 import { DeckToken } from "../components/DeckToken";
 import { DeckCustomizeModal } from "../components/DeckCustomizeModal";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { MusicToggle } from "../components/ArcadeSoundControls";
+import { ThemePicker } from "../components/ThemePicker";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBaseDeckLabel } from "../i18n/decks";
@@ -148,6 +151,8 @@ export function LandingPage() {
         <div className="landing-page__status">
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
+          <ThemePicker />
+          <MusicToggle />
           <ThemeToggle />
         </div>
 
@@ -322,6 +327,8 @@ export function LandingPage() {
           </svg>
         </a>
       </main>
+
+      <AttractMode />
 
       <DeckCustomizeModal
         open={showDeckModal}

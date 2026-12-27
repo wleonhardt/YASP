@@ -96,10 +96,95 @@
       "healthProbe": "Sonde d’état"
     }
   },
+  "pressStart": {
+    "title": "Appuyez sur Start",
+    "description": "YASP propose des effets sonores et de la musique. Si vous êtes en appel, votre équipe peut les entendre.",
+    "withSound": "Démarrer avec le son",
+    "quiet": "Démarrer en silence",
+    "hint": "Vous pouvez changer cela à tout moment."
+  },
+  "arcadeSound": {
+    "heading": "Son arcade",
+    "effectsOn": "Effets sonores activés",
+    "effectsOff": "Effets sonores désactivés",
+    "musicIsOn": "Musique activée",
+    "musicIsOff": "Musique désactivée",
+    "musicOn": "Activer la musique",
+    "musicOff": "Couper la musique",
+    "musicVolume": "Volume de la musique"
+  },
+  "arcadeGame": {
+    "label": "Mini-jeu",
+    "play": "Jouer",
+    "playAgain": "Rejouer",
+    "score": "Score : {{score}}",
+    "best": "Votre meilleur score de ce tour : {{score}}",
+    "gameOver": "Partie terminée. Score : {{score}}",
+    "paused": "En pause. Sélectionnez le jeu pour continuer.",
+    "exitHint": "Appuyez sur Échap pour arrêter.",
+    "stop": "Arrêter",
+    "highScores": "Meilleurs scores",
+    "playerColumn": "Joueur",
+    "roundColumn": "Ce tour",
+    "sessionColumn": "Session",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Appuyez sur Espace ou touchez l’écran pour sauter à travers les passages entre les obstacles."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Déplacez-vous avec les flèches ou le pointeur. Maintenez Espace ou appuyez pour tirer."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Visez avec les flèches ou le pointeur. Appuyez sur Espace ou touchez l’écran pour déclencher une onde et arrêter les incidents avant qu’ils n’atteignent les serveurs."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "Appuyez sur Espace ou touchez l’écran pour poser chaque ticket sur la pile. Ce qui dépasse est coupé."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "Déplacez-vous avec les flèches ou le pointeur. Attrapez le café et évitez les bugs. Trois erreurs mettent fin à la partie."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "Dirigez-vous avec les flèches, ou touchez le côté vers lequel tourner. Mangez les tickets et évitez les murs et votre propre queue."
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "Effets",
+    "auto": "Automatique",
+    "full": "Complets",
+    "lite": "Réduits",
+    "off": "Désactivés",
+    "perfect": "Parfait !",
+    "split": "Avis partagés",
+    "timeUp": "Temps écoulé",
+    "freePlay": "Partie gratuite"
+  },
   "theme": {
     "appearance": "Apparence",
-    "switchToLight": "Passer en mode clair",
-    "switchToDark": "Passer en mode sombre"
+    "switchToCalm": "Passer en mode calme",
+    "switchToArcade": "Passer en mode arcade",
+    "pickerLabel": "Thème",
+    "arcadeGroup": "Arcade",
+    "arcadeEveryRound": "Nouveau thème à chaque tour",
+    "calmGroup": "Calme",
+    "calmDark": "Calme sombre",
+    "calmLight": "Calme clair",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

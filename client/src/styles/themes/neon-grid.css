@@ -1,0 +1,86 @@
+[data-arcade="neon-grid"] {
+  color-scheme: dark;
+
+  --font-display: "Orbitron", var(--font-sans);
+  --display-adjust: 0.52;
+  --display-tracking: 0.04em;
+
+  --color-bg-base: #0d0221;
+  --color-bg: #150734;
+  --color-bg-elevated: #241052;
+  --color-surface: #1c0b43;
+  --color-surface-strong: #2a1460;
+  --color-surface-soft: #12052b;
+  --color-border: #4a2a8a;
+  --color-border-strong: #9d6bff;
+  --color-text: #f5eaff;
+  --color-text-secondary: #cdb8f7;
+  --color-text-muted: #bba4ea;
+  --color-accent: #ff5ccf;
+  --color-accent-strong: #ff85dc;
+  --color-on-accent: #1a0230;
+  --color-ring: #00f0ff;
+  --color-success: #3dffb0;
+  --color-warning: #ffd166;
+  --color-danger: #ff8097;
+  --color-info: #5ce1ff;
+  --color-ready-surface: #0c2b33;
+  --color-warning-surface: #33240f;
+  --color-danger-surface: #3a0f2a;
+  --color-info-surface: #0f2647;
+  --color-self-surface: #3a1466;
+  --color-overlay: rgba(13, 2, 33, 0.78);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: linear-gradient(180deg, #0d0221 0%, #150734 55%, #241052 100%);
+
+  --shadow-1: 3px 3px 0 #00f0ff;
+  --shadow-2: 3px 3px 0 #00f0ff, 6px 6px 0 #ff5ccf;
+  --shadow-3: 4px 4px 0 #00f0ff, 8px 8px 0 #ff5ccf;
+  --shadow-glow: none;
+
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-pill: 2px;
+
+  --cursor-default: url("/cursors/neon-grid/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/neon-grid/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/neon-grid/text.svg") 7 16, text;
+
+  --ambient-ink: #b0209a;
+  --ambient-opacity: 0.2;
+  --ambient-ink-2: #6a3fd0;
+  --ambient-opacity-2: 0.16;
+}
+
+/* Ambient scene: a low sun over a grid floor that rolls toward the viewer. */
+[data-arcade="neon-grid"] body::before {
+  background: radial-gradient(circle at 50% 42%, var(--ambient-ink) 0 22vmin, transparent calc(22vmin + 1px));
+}
+
+[data-arcade="neon-grid"] body::after {
+  top: 58%;
+  bottom: auto;
+  height: 38vh;
+  background:
+    linear-gradient(var(--ambient-ink-2) 2px, transparent 2px) 0 0 / 100% 48px,
+    linear-gradient(90deg, var(--ambient-ink-2) 2px, transparent 2px) 50% 0 / 48px 100%;
+  /* The far edge fades out, which also hides the seam where the loop restarts. */
+  mask-image: linear-gradient(transparent, #000 35%);
+  transform: perspective(50vh) rotateX(60deg);
+  transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="neon-grid"] body::after {
+    animation: neon-grid-floor 2.4s linear infinite;
+  }
+}
+
+@keyframes neon-grid-floor {
+  to {
+    transform: perspective(50vh) rotateX(60deg) translateY(48px);
+  }
+}

@@ -16,5 +16,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",
+    // Vitest blanks CSS imports by default. The arcade theme test reads the
+    // theme stylesheets as text to check their contrast.
+    css: { include: /styles\/themes\// },
   },
 });

@@ -1,0 +1,80 @@
+[data-arcade="phosphor"] {
+  color-scheme: dark;
+
+  --font-display: "VT323", var(--font-sans);
+  --display-adjust: 0.52;
+  --display-tracking: 0.03em;
+
+  --color-bg-base: #010a04;
+  --color-bg: #031207;
+  --color-bg-elevated: #0a2412;
+  --color-surface: #06190b;
+  --color-surface-strong: #0c2a15;
+  --color-surface-soft: #020e05;
+  --color-border: #145226;
+  --color-border-strong: #2fae57;
+  --color-text: #b6ffc9;
+  --color-text-secondary: #7fe89b;
+  --color-text-muted: #6fd98b;
+  --color-accent: #39ff6e;
+  --color-accent-strong: #7dffa0;
+  --color-on-accent: #001a07;
+  --color-ring: #d6ffe0;
+  --color-success: #39ff6e;
+  --color-warning: #ffd24a;
+  --color-danger: #ff9166;
+  --color-info: #7ffff0;
+  --color-ready-surface: #0a2e14;
+  --color-warning-surface: #2b2608;
+  --color-danger-surface: #2e1608;
+  --color-info-surface: #082a26;
+  --color-self-surface: #0d3319;
+  --color-overlay: rgba(1, 10, 4, 0.84);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: repeating-linear-gradient(0deg, #031207 0 2px, #010a04 2px 4px);
+
+  --shadow-1: 3px 3px 0 #145226;
+  --shadow-2: 5px 5px 0 #145226;
+  --shadow-3: 7px 7px 0 #145226;
+  --shadow-glow: none;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+
+  --cursor-default: url("/cursors/phosphor/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/phosphor/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/phosphor/text.svg") 7 16, text;
+
+  --ambient-ink: #145226;
+  --ambient-opacity: 0.5;
+  --ambient-ink-2: #2fae57;
+  --ambient-opacity-2: 0.12;
+}
+
+/* Ambient scene: scanlines, and a soft band that rolls down the tube. */
+[data-arcade="phosphor"] body::before {
+  background: repeating-linear-gradient(180deg, var(--ambient-ink) 0 1px, transparent 1px 4px);
+}
+
+[data-arcade="phosphor"] body::after {
+  top: -30vh;
+  bottom: auto;
+  height: 30vh;
+  background: linear-gradient(180deg, transparent, var(--ambient-ink-2), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="phosphor"] body::after {
+    animation: phosphor-roll 9s linear infinite;
+  }
+}
+
+@keyframes phosphor-roll {
+  to {
+    transform: translateY(130vh);
+  }
+}

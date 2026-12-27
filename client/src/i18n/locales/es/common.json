@@ -96,10 +96,95 @@
       "healthProbe": "Sonda de estado"
     }
   },
+  "pressStart": {
+    "title": "Pulsa Start",
+    "description": "YASP tiene efectos de sonido y música. Si estás en una llamada, tu equipo podría oírlos.",
+    "withSound": "Empezar con sonido",
+    "quiet": "Empezar en silencio",
+    "hint": "Puedes cambiarlo en cualquier momento."
+  },
+  "arcadeSound": {
+    "heading": "Sonido arcade",
+    "effectsOn": "Efectos de sonido activados",
+    "effectsOff": "Efectos de sonido desactivados",
+    "musicIsOn": "Música activada",
+    "musicIsOff": "Música desactivada",
+    "musicOn": "Activar música",
+    "musicOff": "Desactivar música",
+    "musicVolume": "Volumen de la música"
+  },
+  "arcadeGame": {
+    "label": "Minijuego",
+    "play": "Jugar",
+    "playAgain": "Jugar otra vez",
+    "score": "Puntos: {{score}}",
+    "best": "Tu mejor marca en esta ronda: {{score}}",
+    "gameOver": "Fin de la partida. Puntos: {{score}}",
+    "paused": "En pausa. Selecciona el juego para continuar.",
+    "exitHint": "Pulsa Escape para parar.",
+    "stop": "Parar",
+    "highScores": "Mejores puntuaciones",
+    "playerColumn": "Jugador",
+    "roundColumn": "Esta ronda",
+    "sessionColumn": "Sesión",
+    "games": {
+      "blocker-hop": {
+        "name": "Blocker Hop",
+        "howTo": "Pulsa Espacio o toca para saltar por los huecos entre los bloqueos."
+      },
+      "bug-blaster": {
+        "name": "Bug Blaster",
+        "howTo": "Muévete con las flechas o el puntero. Mantén Espacio o pulsa para disparar."
+      },
+      "uptime-defense": {
+        "name": "Uptime Defense",
+        "howTo": "Apunta con las flechas o el puntero. Pulsa Espacio o toca para lanzar una onda y detener las incidencias antes de que lleguen a los servidores."
+      },
+      "ticket-tower": {
+        "name": "Ticket Tower",
+        "howTo": "Pulsa Espacio o toca para soltar cada ticket sobre la pila. Lo que sobresale se corta."
+      },
+      "coffee-catch": {
+        "name": "Coffee Catch",
+        "howTo": "Muévete con las flechas o el puntero. Atrapa el café y esquiva los bugs. Con tres errores se acaba la partida."
+      },
+      "backlog-crawler": {
+        "name": "Backlog Crawler",
+        "howTo": "Dirige con las flechas o toca el lado hacia el que quieres girar. Come tickets y evita las paredes y tu propia cola."
+      }
+    }
+  },
+  "arcadeFx": {
+    "label": "Efectos",
+    "auto": "Automático",
+    "full": "Completos",
+    "lite": "Reducidos",
+    "off": "Desactivados",
+    "perfect": "¡Perfecto!",
+    "split": "Decisión dividida",
+    "timeUp": "¡Tiempo!",
+    "freePlay": "Juego gratis"
+  },
   "theme": {
     "appearance": "Apariencia",
-    "switchToLight": "Cambiar al modo claro",
-    "switchToDark": "Cambiar al modo oscuro"
+    "switchToCalm": "Cambiar al modo tranquilo",
+    "switchToArcade": "Cambiar al modo arcade",
+    "pickerLabel": "Tema",
+    "arcadeGroup": "Arcade",
+    "arcadeEveryRound": "Tema nuevo en cada ronda",
+    "calmGroup": "Tranquilo",
+    "calmDark": "Tranquilo oscuro",
+    "calmLight": "Tranquilo claro",
+    "arcade": {
+      "neon-grid": "Neon Grid",
+      "dungeon-8bit": "8-Bit Dungeon",
+      "vector-void": "Vector Void",
+      "phosphor": "Phosphor",
+      "candy-cabinet": "Candy Cabinet",
+      "pocket-lcd": "Pocket LCD",
+      "vhs-glitch": "VHS Glitch",
+      "iso-pastel": "Iso Pastel"
+    }
   },
   "roles": {
     "voter": {

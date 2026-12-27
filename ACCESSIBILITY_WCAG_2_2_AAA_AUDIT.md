@@ -9,6 +9,8 @@ target.
 
 It reflects the current codebase after the semantic, contrast, focus, motion, modal, and keyboard remediation passes completed through March 29, 2026, and a manual accessibility QA pass on March 31, 2026.
 
+The arcade layer added in December 2026 (themes, effects, sound, music, mini-games) is covered in its own section, [Arcade Layer](#arcade-layer-december-2026). It has automated evidence only. None of the manual passes above included it.
+
 ## Current Assessment
 
 ### Summary
@@ -81,6 +83,36 @@ These items were identified in the original baseline audit and have since been a
 - the responsive session-preferences trigger accessible name now includes the visible narrow-screen label ("Live")
 - forced-colors fallback coverage was extended beyond headings to vote cards, chips/badges, and progress bars
 - a post-remediation browser verification pass confirmed the modal/session-preferences fixes and validated the forced-colors fallback under Chromium forced-colors emulation
+
+## Arcade Layer (December 2026)
+
+Arcade mode is the default look. Calm mode restores the dark and light themes that every earlier section of this document describes.
+
+### What was built in
+
+- **Decoration is hidden.** The effects canvas, reveal banners, round card, and attract-mode badge are `aria-hidden` and ignore the pointer. Room changes are still announced by the live regions that existed before.
+- **Reduced motion.** `prefers-reduced-motion: reduce` selects the Off effects tier: no canvas, no banners, no round card, no attract mode, still backdrops, and a timer warning that changes colour without pulsing.
+- **Forced colours.** `forced-colors: active` removes backdrops and custom cursors and selects the Off tier.
+- **Contrast.** A unit test checks every text colour of all eight themes against every background at 4.5:1, and focus rings and strong borders at 3:1. A second test blends each theme's backdrop at its strongest over the page and checks text again at 4.5:1.
+- **Flashing (2.3.1).** Nothing flashes the full screen. Banners are small. The timer warning and the attract badge change once a second.
+- **Moving content (2.2.2).** Backdrops animate only on the Full effects tier. They stop with the effects setting in the room's preferences menu, with Calm mode, or with reduced motion. Attract mode stops on the first key, click, touch, or mouse movement.
+- **Sound (1.4.2).** No sound plays until the person answers the Press Start screen, where the quiet choice has focus. A music switch is always visible in arcade themes, and sound effects, music, and volume are separate settings.
+- **Mini-games.** They are optional and never block a vote. The game runs only while its canvas has focus, `Escape` leaves it, and the number keys stay free for voting. The high-score table is a real table.
+
+### Evidence
+
+- `npm run test:a11y` runs the landing page, modals, room states, the Press Start screen, and a mini-game (waiting and in play) once per theme, for all eight arcade themes and both Calm themes: 76 passed, 4 skipped. The skips are the Press Start and mini-game cases, which do not exist in Calm.
+- Headless Chromium confirmed that the Off tier removes the canvas and that Lite stills the backdrops.
+
+### Not verified
+
+- No screen-reader pass has been run with arcade mode on.
+- Contrast is tested at AA (4.5:1) only. No arcade theme has been checked against AAA (7:1).
+- Custom cursors replace the system cursor, so an enlarged system cursor is not honoured in arcade themes. Calm mode keeps the system cursor.
+- On the landing page, the effects setting is not available. Calm mode and reduced motion are the only ways to stop the backdrop there.
+- Pixel display fonts are used for headings. Their legibility for people with low vision or dyslexia has not been reviewed.
+- Mini-games are real-time and have no speed setting. Whether that needs an alternative under 2.2.1 needs a human decision.
+- Real Windows High Contrast, Firefox, Safari, and phones have not been checked.
 
 ## Latest Verification Evidence
 
@@ -285,6 +317,7 @@ Based on the current code and automated/browser evidence:
 - there are **no currently known automated A/AA blockers** in the tested flows
 - there are **no currently known responsive overflow defects** in the tested flows
 - there are still **unverified manual conformance areas**, especially for AAA and assistive-technology behavior
+- the **arcade layer has automated evidence only**, and it is the default look
 
 That means the current status is best described as:
 

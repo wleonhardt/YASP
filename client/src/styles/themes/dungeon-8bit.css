@@ -1,0 +1,87 @@
+[data-arcade="dungeon-8bit"] {
+  color-scheme: dark;
+
+  --font-display: "Press Start 2P", var(--font-sans);
+  --display-adjust: 0.5;
+  --display-tracking: 0;
+
+  --color-bg-base: #141210;
+  --color-bg: #1c1917;
+  --color-bg-elevated: #2b2622;
+  --color-surface: #231f1c;
+  --color-surface-strong: #302a25;
+  --color-surface-soft: #191614;
+  --color-border: #4d443b;
+  --color-border-strong: #a08a6e;
+  --color-text: #f4e9d8;
+  --color-text-secondary: #d1c2aa;
+  --color-text-muted: #bfae94;
+  --color-accent: #ffb23e;
+  --color-accent-strong: #ffc76b;
+  --color-on-accent: #1f1300;
+  --color-ring: #ffe08a;
+  --color-success: #7ddc6a;
+  --color-warning: #ffcf5c;
+  --color-danger: #ff8a70;
+  --color-info: #8cc8ff;
+  --color-ready-surface: #1c2e1a;
+  --color-warning-surface: #33290f;
+  --color-danger-surface: #3a1a14;
+  --color-info-surface: #16283a;
+  --color-self-surface: #3a2c14;
+  --color-overlay: rgba(10, 8, 6, 0.82);
+
+  --gradient-accent-1: transparent;
+  --gradient-accent-2: transparent;
+  --gradient-body: linear-gradient(180deg, #1c1917 0%, #141210 100%);
+
+  --shadow-1: 4px 4px 0 #000000;
+  --shadow-2: 6px 6px 0 #000000;
+  --shadow-3: 8px 8px 0 #000000;
+  --shadow-glow: none;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-pill: 0;
+
+  --cursor-default: url("/cursors/dungeon-8bit/default.svg") 1 1, auto;
+  --cursor-pointer: url("/cursors/dungeon-8bit/pointer.svg") 9 1, pointer;
+  --cursor-text: url("/cursors/dungeon-8bit/text.svg") 7 16, text;
+
+  --ambient-ink: #4d443b;
+  --ambient-opacity: 0.4;
+  --ambient-ink-2: #b3661a;
+  --ambient-opacity-2: 0.12;
+}
+
+/* Ambient scene: stone blocks, lit by two torches that flicker. */
+[data-arcade="dungeon-8bit"] body::before {
+  background:
+    linear-gradient(var(--ambient-ink) 2px, transparent 2px) 0 0 / 64px 32px,
+    linear-gradient(90deg, var(--ambient-ink) 2px, transparent 2px) 0 0 / 64px 32px;
+}
+
+[data-arcade="dungeon-8bit"] body::after {
+  background:
+    radial-gradient(circle at 6% 18%, var(--ambient-ink-2), transparent 38vmin),
+    radial-gradient(circle at 94% 18%, var(--ambient-ink-2), transparent 38vmin);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-arcade="dungeon-8bit"] body::after {
+    animation: dungeon-torch 1.8s steps(1) infinite;
+  }
+}
+
+@keyframes dungeon-torch {
+  20%,
+  65% {
+    opacity: calc(var(--ambient-opacity-2) * 0.6);
+  }
+
+  40%,
+  80% {
+    opacity: calc(var(--ambient-opacity-2) * 0.8);
+  }
+}

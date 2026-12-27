@@ -74,6 +74,19 @@ export type SessionRoundSnapshot = {
   stats: RevealStats;
 };
 
+/**
+ * Mini-game scores for a room. Self-reported by clients and unverified:
+ * entertainment only, never an input to estimation. See ADR 0005.
+ */
+export type ArcadeScores = {
+  /** Each participant's best score in the current round. */
+  roundScores: Record<ParticipantId, number>;
+  /** Each participant's total across earlier rounds of this session. */
+  sessionTotals: Record<ParticipantId, number>;
+};
+
+export const ARCADE_MAX_SCORE = 999_999;
+
 export type PublicRoomState = {
   id: RoomId;
   title?: string;
@@ -88,6 +101,7 @@ export type PublicRoomState = {
   votes: Record<ParticipantId, VoteValue> | null;
   stats: RevealStats | null;
   sessionRounds: SessionRoundSnapshot[];
+  arcade: ArcadeScores;
   me: {
     participantId: ParticipantId | null;
     sessionId: SessionId;

@@ -10,6 +10,7 @@ import type {
   RoomTimerState,
   StoryAgendaItem,
   SessionRoundSnapshot,
+  ArcadeScores,
 } from "@yasp/shared";
 
 export type Participant = {
@@ -57,4 +58,5 @@ export type Room = {
   participants: Map<SessionId, Participant>;
   votes: Map<ParticipantId, VoteValue>;
   sessionRounds: SessionRoundSnapshot[];
+  arcade: ArcadeScores;
 };
