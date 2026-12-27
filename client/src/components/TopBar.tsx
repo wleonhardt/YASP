@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ConnectionStatus } from "../lib/connectionRecovery";
 import { isMeModerator } from "../lib/room";
-import { MusicToggle } from "./ArcadeSoundControls";
+import { MusicControl } from "./ArcadeSoundControls";
 import { RoomCodeShare } from "./RoomCodeShare";
 import { RoomUtilityMenu } from "./RoomUtilityMenu";
 
@@ -40,7 +40,7 @@ export function TopBar({
       <RoomCodeShare roomId={state.id} onCopyError={onCopyFeedback} copyEnabled={roomCodeCopyEnabled} />
 
       <div className="topbar__actions">
-        <MusicToggle />
+        <MusicControl />
         <button
           className="button button--ghost topbar__leave-button"
           onClick={onLeave}

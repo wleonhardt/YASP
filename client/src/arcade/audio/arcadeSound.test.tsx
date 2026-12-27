@@ -1,13 +1,14 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ArcadeSoundSettings, MusicToggle } from "../../components/ArcadeSoundControls";
+import { ArcadeSoundSettings, MusicControl } from "../../components/ArcadeSoundControls";
 import { PressStart } from "../../components/PressStart";
 import { useTheme } from "../../hooks/useTheme";
 import * as audio from "../../lib/audio";
 import { makePublicRoomState } from "../../test/roomState";
 import { ARCADE_SOUND_OFF, ARCADE_SOUND_ON, getArcadeSound, setArcadeSound } from "./preferences";
-import { useRoomSoundEffects } from "./useArcadeAudio";
+import * as music from "./music";
+import { useArcadeMusic, useRoomSoundEffects } from "./useArcadeAudio";
 
 function goCalm() {
   const theme = renderHook(() => useTheme());
@@ -126,13 +127,37 @@ describe("arcade sound controls", () => {
   it("switches music from the always-visible button", async () => {
     const user = userEvent.setup();
     setArcadeSound(ARCADE_SOUND_OFF);
-    render(<MusicToggle />);
+    render(<MusicControl />);
 
     await user.click(screen.getByRole("button", { name: "Turn music on" }));
     expect(getArcadeSound()?.music).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "Turn music off" }));
     expect(getArcadeSound()?.music).toBe(false);
+  });
+
+  it("offers a volume slider next to the music button while music is on", async () => {
+    const user = userEvent.setup();
+    setArcadeSound({ ...ARCADE_SOUND_ON, music: false });
+    render(<MusicControl />);
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Turn music on" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Music volume" }), { target: { value: "0.7" } });
+    expect(getArcadeSound()).toEqual({ ...ARCADE_SOUND_ON, musicVolume: 0.7 });
+
+    await user.click(screen.getByRole("button", { name: "Turn music off" }));
+    expect(getArcadeSound()?.musicVolume).toBe(0.7);
+  });
+
+  it("pauses the music at zero volume, so a silent song costs nothing", () => {
+    const syncMusic = vi.spyOn(music, "syncMusic").mockImplementation(() => {});
+    setArcadeSound(ARCADE_SOUND_ON);
+    renderHook(() => useArcadeMusic());
+    expect(syncMusic).toHaveBeenLastCalledWith(expect.any(String), 0.4);
+
+    act(() => setArcadeSound({ ...ARCADE_SOUND_ON, musicVolume: 0 }));
+    expect(syncMusic).toHaveBeenLastCalledWith(null, 0);
   });
 
   it("switches effects and sets the music volume from the settings", async () => {
@@ -152,7 +177,7 @@ describe("arcade sound controls", () => {
     goCalm();
     const { container } = render(
       <>
-        <MusicToggle />
+        <MusicControl />
         <ArcadeSoundSettings />
       </>
     );

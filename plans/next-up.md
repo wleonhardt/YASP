@@ -34,6 +34,9 @@
 
 ## Done
 
+- 2026-12-27: The music button has a volume slider next to it while music is
+  on. In the room bar on phones there is no space for it, so there the slider
+  is only in the session menu. Zero volume stops the player.
 - 2026-12-27: Fixed the trigger of the OCI deploy workflow. It waited for a
   `push` event that a `workflow_run` chain never carries, so all 19 of its
   runs since 2026-05-21 were skipped. Its `production` variables and

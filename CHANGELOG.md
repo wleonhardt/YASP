@@ -14,6 +14,7 @@ All notable changes to YASP are documented in this file.
   fireworks, a honk shockwave, and banners for a perfect or split vote
 - Sound effects synthesized in the browser, and a 10 to 12 minute song per theme,
   both off until the person opts in on the "Press Start" screen
+- A music volume slider next to the music button, and in the session menu
 - Six mini-games to play while waiting for the reveal, with a room
   high-score table that is never stored beyond the room
 - Attract mode on an idle landing page
