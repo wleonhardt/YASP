@@ -13,7 +13,7 @@ import { ResultsPanel } from "../components/ResultsPanel";
 import { RoundActionBar } from "../components/RoundActionBar";
 import { RoundReportModal } from "../components/RoundReportModal";
 import { SessionReportModal } from "../components/SessionReportModal";
-import { MusicToggle } from "../components/ArcadeSoundControls";
+import { MusicControl } from "../components/ArcadeSoundControls";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { TimerStrip } from "../components/TimerStrip";
 import { Toast, type ToastState } from "../components/Toast";
@@ -742,7 +742,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
-          <MusicToggle />
+          <MusicControl />
           <ThemeToggle />
         </header>
 
@@ -769,7 +769,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
-          <MusicToggle />
+          <MusicControl />
           <ThemeToggle />
         </header>
 
@@ -849,7 +849,7 @@ export function RoomPage() {
         <header className="status-corner" aria-label={t("room.sessionStatus")}>
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
-          <MusicToggle />
+          <MusicControl />
           <ThemeToggle />
         </header>
         <main id="main" className="app-panel empty-state">

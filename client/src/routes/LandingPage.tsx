@@ -12,7 +12,7 @@ import { ConnectionStatusNotice } from "../components/ConnectionStatusNotice";
 import { DeckToken } from "../components/DeckToken";
 import { DeckCustomizeModal } from "../components/DeckCustomizeModal";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
-import { MusicToggle } from "../components/ArcadeSoundControls";
+import { MusicControl } from "../components/ArcadeSoundControls";
 import { ThemePicker } from "../components/ThemePicker";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -152,7 +152,7 @@ export function LandingPage() {
           <ConnectionBadge status={connection.status} compatibilityMode={connection.compatibilityMode} />
           <LanguageSwitcher compact />
           <ThemePicker />
-          <MusicToggle />
+          <MusicControl />
           <ThemeToggle />
         </div>
 

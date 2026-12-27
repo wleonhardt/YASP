@@ -11,8 +11,8 @@ import { playEventSound } from "./sfx";
 export function useArcadeMusic() {
   const { theme } = useTheme();
   const sound = useArcadeSound();
-  const song = sound?.music && isArcadeThemeId(theme) ? theme : null;
   const volume = sound?.musicVolume ?? 0;
+  const song = sound?.music && volume > 0 && isArcadeThemeId(theme) ? theme : null;
 
   useEffect(() => {
     syncMusic(song, volume);

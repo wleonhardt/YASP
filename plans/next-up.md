@@ -9,7 +9,7 @@
   player), A5 with A6 (three mini-games and the room scoreboard), A2
   (cursors, ambient backgrounds, round card), A3 (effects engine, tiers,
   and every planned effect), and A7 (attract mode and docs). Every phase is
-  built; none is pushed or reviewed. Next, in order:
+  built and live since 2026-12-27 (#113). Next, in order:
   1. In the site, check that the vote and timer sounds still cut through
      `phosphor`, and that the songs play in Firefox, in Safari, on a phone,
      and on a real weak device.
@@ -19,7 +19,6 @@
   4. Run the manual moderator and voter smoke pass with arcade mode on, in
      Chrome, Firefox, and Safari, and work through the unverified items in
      the accessibility audit's arcade section.
-  5. Open pull requests for the stacked `arcade-*` branches.
 - No active UI implementation phase is queued. The Phase 10 subtraction pass
   is implemented through P10.17; the next UI work should start from a fresh
   manual moderator/voter smoke pass rather than another additive slice.
@@ -35,10 +34,14 @@
 
 ## Done
 
+- 2026-12-27: The music button has a volume slider next to it while music is
+  on. In the room bar on phones there is no space for it, so there the slider
+  is only in the session menu. Zero volume stops the player.
 - 2026-12-27: Fixed the trigger of the OCI deploy workflow. It waited for a
   `push` event that a `workflow_run` chain never carries, so all 19 of its
-  runs since 2026-05-21 were skipped. It still needs its `production`
-  environment variables and secrets, listed in `docs/oci-always-free.md`.
+  runs since 2026-05-21 were skipped. Its `production` variables and
+  secrets are set, and it made its first deploy the same day, which put
+  arcade mode live at `app.yasp.team` (#113).
 - 2026-12-27: Each theme plays a 10 to 12 minute song from its notes in place
   of a short recorded loop (ADR 0006). Weak devices skip the reverb.
 - 2026-12-26: Touch screens show a Stop button under a running mini-game in

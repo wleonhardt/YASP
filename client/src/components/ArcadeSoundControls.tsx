@@ -10,8 +10,28 @@ import { useTheme } from "../hooks/useTheme";
 import { primeRoomAudio } from "../lib/audio";
 import { SoundIcon } from "./icons/SoundIcon";
 
-/** Always-visible music switch. Renders nothing in Calm, which has no arcade sound. */
-export function MusicToggle() {
+function MusicVolumeSlider() {
+  const { t } = useTranslation();
+  const sound = useArcadeSound() ?? ARCADE_SOUND_OFF;
+
+  return (
+    <input
+      type="range"
+      min="0"
+      max="1"
+      step="0.05"
+      aria-label={t("arcadeSound.musicVolume")}
+      value={sound.musicVolume}
+      onChange={(event) => setArcadeSound({ ...sound, musicVolume: Number(event.target.value) })}
+    />
+  );
+}
+
+/**
+ * Always-visible music switch, with a volume slider next to it while music is
+ * on. Renders nothing in Calm, which has no arcade sound.
+ */
+export function MusicControl() {
   const { t } = useTranslation();
   const { isCalm } = useTheme();
   const sound = useArcadeSound() ?? ARCADE_SOUND_OFF;
@@ -22,15 +42,18 @@ export function MusicToggle() {
 
   const label = sound.music ? t("arcadeSound.musicOff") : t("arcadeSound.musicOn");
   return (
-    <button
-      type="button"
-      className="theme-toggle"
-      aria-label={label}
-      title={label}
-      onClick={() => setArcadeSound({ ...sound, music: !sound.music })}
-    >
-      <SoundIcon enabled={sound.music} />
-    </button>
+    <div className="music-control">
+      <button
+        type="button"
+        className="theme-toggle"
+        aria-label={label}
+        title={label}
+        onClick={() => setArcadeSound({ ...sound, music: !sound.music })}
+      >
+        <SoundIcon enabled={sound.music} />
+      </button>
+      {sound.music && <MusicVolumeSlider />}
+    </div>
   );
 }
 
@@ -76,14 +99,7 @@ export function ArcadeSoundSettings() {
       </button>
       <label className="arcade-volume">
         <span>{t("arcadeSound.musicVolume")}</span>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          value={sound.musicVolume}
-          onChange={(event) => setArcadeSound({ ...sound, musicVolume: Number(event.target.value) })}
-        />
+        <MusicVolumeSlider />
       </label>
     </div>
   );
