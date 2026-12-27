@@ -122,6 +122,7 @@
     "gameOver": "게임 오버. 점수: {{score}}",
     "paused": "일시 중지됨. 게임을 선택하면 계속됩니다.",
     "exitHint": "Escape 키를 누르면 종료됩니다.",
+    "stop": "종료",
     "highScores": "최고 점수",
     "playerColumn": "플레이어",
     "roundColumn": "이번 라운드",

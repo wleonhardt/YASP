@@ -122,6 +122,7 @@
     "gameOver": "Fin de la partida. Puntos: {{score}}",
     "paused": "En pausa. Selecciona el juego para continuar.",
     "exitHint": "Pulsa Escape para parar.",
+    "stop": "Parar",
     "highScores": "Mejores puntuaciones",
     "playerColumn": "Jugador",
     "roundColumn": "Esta ronda",

@@ -122,6 +122,7 @@
     "gameOver": "Game over. Score: {{score}}",
     "paused": "Paused. Select the game to continue.",
     "exitHint": "Press Escape to stop.",
+    "stop": "Stop",
     "highScores": "High scores",
     "playerColumn": "Player",
     "roundColumn": "This round",

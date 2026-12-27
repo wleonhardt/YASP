@@ -430,6 +430,30 @@
   font-size: var(--text-meta);
 }
 
+.arcade-game__status .arcade-game__stop {
+  display: none;
+}
+
+/* No Escape key here, so a Stop button takes the hint's place. */
+@media (hover: none) and (pointer: coarse) {
+  .arcade-game__status {
+    align-items: center;
+  }
+
+  .arcade-game__status .arcade-game__stop {
+    display: inline-flex;
+  }
+
+  .arcade-game__exit-hint {
+    display: none;
+  }
+
+  /* On its own line, so pausing never moves Stop from under a finger. */
+  .arcade-game__paused {
+    flex-basis: 100%;
+  }
+}
+
 .arcade-scoreboard h2 {
   margin: 0;
 }

@@ -122,6 +122,7 @@
     "gameOver": "ゲームオーバー。スコア: {{score}}",
     "paused": "一時停止中。ゲームを選択すると再開します。",
     "exitHint": "Escape キーで終了します。",
+    "stop": "終了",
     "highScores": "ハイスコア",
     "playerColumn": "プレイヤー",
     "roundColumn": "このラウンド",

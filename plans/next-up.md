@@ -34,6 +34,8 @@
 
 ## Done
 
+- 2026-12-26: Touch screens show a Stop button under a running mini-game in
+  place of the "Press Escape to stop" hint, which they could not follow.
 - 2026-12-26: Simulated a six-person session across all six mini-games and
   fixed what it found: key presses and taps shorter than one game step were
   dropped, pressing Space as a game ended restarted it before the result could

@@ -188,7 +188,15 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
       />
       <p className="arcade-game__status">
         <span>{t("arcadeGame.score", { score })}</span>
-        <span>{paused ? t("arcadeGame.paused") : t("arcadeGame.exitHint")}</span>
+        {/* Touch screens get this in place of the Escape hint; see arcade.css. */}
+        <button type="button" className="button button--secondary arcade-game__stop" onClick={onEnd}>
+          {t("arcadeGame.stop")}
+        </button>
+        {paused ? (
+          <span className="arcade-game__paused">{t("arcadeGame.paused")}</span>
+        ) : (
+          <span className="arcade-game__exit-hint">{t("arcadeGame.exitHint")}</span>
+        )}
       </p>
     </div>
   );

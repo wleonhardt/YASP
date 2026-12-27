@@ -122,6 +122,7 @@
     "gameOver": "Spiel vorbei. Punkte: {{score}}",
     "paused": "Pausiert. Wähle das Spiel aus, um weiterzuspielen.",
     "exitHint": "Mit Escape beenden.",
+    "stop": "Beenden",
     "highScores": "Bestenliste",
     "playerColumn": "Spieler",
     "roundColumn": "Diese Runde",

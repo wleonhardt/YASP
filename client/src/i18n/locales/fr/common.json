@@ -122,6 +122,7 @@
     "gameOver": "Partie terminée. Score : {{score}}",
     "paused": "En pause. Sélectionnez le jeu pour continuer.",
     "exitHint": "Appuyez sur Échap pour arrêter.",
+    "stop": "Arrêter",
     "highScores": "Meilleurs scores",
     "playerColumn": "Joueur",
     "roundColumn": "Ce tour",

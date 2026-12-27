@@ -122,6 +122,7 @@
     "gameOver": "游戏结束。得分：{{score}}",
     "paused": "已暂停。选中游戏即可继续。",
     "exitHint": "按 Escape 键停止。",
+    "stop": "停止",
     "highScores": "高分榜",
     "playerColumn": "玩家",
     "roundColumn": "本轮",

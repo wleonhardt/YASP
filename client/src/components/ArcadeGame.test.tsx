@@ -93,6 +93,18 @@ describe("ArcadeGame", () => {
     expect(screen.getByRole("button", { name: "Play again" })).toHaveFocus();
   });
 
+  it("stops from the Stop button, for players without an Escape key", async () => {
+    const user = userEvent.setup();
+    const { onSubmitScore } = renderGame(fakeGame(40));
+
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    await screen.findByText("Score: 40");
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+
+    expect(onSubmitScore).toHaveBeenCalledWith(3, 40);
+    expect(screen.getByRole("status")).toHaveTextContent("Game over. Score: 40");
+  });
+
   it("sends the score in hand when the reveal takes the game away", async () => {
     const user = userEvent.setup();
     const { onSubmitScore, unmount } = renderGame(fakeGame(40));
