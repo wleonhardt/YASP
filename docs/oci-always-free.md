@@ -502,6 +502,17 @@ The OCI API user only needs permission to read/update the deployment security
 list. Keep the policy scoped to the deployment compartment; do not grant broad
 administrator access for this workflow.
 
+YASP's own deployment uses the OCI user `yasp-github-deploy`. Its group,
+`YaspGithubDeploy`, has one policy:
+
+```text
+Allow group 'Default'/'YaspGithubDeploy' to {SECURITY_LIST_READ, SECURITY_LIST_UPDATE} in tenancy
+```
+
+Its SSH key is the `yasp-github-deploy` line in the VM's `authorized_keys`. To
+rotate either key, add the new one, replace the GitHub secret, then remove the
+old one.
+
 ## Update and Roll Back
 
 Build a new image on the VM:
