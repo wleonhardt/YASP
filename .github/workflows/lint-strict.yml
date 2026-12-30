@@ -47,19 +47,5 @@ jobs:
       - name: Run strict lint (advisory)
         id: strict
         continue-on-error: true
-        run: |
-          echo "## ESLint strict (type-aware, advisory)" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          set +e
-          npm run lint:strict 2>&1 | tee /tmp/lint-strict.txt
-          STRICT_EXIT=$?
-          set -e
-          tail -c 60000 /tmp/lint-strict.txt >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          if [ "$STRICT_EXIT" -ne 0 ]; then
-            echo "_Advisory: strict lint reported issues. Not a merge gate; track incremental burn-down._" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "_Clean — consider promoting strict lint to a hard gate._" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          exit "$STRICT_EXIT"
+        shell: bash
+        run: bash scripts/advisory-summary.sh "ESLint strict (type-aware)" npm run lint:strict
