@@ -44,19 +44,5 @@ jobs:
       - name: Run knip (advisory)
         id: knip
         continue-on-error: true
-        run: |
-          echo "## Knip results (advisory, non-blocking)" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          set +e
-          npx knip --no-progress | tee /tmp/knip.txt
-          KNIP_EXIT=$?
-          set -e
-          cat /tmp/knip.txt >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          if [ "$KNIP_EXIT" -ne 0 ]; then
-            echo "_Advisory: knip reported findings. Triage at leisure; this step does not block the PR._" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "_Clean._" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          exit "$KNIP_EXIT"
+        shell: bash
+        run: bash scripts/advisory-summary.sh "Knip" npx knip --no-progress
