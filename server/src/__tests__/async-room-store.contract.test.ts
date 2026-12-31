@@ -25,8 +25,10 @@ import {
   deserializeRoom,
   serializeRoom,
   type AsyncRoomStore,
+  type SerializedRoom,
 } from "../services/async-room-store.js";
 import { RedisRoomStore } from "../services/redis-room-store.js";
+import { assertSuccess } from "./assert-success.js";
 import { createLiveRedisHarness, hasLiveRedisTestUrl } from "./redis-test-utils.js";
 
 function makeParticipant(overrides: Partial<Participant> = {}): Participant {
@@ -70,7 +72,8 @@ function makeRoom(id: string, overrides: Partial<Room> = {}): Room {
   };
 }
 
-type StoreFactory = () => Promise<{ store: AsyncRoomStore; teardown: () => Promise<void> }>;
+type StoreFixture = { store: AsyncRoomStore; teardown?: () => Promise<void> };
+type StoreFactory = () => StoreFixture | Promise<StoreFixture>;
 
 function runContract(label: string, factory: StoreFactory) {
   describe(`AsyncRoomStore contract — ${label}`, () => {
@@ -79,6 +82,35 @@ function runContract(label: string, factory: StoreFactory) {
       const built = await factory();
       store = built.store;
       return built.teardown;
+    });
+
+    it("persists score removal on Leave even when the same session rejoins", async () => {
+      const service = new AsyncRoomService(store, new AsyncOperationQueue());
+      const room = makeRoom("ROOML1", {
+        participants: new Map([
+          ["s1", makeParticipant()],
+          ["s2", makeParticipant({ id: "p2", sessionId: "s2", name: "Bob", socketId: "sock-2" })],
+        ]),
+        votes: new Map([
+          ["p1", "3"],
+          ["p2", "8"],
+        ]),
+        arcade: { roundScores: { p1: 60, p2: 40 }, sessionTotals: { p1: 30, p2: 20 } },
+      });
+      await store.save(room);
+      assertSuccess(await service.leaveRoom(room.id, "s1"));
+      const saved = await store.get(room.id);
+      assert.isDefined(saved);
+      expect(saved.participants.has("s1")).toBe(false);
+      expect(saved.moderatorId).toBe("p2");
+      expect(saved.votes).toEqual(new Map([["p2", "8"]]));
+      const remaining = { roundScores: { p2: 40 }, sessionTotals: { p2: 20 } };
+      expect(saved.arcade).toEqual(remaining);
+
+      const rejoined = await service.joinRoom(room.id, "s1", "sock-3", "Alice", "voter");
+      assertSuccess(rejoined);
+      expect(rejoined.data.participantId).not.toBe("p1");
+      expect(rejoined.data.room.arcade).toEqual(remaining);
     });
 
     it("rejects a queued disconnect that no longer owns the participant", async () => {
@@ -215,14 +247,7 @@ function runContract(label: string, factory: StoreFactory) {
 
 // -- Implementation #1: AsyncInMemoryRoomStore -------------------------------
 
-runContract("AsyncInMemoryRoomStore", async () => {
-  return {
-    store: new AsyncInMemoryRoomStore(),
-    async teardown() {
-      /* no-op */
-    },
-  };
-});
+runContract("AsyncInMemoryRoomStore", () => ({ store: new AsyncInMemoryRoomStore() }));
 
 // -- Implementation #2: RedisRoomStore against ioredis-mock ------------------
 //
@@ -236,7 +261,7 @@ runContract("RedisRoomStore (ioredis-mock)", async () => {
   const { default: RedisMock } = await import("ioredis-mock");
   const redis = new RedisMock();
   return {
-    store: new RedisRoomStore(redis as unknown as import("ioredis").Redis),
+    store: new RedisRoomStore(redis),
     async teardown() {
       await redis.flushall();
       redis.disconnect();
@@ -264,8 +289,8 @@ describe("serializeRoom / deserializeRoom", () => {
       currentStoryLabel: "Checkout total",
       storyQueue: [{ id: "story-1", label: "Discount code" }],
     });
-    const redacted = JSON.parse(JSON.stringify(serializeRoom(room)));
-    const restored = deserializeRoom(redacted);
+    const payload = JSON.parse(JSON.stringify(serializeRoom(room))) as SerializedRoom;
+    const restored = deserializeRoom(payload);
     expect(restored.participants.get("s1")?.name).toBe("Alice");
     expect(restored.votes.get("p1")).toBe("13");
     expect(restored.currentStoryLabel).toBe("Checkout total");

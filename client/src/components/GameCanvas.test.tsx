@@ -27,6 +27,7 @@ function mountGame(initiallyHidden = false) {
     });
 
   const steps: GameInput[] = [];
+  const draw = vi.fn();
   const game: Game = {
     step: (input) => {
       steps.push(structuredClone(input));
@@ -34,7 +35,7 @@ function mountGame(initiallyHidden = false) {
     },
     over: () => false,
     score: () => 0,
-    draw: vi.fn(),
+    draw,
   };
   const { unmount } = render(
     <GameCanvas
@@ -50,7 +51,7 @@ function mountGame(initiallyHidden = false) {
     canvas: screen.getByRole("application"),
     frames,
     steps,
-    draw: game.draw,
+    draw,
     advance,
     visibility,
     unmount,
