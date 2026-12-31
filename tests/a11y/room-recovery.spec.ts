@@ -1,0 +1,249 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+test.use({ reducedMotion: "reduce" });
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const preferences = (page: Page) => page.getByRole("button", { name: /Open session preferences/ });
+
+async function create(page: Page) {
+  await page.goto("/");
+  await page.getByLabel("Display name").fill("Ada");
+  await page.getByLabel("Deck", { exact: true }).selectOption("modified_fibonacci");
+  await button(page, "Create room").click();
+  await expect(button(page, "100")).toBeEnabled();
+}
+
+async function join(page: Page, url: string) {
+  await page.goto(url);
+  await expect(page.getByText("Enter your name and choose a role to join.")).toBeVisible();
+  await page.getByLabel("Display name").fill("Casey");
+  await button(page, "Join room").click();
+  await expect(button(page, "100")).toBeEnabled();
+}
+
+async function hitTest(target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  await expect(target).toBeInViewport({ ratio: 0.99 });
+  expect(
+    await target.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    })
+  ).toBe(true);
+}
+
+async function checkPreferences(page: Page, phone: boolean) {
+  const trigger = preferences(page);
+  await trigger.click();
+  const panel = page.getByRole("dialog", { name: "Session preferences" });
+  await expect(panel).toBeInViewport({ ratio: 0.99 });
+  await expect(panel).toBeFocused();
+  const language = panel.getByRole("combobox", { name: "Language" });
+  await language.focus();
+  await hitTest(language);
+  const close = panel.getByRole("button", { name: "Close", exact: true });
+  if (phone) {
+    await expect(close).toBeInViewport({ ratio: 0.99 });
+    await close.click();
+  } else {
+    await page.keyboard.press("Escape");
+  }
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
+test("long decks leave actions reachable and preferences fit the viewport", async ({ page, browser }) => {
+  const guest = await browser.newContext({
+    storageState: await page.context().storageState(),
+    reducedMotion: "reduce",
+  });
+  try {
+    await create(page);
+    const voter = await guest.newPage();
+    await join(voter, page.url());
+    for (const [width, height] of [
+      [320, 568],
+      [375, 667],
+      [390, 844],
+    ]) {
+      for (const user of [page, voter]) {
+        await user.setViewportSize({ width, height });
+        await checkPreferences(user, true);
+        const bar = user.locator(".round-action-bar");
+        const deck = user.locator(".vote-deck");
+        await expect(bar).toBeVisible();
+        expect(await deck.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+          await bar.evaluate((el) => el.getBoundingClientRect().bottom)
+        );
+        await hitTest(button(user, "Reveal votes"));
+        if (user === page) await hitTest(button(user, "Start"));
+        await hitTest(button(user, "100"));
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await checkPreferences(page, false);
+  } finally {
+    await guest.close();
+  }
+});
+
+test("closing preferences and going offline preserve votes, leaving preserves the reveal", async ({
+  page,
+  browser,
+}) => {
+  const guest = await browser.newContext({
+    storageState: await page.context().storageState(),
+    viewport: { width: 375, height: 667 },
+    reducedMotion: "reduce",
+  });
+  try {
+    await create(page);
+    const voter = await guest.newPage();
+    await join(voter, page.url());
+    await button(page, "3").click();
+    await expect(button(page, "3")).toHaveAttribute("aria-pressed", "true");
+    await button(voter, "8").click();
+    await expect(button(voter, "8")).toHaveAttribute("aria-pressed", "true");
+    await preferences(page).click();
+    await page.keyboard.press("2");
+    await page.keyboard.press("Escape");
+    await expect(preferences(page)).toBeFocused();
+    await guest.setOffline(true);
+    await expect(button(voter, "3")).toBeDisabled();
+    await button(voter, "3").evaluate((el) => (el as HTMLButtonElement).click());
+    await expect(button(voter, "8")).toHaveAttribute("aria-pressed", "true");
+    await guest.setOffline(false);
+    await expect(button(voter, "8")).toBeEnabled();
+    await expect(button(voter, "8")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "Reveal votes").click();
+    const results = page.locator(".results-panel");
+    await expect(results).toContainText("No consensus");
+    await expect(voter.locator(".results-panel")).toContainText("No consensus");
+    await voter.locator(".topbar__leave-button").click();
+    await expect(voter).toHaveURL(/\/$/);
+    await expect(page.getByText("Casey", { exact: true })).toHaveCount(0);
+    await expect(results).toContainText("No consensus");
+    await button(page, "View round report").click();
+    await expect(page.getByRole("row").filter({ hasText: "Casey" })).toContainText("8");
+    await expect(page.getByRole("row").filter({ hasText: "Ada" })).toContainText("3");
+  } finally {
+    await guest.close();
+  }
+});
+
+test("only explicit takeover lets a replaced tab rejoin", async ({ page }) => {
+  await create(page);
+  const next = await page.context().newPage();
+  await next.goto(page.url());
+  const takeover = button(page, "Take control in this tab");
+  await expect(takeover).toBeEnabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(takeover).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(takeover).toBeEnabled();
+  await expect(button(page, "3")).toBeDisabled();
+  await button(next, "8").click();
+  await expect(button(next, "8")).toHaveAttribute("aria-pressed", "true");
+  await takeover.click();
+  await expect(button(next, "Take control in this tab")).toBeVisible();
+  await expect(button(page, "8")).toBeEnabled();
+  await expect(button(page, "8")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("storage write failures allow quiet entry and preserve moderator identity", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.removeItem("yasp-arcade-sound");
+    Object.defineProperty(Storage.prototype, "setItem", {
+      value: () => {
+        throw new DOMException("Denied", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/");
+  await button(page, "Start quiet").click();
+  await page.getByLabel("Display name").fill("Ada");
+  await button(page, "Create room").click();
+  await expect(button(page, "3")).toBeEnabled();
+  await expect(button(page, "Start")).toBeEnabled();
+  await expect(page.getByRole("dialog", { name: "Press Start" })).toHaveCount(0);
+});
+
+// Alter just the first Socket.IO command. The handshake, later commands,
+// disconnect and broadcasts still exercise the real local server.
+async function interceptFirst(page: Page, command: "create_room" | "join_room", failure: "full" | "drop") {
+  let count = 0;
+  await page.routeWebSocket(/\/socket\.io\//, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      const packet = typeof message === "string" ? /^42(\d+)\["(\w+)",/.exec(message) : null;
+      if (packet && packet[2] === command && ++count === 1) {
+        if (failure === "full") {
+          ws.send(
+            `43${packet[1]}[${JSON.stringify({ ok: false, error: { code: "ROOM_FULL", message: "At capacity" } })}]`
+          );
+        }
+        return;
+      }
+      server.send(message);
+    });
+  });
+  return () => count;
+}
+
+for (const remembered of [true, false]) {
+  test(`full-room invitation with ${remembered ? "remembered" : "manually entered"} name`, async ({
+    page,
+    browser,
+  }) => {
+    const guest = await browser.newContext({ storageState: await page.context().storageState() });
+    try {
+      await create(page);
+      const voter = await guest.newPage();
+      const joins = await interceptFirst(voter, "join_room", "full");
+      if (remembered) await voter.addInitScript(() => localStorage.setItem("yasp.displayName", "Casey"));
+      await voter.goto(page.url());
+      if (!remembered) {
+        await voter.getByLabel("Display name").fill("Casey");
+        await button(voter, "Join room").click();
+      }
+      await expect(voter.getByRole("heading", { name: "This room is full" })).toBeVisible();
+      await expect(button(voter, "Back")).toBeEnabled();
+      await expect(button(voter, "Retry")).toBeEnabled();
+      if (remembered) {
+        await button(voter, "Retry").click();
+        await expect(button(voter, "3")).toBeEnabled();
+        await expect(page.getByText("Casey", { exact: true })).toBeVisible();
+        expect(joins()).toBe(2);
+      } else {
+        await button(voter, "Back").click();
+        await expect(voter).toHaveURL(/\/$/);
+        expect(joins()).toBe(1);
+      }
+    } finally {
+      await guest.close();
+    }
+  });
+}
+
+test("a lost first join retries on the next connection without a snapshot", async ({ page }) => {
+  const joins = await interceptFirst(page, "join_room", "drop");
+  await page.goto("/");
+  await page.getByLabel("Display name").fill("Ada");
+  await button(page, "Create room").click();
+  await expect.poll(joins).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(page.getByText("Offline", { exact: true }).first()).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(button(page, "3")).toBeEnabled();
+  expect(joins()).toBe(2);
+});
+
+test("a dropped creation releases the form without automatic resubmission", async ({ page }) => {
+  const creates = await interceptFirst(page, "create_room", "drop");
+  await page.goto("/");
+  await page.getByLabel("Display name").fill("Ada");
+  await button(page, "Create room").click();
+  await expect(page.getByText(/No reply from the server/)).toBeVisible({ timeout: 12000 });
+  await expect(button(page, "Create room")).toBeEnabled();
+  expect(creates()).toBe(1);
+});

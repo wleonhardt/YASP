@@ -22,6 +22,8 @@ export default defineConfig({
   },
   projects: themes.map((theme) => ({
     name: `chromium-${theme}`,
+    // Transport and responsive journeys need one real theme. Axe still covers all ten.
+    testIgnore: theme === "neon-grid" ? [] : ["**/room-recovery.spec.ts"],
     use: {
       ...devices["Desktop Chrome"],
       storageState: {
