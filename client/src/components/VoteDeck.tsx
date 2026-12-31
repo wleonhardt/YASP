@@ -44,7 +44,7 @@ export function VoteDeck({ state, selectedCard, onVote, onClearVote, disabled }:
   const voteLabel = selectedCard ? (
     <>
       <span>{t("room.yourVote")}: </span>
-      <DeckToken token={selectedCard} />
+      <DeckToken token={selectedCard} className="vote-deck__selection" />
     </>
   ) : isVoter ? (
     t("room.chooseCard")

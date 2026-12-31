@@ -31,6 +31,10 @@
 
 ## Done
 
+- Vote cards and the value beside “Your vote” use Inter across arcade
+  themes. The themed heading remains. The browser suite checks the 2 and
+  5 cards and their confirmed values in all ten themes.
+
 - Phase 5 closes [all 40 review findings](review-remediation.md#phase-5-verification)
   on `fix/review-rounds-and-sessions`. Leave and expiry clear game scores,
   asynchronous room snapshots are isolated and inactive games stop drawing.

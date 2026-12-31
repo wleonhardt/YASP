@@ -28,6 +28,8 @@ All notable changes to YASP are documented in this file.
 
 ### Fixes
 
+- Vote cards and the selected value beside “Your vote” use a clearer
+  typeface so 2, 5 and the T-shirt size S are easier to tell apart.
 - Leave and disconnect cleanup clear both game score columns for removed
   participants. Completed estimates keep their original roster.
 - The asynchronous memory store isolates nested room data on reads and writes.

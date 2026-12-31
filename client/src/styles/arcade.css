@@ -112,7 +112,7 @@
    which otherwise range from tiny (VT323) to huge (Press Start
    2P) at the same font-size.                                  */
 
-[data-arcade] :is(h1, h2, .section-label, .button, .vote-card, .landing-page__eyebrow),
+[data-arcade] :is(h1, h2, .section-label, .button, .landing-page__eyebrow),
 [data-arcade] :is(.invite-hero__code, .room-code-share__code) {
   font-family: var(--font-display);
   font-size-adjust: var(--display-adjust);
@@ -279,6 +279,14 @@
 }
 
 /* ─── Vote cards ──────────────────────────────────────────── */
+
+/* Some pixel faces make 2, 5 and the T-shirt size S look alike. */
+[data-arcade] :is(.vote-card__value, .vote-deck__selection) {
+  font-family: var(--font-sans);
+  font-size-adjust: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
 
 [data-arcade] .vote-card {
   border: 2px solid var(--color-border-strong);

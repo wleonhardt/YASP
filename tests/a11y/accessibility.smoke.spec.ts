@@ -68,6 +68,21 @@ test("room page basic state is free of detectable accessibility violations", asy
   await expectNoAccessibilityViolations(page);
 });
 
+test("cards and the confirmed vote keep the readable body font across themes", async ({ page }) => {
+  await createRoom(page);
+  const deck = page.locator(".vote-deck");
+  const bodyFont = await page.locator("body").evaluate((body) => getComputedStyle(body).fontFamily);
+  for (const value of ["2", "5"]) {
+    const card = deck.getByRole("button", { name: value, exact: true });
+    await expect(card.getByText(value, { exact: true })).toHaveCSS("font-family", bodyFont);
+    await card.click();
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    const selected = deck.getByRole("heading").getByText(value, { exact: true });
+    await expect(selected).toHaveCSS("font-family", bodyFont);
+    await expect(selected).toHaveCSS("font-size-adjust", "none");
+  }
+});
+
 test("transfer-host disclosure open state is free of detectable accessibility violations", async ({
   page,
   browser,
