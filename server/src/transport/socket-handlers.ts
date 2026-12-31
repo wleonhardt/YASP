@@ -35,7 +35,8 @@ import { TRUSTED_PROXY_HOP_COUNT } from "../config.js";
 import { now } from "../utils/time.js";
 import { logger } from "../utils/logger.js";
 
-type RoomActionAfterEffect = "autoReveal" | "cancelAutoReveal" | "syncRoomTimer" | "cancelRoomTimer" | "none";
+type RoomActionAfterEffect =
+  "autoReveal" | "cancelRoundTimers" | "syncRoomTimer" | "cancelRoomTimer" | "none";
 type Awaitable<T> = T | Promise<T>;
 
 type RoomServicePort = {
@@ -68,7 +69,7 @@ type RoomServicePort = {
   ): Awaitable<AckResult<{ room: Room }>>;
   clearVote(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
   revealVotes(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
-  autoRevealIfReady(roomId: RoomId): Awaitable<AckResult<{ room: Room; changed: boolean }>>;
+  autoRevealIfReady(roomId: RoomId, revision: number): Awaitable<AckResult<{ room: Room; changed: boolean }>>;
   resetRound(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
   reopenVoting(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
   nextRound(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
@@ -103,7 +104,7 @@ type RoomServicePort = {
   startTimer(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
   pauseTimer(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
   resetTimer(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
-  completeTimer(roomId: RoomId): Awaitable<AckResult<{ room: Room }>>;
+  completeTimer(roomId: RoomId, revision: number, endsAt: number): Awaitable<AckResult<{ room: Room }>>;
   honkTimer(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
   changeName(roomId: RoomId, sessionId: string, name: string): Awaitable<AckResult<{ room: Room }>>;
   changeRole(
@@ -174,10 +175,12 @@ async function evaluateAutoReveal(
   }
 
   if (roomService.allConnectedVotersVoted(room)) {
+    const revision = room.roundRevision;
     timerScheduler.scheduleAutoReveal(room.id, room.settings.autoRevealDelayMs, () => {
       runSocketTask(socketId, "auto_reveal_timer", async () => {
-        const result = await roomService.autoRevealIfReady(room.id);
+        const result = await roomService.autoRevealIfReady(room.id, revision);
         if (!result.ok || !result.data.changed) return;
+        timerScheduler.cancelRoomTimer(room.id);
         await roomStatePublisher.broadcastRoomState(room.id);
       });
     });
@@ -201,10 +204,12 @@ async function syncRoomTimer(
     return;
   }
 
-  const delayMs = Math.max(0, room.timer.endsAt - now());
+  const revision = room.roundRevision;
+  const endsAt = room.timer.endsAt;
+  const delayMs = Math.max(0, endsAt - now());
   timerScheduler.scheduleRoomTimer(roomId, delayMs, () => {
     runSocketTask(socketId, "room_timer", async () => {
-      const result = await roomService.completeTimer(roomId);
+      const result = await roomService.completeTimer(roomId, revision, endsAt);
       if (!result.ok) return;
 
       timerScheduler.cancelAutoReveal(roomId);
@@ -287,7 +292,7 @@ export function registerSocketHandlers(
           }
 
           ack?.({ ok: true, data: undefined });
-          if (afterEffect === "cancelAutoReveal") timerScheduler.cancelAutoReveal(input.roomId);
+          if (afterEffect === "cancelRoundTimers") timerScheduler.cancelRoom(input.roomId);
           if (afterEffect === "cancelRoomTimer") timerScheduler.cancelRoomTimer(input.roomId);
           await roomStatePublisher.broadcastRoomState(input.roomId);
           if (afterEffect === "autoReveal") {
@@ -414,10 +419,10 @@ export function registerSocketHandlers(
       roomService.submitArcadeScore(roomId, pid, i.roundNumber, i.score)
     );
     roomAction("clear_vote", (roomId, pid) => roomService.clearVote(roomId, pid), "autoReveal");
-    roomAction("reveal_votes", (roomId, pid) => roomService.revealVotes(roomId, pid), "cancelAutoReveal");
-    roomAction("reset_round", (roomId, pid) => roomService.resetRound(roomId, pid), "cancelAutoReveal");
-    roomAction("reopen_voting", (roomId, pid) => roomService.reopenVoting(roomId, pid), "cancelAutoReveal");
-    roomAction("next_round", (roomId, pid) => roomService.nextRound(roomId, pid), "cancelAutoReveal");
+    roomAction("reveal_votes", (roomId, pid) => roomService.revealVotes(roomId, pid), "cancelRoundTimers");
+    roomAction("reset_round", (roomId, pid) => roomService.resetRound(roomId, pid), "cancelRoundTimers");
+    roomAction("reopen_voting", (roomId, pid) => roomService.reopenVoting(roomId, pid), "cancelRoundTimers");
+    roomAction("next_round", (roomId, pid) => roomService.nextRound(roomId, pid), "cancelRoundTimers");
     roomAction("update_story_label", (roomId, pid, i: UpdateStoryLabelInput) =>
       roomService.updateStoryLabel(roomId, pid, i.label)
     );
@@ -433,7 +438,7 @@ export function registerSocketHandlers(
     roomAction(
       "start_next_story",
       (roomId, pid) => roomService.startNextStory(roomId, pid),
-      "cancelAutoReveal"
+      "cancelRoundTimers"
     );
     roomAction("transfer_moderator", (roomId, pid, i: TransferModeratorInput) =>
       roomService.transferModerator(roomId, pid, i.targetParticipantId)
@@ -458,7 +463,7 @@ export function registerSocketHandlers(
     roomAction(
       "change_deck",
       (roomId, pid, i: ChangeDeckInput) => roomService.changeDeck(roomId, pid, i.deck),
-      "cancelAutoReveal"
+      "cancelRoundTimers"
     );
     roomAction(
       "update_settings",

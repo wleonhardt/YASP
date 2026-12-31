@@ -124,8 +124,8 @@ export class AsyncRoomService {
     return this.withRoom(roomId, (service) => service.revealVotes(roomId, sessionId));
   }
 
-  autoRevealIfReady(roomId: RoomId): Promise<AckResult<{ room: Room; changed: boolean }>> {
-    return this.withRoom(roomId, (service) => service.autoRevealIfReady(roomId));
+  autoRevealIfReady(roomId: RoomId, revision: number): Promise<AckResult<{ room: Room; changed: boolean }>> {
+    return this.withRoom(roomId, (service) => service.autoRevealIfReady(roomId, revision));
   }
 
   resetRound(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
@@ -205,8 +205,8 @@ export class AsyncRoomService {
     return this.withRoom(roomId, (service) => service.resetTimer(roomId, sessionId));
   }
 
-  completeTimer(roomId: RoomId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.completeTimer(roomId));
+  completeTimer(roomId: RoomId, revision: number, endsAt: number): Promise<AckResult<{ room: Room }>> {
+    return this.withRoom(roomId, (service) => service.completeTimer(roomId, revision, endsAt));
   }
 
   honkTimer(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {

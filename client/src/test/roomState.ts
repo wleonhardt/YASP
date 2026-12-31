@@ -6,6 +6,7 @@ export function makePublicRoomState(overrides: Partial<PublicRoomState> = {}): P
   return {
     id: "ROOM01",
     roundNumber: 1,
+    roundRevision: 1,
     revealed: false,
     currentStoryLabel: null,
     storyQueue: [],

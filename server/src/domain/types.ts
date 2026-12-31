@@ -46,6 +46,7 @@ export type Room = {
   hasBeenActive: boolean;
   revealed: boolean;
   roundNumber: number;
+  roundRevision: number;
   currentStoryLabel: string | null;
   storyQueue: StoryAgendaItem[];
   title?: string;

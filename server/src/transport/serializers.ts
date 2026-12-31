@@ -44,6 +44,7 @@ export function serializeRoom(room: Room, selfSessionId: SessionId): PublicRoomS
     id: room.id,
     title: room.title,
     roundNumber: room.roundNumber,
+    roundRevision: room.roundRevision,
     revealed: room.revealed,
     currentStoryLabel: room.currentStoryLabel ?? null,
     storyQueue: room.storyQueue ?? [],

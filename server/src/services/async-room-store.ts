@@ -89,6 +89,7 @@ export function serializeRoom(room: Room): SerializedRoom {
 export function deserializeRoom(sr: SerializedRoom): Room {
   return {
     ...sr,
+    roundRevision: sr.roundRevision ?? 1,
     currentStoryLabel: sr.currentStoryLabel ?? null,
     storyQueue: sr.storyQueue ?? [],
     arcade: sr.arcade ?? { roundScores: {}, sessionTotals: {} },

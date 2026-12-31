@@ -91,6 +91,7 @@ export type PublicRoomState = {
   id: RoomId;
   title?: string;
   roundNumber: number;
+  roundRevision: number;
   revealed: boolean;
   currentStoryLabel: string | null;
   storyQueue: StoryAgendaItem[];

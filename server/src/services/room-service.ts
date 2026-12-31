@@ -89,7 +89,15 @@ function countRoomsModeratedBy(rooms: Iterable<Room>, sessionId: SessionId): num
   return count;
 }
 
+function resetCountdown(room: Room): void {
+  stopRoomTimer(room);
+  room.timer.remainingSeconds = room.timer.durationSeconds;
+  room.timer.completedAt = null;
+}
+
 function resetRoundState(room: Room): void {
+  room.roundRevision += 1;
+  resetCountdown(room);
   room.votes.clear();
   room.revealed = false;
 }
@@ -126,6 +134,10 @@ function revealRoomWithSnapshot(room: Room): void {
     return;
   }
 
+  room.roundRevision += 1;
+  // Timer expiry already installed the completed state. Manual and automatic
+  // reveals end a running or paused countdown without announcing expiry.
+  if (room.timer.completedAt === null) resetCountdown(room);
   room.revealed = true;
   appendSessionRoundSnapshot(room);
 }
@@ -218,6 +230,7 @@ export class RoomService {
       hasBeenActive: false,
       revealed: false,
       roundNumber: 1,
+      roundRevision: 1,
       currentStoryLabel: null,
       storyQueue: [],
       deck: resolveDeck(deckInput),
@@ -466,10 +479,15 @@ export class RoomService {
     return success({ room });
   }
 
-  autoRevealIfReady(roomId: RoomId): AckResult<{ room: Room; changed: boolean }> {
+  autoRevealIfReady(roomId: RoomId, revision: number): AckResult<{ room: Room; changed: boolean }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
-    if (room.revealed || !room.settings.autoReveal || !allConnectedVotersVoted(room)) {
+    if (
+      room.roundRevision !== revision ||
+      room.revealed ||
+      !room.settings.autoReveal ||
+      !allConnectedVotersVoted(room)
+    ) {
       return success({ room, changed: false });
     }
 
@@ -506,6 +524,8 @@ export class RoomService {
       return fail({ code: "NOT_ALLOWED", message: "Not allowed to re-open voting" });
     }
 
+    room.roundRevision += 1;
+    resetCountdown(room);
     room.revealed = false;
     if (room.sessionRounds.at(-1)?.roundNumber === room.roundNumber) {
       room.sessionRounds.pop();
@@ -773,10 +793,13 @@ export class RoomService {
     return success({ room });
   }
 
-  completeTimer(roomId: RoomId): AckResult<{ room: Room }> {
+  completeTimer(roomId: RoomId, revision: number, endsAt: number): AckResult<{ room: Room }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
 
+    if (room.roundRevision !== revision || !room.timer.running || room.timer.endsAt !== endsAt) {
+      return fail({ code: "NOT_ALLOWED", message: "This countdown is no longer active" });
+    }
     stopRoomTimer(room);
     room.timer.remainingSeconds = 0;
     room.timer.completedAt = now();

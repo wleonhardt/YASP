@@ -50,6 +50,7 @@ function makeRoom(id: string, overrides: Partial<Room> = {}): Room {
     hasBeenActive: false,
     revealed: false,
     roundNumber: 1,
+    roundRevision: 1,
     currentStoryLabel: null,
     storyQueue: [],
     deck: DEFAULT_DECKS.fibonacci,

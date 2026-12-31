@@ -1031,37 +1031,69 @@ describe("RoomService timer controls", () => {
     expect(updated.data.room.timer.remainingSeconds).toBe(10);
   });
 
-  it("marks timer completion correctly", () => {
-    const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
-    const roomId = create.data.room.id;
+  function timedRoom() {
+    const created = service.createRoom("s1", "sock", "Alice", "voter");
+    if (!created.ok) throw new Error(created.error.message);
+    const { room } = created.data;
+    expect(service.startTimer(room.id, "s1").ok).toBe(true);
+    const { endsAt } = room.timer;
+    if (endsAt === null) throw new Error("Missing deadline");
+    return { room, endsAt, revision: room.roundRevision };
+  }
 
-    service.startTimer(roomId, "s1");
-    const completed = service.completeTimer(roomId);
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
-    expect(completed.data.room.timer.running).toBe(false);
-    expect(completed.data.room.timer.remainingSeconds).toBe(0);
-    expect(completed.data.room.timer.completedAt).not.toBeNull();
-    expect(completed.data.room.revealed).toBe(true);
-    expect(completed.data.room.sessionRounds).toHaveLength(1);
-    expect(completed.data.room.sessionRounds[0]?.participants[0]?.vote).toBe(null);
+  it("completes exactly once for the current deadline", () => {
+    const { room, endsAt, revision } = timedRoom();
+    expect(service.completeTimer(room.id, revision, endsAt + 1).ok).toBe(false);
+    expect(room.revealed).toBe(false);
+    expect(service.completeTimer(room.id, revision, endsAt).ok).toBe(true);
+    expect(room.timer).toMatchObject({ running: false, remainingSeconds: 0, endsAt: null });
+    expect(room.timer.completedAt).not.toBeNull();
+    expect(room.revealed).toBe(true);
+    expect(service.completeTimer(room.id, revision, endsAt).ok).toBe(false);
+    expect(room.sessionRounds).toHaveLength(1);
   });
 
-  it("does not duplicate the reveal snapshot when a timer completes after manual reveal", () => {
-    const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
-    const roomId = create.data.room.id;
+  it.each(["advance", "story", "reopen", "reset"])("rejects an obsolete timer after %s", (action) => {
+    const { room, endsAt, revision } = timedRoom();
+    const id = room.id;
+    expect(service.castVote(id, "s1", "5").ok).toBe(true);
+    expect(service.revealVotes(id, "s1").ok).toBe(true);
+    expect(room.timer.running).toBe(false);
+    expect(service.completeTimer(id, revision, endsAt).ok).toBe(false);
+    expect(room.sessionRounds).toHaveLength(1);
+    if (action === "advance") expect(service.nextRound(id, "s1").ok).toBe(true);
+    if (action === "story") {
+      expect(service.addStoryAgendaItems(id, "s1", ["New story"]).ok).toBe(true);
+      expect(service.startNextStory(id, "s1").ok).toBe(true);
+    }
+    if (action === "reopen") expect(service.reopenVoting(id, "s1").ok).toBe(true);
+    if (action === "reset") expect(service.resetRound(id, "s1").ok).toBe(true);
+    expect(room.timer).toMatchObject({
+      running: false,
+      endsAt: null,
+      remainingSeconds: room.timer.durationSeconds,
+    });
+    expect(service.startTimer(id, "s1").ok).toBe(true);
+    expect(service.completeTimer(id, revision, endsAt).ok).toBe(false);
+    expect(room.timer.running).toBe(true);
+    expect(room.revealed).toBe(false);
+  });
 
-    service.castVote(roomId, "s1", "5");
-    service.startTimer(roomId, "s1");
-    const revealed = service.revealVotes(roomId, "s1");
-    expect(revealed.ok).toBe(true);
-    const completed = service.completeTimer(roomId);
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
-    expect(completed.data.room.sessionRounds).toHaveLength(1);
-    expect(completed.data.room.sessionRounds[0]?.participants[0]?.vote).toBe("5");
+  it("ignores an old auto-reveal job even if all voters have voted again", () => {
+    const { room, revision } = timedRoom();
+    expect(service.updateSettings(room.id, "s1", { autoReveal: true }).ok).toBe(true);
+    expect(service.resetRound(room.id, "s1").ok).toBe(true);
+    expect(service.castVote(room.id, "s1", "3").ok).toBe(true);
+    expect(service.autoRevealIfReady(room.id, revision)).toMatchObject({
+      ok: true,
+      data: { changed: false },
+    });
+    expect(room.revealed).toBe(false);
+    expect(service.autoRevealIfReady(room.id, room.roundRevision)).toMatchObject({
+      ok: true,
+      data: { changed: true },
+    });
+    expect(room.revealed).toBe(true);
   });
 
   it("rate-limits honk and keeps it moderator-only", () => {
