@@ -7,6 +7,24 @@
     "anonymous": "Anonym",
     "skipToContent": "Zum Inhalt springen"
   },
+  "roomErrors": {
+    "name": "Gib einen Namen mit 1 bis 30 Zeichen ein.",
+    "code": "Gib einen Raumcode mit 6 bis 10 Buchstaben oder Ziffern ein.",
+    "role": "Wähle eine gültige Rolle.",
+    "deck": "Wähle ein gültiges Kartenset.",
+    "vote": "Wähle eine Karte aus dem aktuellen Kartenset.",
+    "story": "Prüfe die Story und versuche es erneut.",
+    "spectators": "In diesem Raum sind keine Zuschauer erlaubt.",
+    "rename": "Namensänderungen sind in diesem Raum deaktiviert.",
+    "switchRole": "Rollenwechsel sind in diesem Raum deaktiviert.",
+    "denied": "Dir fehlt die Berechtigung für diese Aktion in diesem Raum.",
+    "revealed": "Die Stimmen wurden bereits aufgedeckt.",
+    "unrevealed": "Decke zuerst die Stimmen auf.",
+    "participant": "Diese Person ist nicht mehr im Raum.",
+    "limit": "Das Raumlimit ist erreicht. Versuche es später erneut.",
+    "busy": "Der Server ist ausgelastet. Versuche es gleich noch einmal.",
+    "fallback": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
   "language": {
     "label": "Sprache",
     "option": {

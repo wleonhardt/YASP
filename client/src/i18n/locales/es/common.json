@@ -7,6 +7,24 @@
     "anonymous": "Anónimo",
     "skipToContent": "Saltar al contenido"
   },
+  "roomErrors": {
+    "name": "Introduce un nombre de 1 a 30 caracteres.",
+    "code": "Introduce un código de sala de 6 a 10 letras o dígitos.",
+    "role": "Elige un rol válido.",
+    "deck": "Elige una baraja válida.",
+    "vote": "Elige una carta de la baraja actual.",
+    "story": "Revisa la historia y vuelve a intentarlo.",
+    "spectators": "Esta sala no admite espectadores.",
+    "rename": "Los cambios de nombre están desactivados en esta sala.",
+    "switchRole": "Los cambios de rol están desactivados en esta sala.",
+    "denied": "No tienes permiso para hacer eso en esta sala.",
+    "revealed": "Los votos ya se han revelado.",
+    "unrevealed": "Revela los votos primero.",
+    "participant": "Este participante ya no está en la sala.",
+    "limit": "Se ha alcanzado el límite de salas. Inténtalo más tarde.",
+    "busy": "El servidor está ocupado. Inténtalo en unos instantes.",
+    "fallback": "Algo ha salido mal. Vuelve a intentarlo."
+  },
   "language": {
     "label": "Idioma",
     "option": {

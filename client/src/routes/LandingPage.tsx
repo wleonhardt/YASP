@@ -18,6 +18,7 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBaseDeckLabel } from "../i18n/decks";
 import { getNextRovingValue } from "../lib/rovingFocus";
+import { roomErrorMessage } from "../i18n/roomErrors";
 import { useRoom } from "../hooks/useRoom";
 import { COFFEE_CARD_TOKEN, QUESTION_MARK_TOKEN } from "../lib/deckTokens";
 import { useSession } from "../hooks/useSession";
@@ -149,7 +150,7 @@ export function LandingPage() {
 
         {error && (
           <Banner tone="error" title={t("landing.errorTitle")}>
-            {error.message}
+            {roomErrorMessage(t, error.code)}
           </Banner>
         )}
 

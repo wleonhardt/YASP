@@ -7,6 +7,24 @@
     "anonymous": "匿名",
     "skipToContent": "跳至內容"
   },
+  "roomErrors": {
+    "name": "請輸入 1 到 30 個字元的名稱。",
+    "code": "請輸入由 6 到 10 個字母或數字組成的房間代碼。",
+    "role": "請選擇有效的角色。",
+    "deck": "請選擇有效的牌組。",
+    "vote": "請從目前的牌組中選擇一張牌。",
+    "story": "請檢查故事後再試一次。",
+    "spectators": "此房間不允許旁觀。",
+    "rename": "此房間不允許變更名稱。",
+    "switchRole": "此房間不允許切換角色。",
+    "denied": "你無權在此房間執行此操作。",
+    "revealed": "投票已揭曉。",
+    "unrevealed": "請先揭曉投票。",
+    "participant": "此參與者已離開房間。",
+    "limit": "已達房間數量上限，請稍後再試。",
+    "busy": "伺服器忙碌中，請稍後再試。",
+    "fallback": "發生錯誤，請再試一次。"
+  },
   "language": {
     "label": "語言",
     "option": {

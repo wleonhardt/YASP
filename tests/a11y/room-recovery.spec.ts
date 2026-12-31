@@ -435,3 +435,14 @@ test("mobile settings expose volume and moderator controls across reveal", async
     }
   }
 });
+
+test("German room entry uses translated server failures", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("yasp.locale", "de"));
+  await page.goto("/");
+  await page.getByLabel("Anzeigename").fill("Ada");
+  await page.getByText("Raum beitreten", { exact: true }).click();
+  await page.getByLabel("Raumcode").fill("ZZZZZZ");
+  await button(page, "Raum beitreten").click();
+  await expect(page.getByText("Räume sind temporär. Dieser Raum existiert nicht mehr.")).toBeVisible();
+  await expect(page.getByText("Room not found")).toHaveCount(0);
+});

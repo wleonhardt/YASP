@@ -22,6 +22,7 @@ import { VoteDeck } from "../components/VoteDeck";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useServerClockOffset } from "../hooks/useServerClockOffset";
 import { getNextRovingValue } from "../lib/rovingFocus";
+import { roomErrorMessage } from "../i18n/roomErrors";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../hooks/useSession";
 import { useSocket } from "../hooks/useSocket";
@@ -396,14 +397,14 @@ export function RoomPage() {
       return;
     }
 
-    const errorKey = `${error.code}:${error.message}`;
+    const errorKey = `${error.code}:${roomErrorMessage(t, error.code)}`;
     if (lastErrorKey.current === errorKey) {
       return;
     }
 
     lastErrorKey.current = errorKey;
-    showToast("error", error.message);
-  }, [error, joinFailure, showToast]);
+    showToast("error", roomErrorMessage(t, error.code));
+  }, [error, joinFailure, showToast, t]);
 
   const [advancing, setAdvancing] = useState(false);
   const actionsDisabled =
@@ -925,7 +926,7 @@ export function RoomPage() {
 
         {error?.code === "NOT_ALLOWED" && (
           <Banner tone="warning" title={t("room.actionBlocked")}>
-            {error.message}
+            {roomErrorMessage(t, error.code)}
           </Banner>
         )}
 

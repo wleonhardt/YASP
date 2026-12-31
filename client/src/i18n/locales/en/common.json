@@ -7,6 +7,24 @@
     "anonymous": "Anonymous",
     "skipToContent": "Skip to content"
   },
+  "roomErrors": {
+    "name": "Enter a name with 1 to 30 characters.",
+    "code": "Enter a room code with 6 to 10 letters or digits.",
+    "role": "Choose a valid role.",
+    "deck": "Choose a valid deck.",
+    "vote": "Choose a card from the current deck.",
+    "story": "Check the story and try again.",
+    "spectators": "This room does not allow spectators.",
+    "rename": "Name changes are disabled in this room.",
+    "switchRole": "Role switching is disabled in this room.",
+    "denied": "You don’t have permission to do that in this room.",
+    "revealed": "The votes have already been revealed.",
+    "unrevealed": "Reveal the votes first.",
+    "participant": "This participant is no longer in the room.",
+    "limit": "The room limit has been reached. Try again later.",
+    "busy": "The server is busy. Try again shortly.",
+    "fallback": "Something went wrong. Please try again."
+  },
   "language": {
     "label": "Language",
     "option": {

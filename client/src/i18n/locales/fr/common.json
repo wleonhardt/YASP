@@ -7,6 +7,24 @@
     "anonymous": "Anonyme",
     "skipToContent": "Aller au contenu"
   },
+  "roomErrors": {
+    "name": "Saisissez un nom de 1 à 30 caractères.",
+    "code": "Saisissez un code de salle de 6 à 10 lettres ou chiffres.",
+    "role": "Choisissez un rôle valide.",
+    "deck": "Choisissez un jeu de cartes valide.",
+    "vote": "Choisissez une carte du jeu actuel.",
+    "story": "Vérifiez la story et réessayez.",
+    "spectators": "Cette salle n’accepte pas les spectateurs.",
+    "rename": "Les changements de nom sont désactivés dans cette salle.",
+    "switchRole": "Les changements de rôle sont désactivés dans cette salle.",
+    "denied": "Vous n’avez pas l’autorisation de faire cela dans cette salle.",
+    "revealed": "Les votes ont déjà été révélés.",
+    "unrevealed": "Révélez d’abord les votes.",
+    "participant": "Cette personne n’est plus dans la salle.",
+    "limit": "Le nombre maximal de salles est atteint. Réessayez plus tard.",
+    "busy": "Le serveur est occupé. Réessayez dans un instant.",
+    "fallback": "Une erreur est survenue. Veuillez réessayer."
+  },
   "language": {
     "label": "Langue",
     "option": {

@@ -87,12 +87,6 @@ export function useRoom(socket: Socket, sessionId: string) {
         result = noReply();
       }
       if (socket.id !== id) return noReply();
-      if (!result.ok && result.error.code === "STALE_ROUND") {
-        result = { ok: false, error: { code: "STALE_ROUND", message: i18n.t("room.staleRound") } };
-      }
-      if (!result.ok && result.error.code === "ROOM_FULL") {
-        result = { ok: false, error: { code: "ROOM_FULL", message: i18n.t("room.roomFull") } };
-      }
       return surfaceAckError(result);
     },
     [socket, surfaceAckError]
