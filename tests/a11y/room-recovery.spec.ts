@@ -243,11 +243,18 @@ test("storage write failures allow quiet entry and preserve moderator identity",
   await expect(page.getByRole("dialog", { name: "Press Start" })).toHaveCount(0);
 });
 
+// Socket.IO supplies a variable query string. Match the test server and path exactly.
+function roomSocketMatcher() {
+  const endpoint = new URL("/socket.io/", test.info().project.use.baseURL);
+  endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
+  return (url: URL) => url.origin === endpoint.origin && url.pathname === endpoint.pathname;
+}
+
 // Alter just the first Socket.IO command. The handshake, later commands,
 // disconnect and broadcasts still exercise the real local server.
 async function interceptFirst(page: Page, command: "create_room" | "join_room", failure: "full" | "drop") {
   let count = 0;
-  await page.routeWebSocket(/\/socket\.io\//, (ws) => {
+  await page.routeWebSocket(roomSocketMatcher(), (ws) => {
     const server = ws.connectToServer();
     ws.onMessage((message) => {
       const packet = typeof message === "string" ? /^42(\d+)\["(\w+)",/.exec(message) : null;
@@ -674,10 +681,11 @@ test("Effects Off skips the round wipe without a reduced-motion override", async
 });
 
 function observeRoomTraffic(page: Page) {
+  const isRoomSocket = roomSocketMatcher();
   const connections: string[][] = [];
   const reports: number[] = [];
   page.on("websocket", (socket) => {
-    if (!socket.url().includes("/socket.io/")) return;
+    if (!isRoomSocket(new URL(socket.url()))) return;
     const membership: string[] = [];
     connections.push(membership);
     socket.on("framesent", ({ payload }) => {
