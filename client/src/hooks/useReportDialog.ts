@@ -67,7 +67,11 @@ export function useReportDialog(
     };
 
     const handlePointerDown = (event: MouseEvent) => {
-      if (event.target instanceof Node && !modalRef.current?.contains(event.target)) onClose();
+      if (event.target instanceof Node && !modalRef.current?.contains(event.target)) {
+        // The browser would otherwise focus the backdrop after we restore the trigger.
+        event.preventDefault();
+        onClose();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("mousedown", handlePointerDown);
