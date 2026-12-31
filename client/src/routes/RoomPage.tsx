@@ -23,6 +23,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useServerClockOffset } from "../hooks/useServerClockOffset";
 import { getNextRovingValue } from "../lib/rovingFocus";
 import { roomErrorMessage } from "../i18n/roomErrors";
+import { RoomChanges } from "../components/RoomChanges";
 import { useRoom } from "../hooks/useRoom";
 import { useSession } from "../hooks/useSession";
 import { useSocket } from "../hooks/useSocket";
@@ -69,6 +70,9 @@ export function RoomPage() {
     joining,
     joinRoom,
     leaveRoom,
+    changeName,
+    changeRole,
+    changeDeck,
     castVote,
     clearVote,
     revealVotes,
@@ -872,6 +876,15 @@ export function RoomPage() {
         roomCodeCopyEnabled={!inviteHeroVisible}
         moderatorDrawerOpen={moderatorDrawerOpen}
         onModeratorDrawerOpenChange={setModeratorDrawerOpen}
+        roomChanges={
+          <RoomChanges
+            state={state}
+            disabled={actionsDisabled}
+            changeName={changeName}
+            changeRole={changeRole}
+            changeDeck={changeDeck}
+          />
+        }
         moderatorControls={
           <ModeratorControls
             compact

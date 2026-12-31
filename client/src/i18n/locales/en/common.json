@@ -25,6 +25,15 @@
     "busy": "The server is busy. Try again shortly.",
     "fallback": "Something went wrong. Please try again."
   },
+  "roomChanges": {
+    "title": "Your room options",
+    "rename": "Save name",
+    "switchRole": "Switch role",
+    "changeDeck": "Change deck",
+    "removeVote": "Becoming a spectator removes your vote.",
+    "reset": "Changing the deck clears everyone’s votes and resets the timer.",
+    "saved": "Change saved."
+  },
   "language": {
     "label": "Language",
     "option": {

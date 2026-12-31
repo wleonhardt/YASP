@@ -25,6 +25,15 @@
     "busy": "El servidor está ocupado. Inténtalo en unos instantes.",
     "fallback": "Algo ha salido mal. Vuelve a intentarlo."
   },
+  "roomChanges": {
+    "title": "Tus opciones de sala",
+    "rename": "Guardar nombre",
+    "switchRole": "Cambiar rol",
+    "changeDeck": "Cambiar baraja",
+    "removeVote": "Pasar a espectador elimina tu voto.",
+    "reset": "Cambiar la baraja borra todos los votos y reinicia el temporizador.",
+    "saved": "Cambio guardado."
+  },
   "language": {
     "label": "Idioma",
     "option": {

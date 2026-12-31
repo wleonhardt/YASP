@@ -446,3 +446,62 @@ test("German room entry uses translated server failures", async ({ page }) => {
   await expect(page.getByText("Räume sind temporär. Dieser Raum existiert nicht mehr.")).toBeVisible();
   await expect(page.getByText("Room not found")).toHaveCount(0);
 });
+
+test("room options follow live permissions and apply changes to both tabs", async ({ page, browser }) => {
+  const guest = await browser.newContext({
+    storageState: await page.context().storageState(),
+    reducedMotion: "reduce",
+    viewport: { width: 375, height: 667 },
+  });
+  try {
+    await create(page);
+    const voter = await guest.newPage();
+    await join(voter, page.url());
+    await button(voter, "100").click();
+    await preferences(voter).click();
+    const panel = voter.getByRole("dialog", { name: "Session preferences" });
+    await panel.getByText("Your room options").click();
+    const deck = panel.getByRole("combobox", { name: "Deck", exact: true });
+    const role = panel.getByRole("combobox", { name: "Role", exact: true });
+    const name = panel.getByRole("textbox", { name: "Display name" });
+    await expect(deck).toHaveCount(0);
+    await name.fill("Bea");
+    await button(voter, "Save name").click();
+    await expect(page.getByText("Bea", { exact: true })).toBeVisible();
+    await role.selectOption("spectator");
+    await expect(button(voter, "Switch role")).toHaveAccessibleDescription(/removes your vote/);
+    await button(voter, "Switch role").click();
+    await expect(button(voter, "100")).toBeDisabled();
+    await role.selectOption("voter");
+    await button(voter, "Switch role").click();
+    await expect(button(voter, "100")).toBeEnabled();
+    await voter.keyboard.press("Escape");
+    await button(voter, "100").click();
+    await expect(button(voter, "100")).toHaveAttribute("aria-pressed", "true");
+    await preferences(voter).click();
+    await panel.getByText("Your room options").click();
+
+    await button(page, "Moderator controls").click();
+    const drawer = page.getByRole("dialog", { name: "Moderator controls" });
+    await drawer.getByRole("button", { name: /Room settings/ }).click();
+    await drawer.getByRole("combobox", { name: /Deck changes/ }).selectOption("anyone");
+    await expect(deck).toBeEnabled();
+    await drawer.getByRole("checkbox", { name: "Allow name changes" }).click();
+    await expect(name).toHaveCount(0);
+    await drawer.getByRole("checkbox", { name: "Allow role switching" }).click();
+    await expect(role).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await deck.selectOption("fibonacci");
+    await expect(button(voter, "Change deck")).toHaveAccessibleDescription(/clears everyone/);
+    await expect(button(voter, "100")).toHaveAttribute("aria-pressed", "true");
+    await button(voter, "Change deck").click();
+    await expect(button(page, "21")).toBeEnabled();
+    await expect(button(voter, "100")).toHaveCount(0);
+    await voter.keyboard.press("Escape");
+    await voter.reload();
+    await expect(button(voter, "21")).toBeEnabled();
+    await expect(page.getByText("Bea", { exact: true })).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+});

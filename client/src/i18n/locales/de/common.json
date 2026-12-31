@@ -25,6 +25,15 @@
     "busy": "Der Server ist ausgelastet. Versuche es gleich noch einmal.",
     "fallback": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
+  "roomChanges": {
+    "title": "Deine Raumoptionen",
+    "rename": "Namen speichern",
+    "switchRole": "Rolle wechseln",
+    "changeDeck": "Kartenset wechseln",
+    "removeVote": "Beim Wechsel zum Zuschauer wird deine Stimme entfernt.",
+    "reset": "Ein Wechsel des Kartensets löscht alle Stimmen und setzt den Timer zurück.",
+    "saved": "Änderung gespeichert."
+  },
   "language": {
     "label": "Sprache",
     "option": {

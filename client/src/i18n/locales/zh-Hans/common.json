@@ -25,6 +25,15 @@
     "busy": "服务器繁忙，请稍后重试。",
     "fallback": "出现错误，请重试。"
   },
+  "roomChanges": {
+    "title": "你的房间选项",
+    "rename": "保存名称",
+    "switchRole": "切换角色",
+    "changeDeck": "更换牌组",
+    "removeVote": "切换为旁观者将删除你的投票。",
+    "reset": "更换牌组将清除所有人的投票并重置计时器。",
+    "saved": "更改已保存。"
+  },
   "language": {
     "label": "语言",
     "option": {

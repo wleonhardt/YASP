@@ -43,6 +43,21 @@ function renderRoom(socket: ReturnType<typeof createSocketMock>) {
 }
 
 describe("useRoom", () => {
+  it("sends participant changes and scopes deck changes to the active round revision", async () => {
+    const socket = createSocketMock();
+    const { result } = renderRoom(socket);
+    await act(async () => {
+      await result.current.changeName("ROOM01", "Ada");
+      await result.current.changeRole("ROOM01", "spectator");
+      await result.current.changeDeck("ROOM01", { type: "fibonacci" });
+    });
+    expect(socket.emitWithAck.mock.calls).toEqual([
+      ["change_name", { roomId: "ROOM01", name: "Ada" }],
+      ["change_role", { roomId: "ROOM01", role: "spectator" }],
+      ["change_deck", { roomId: "ROOM01", deck: { type: "fibonacci" }, roundRevision: 7 }],
+    ]);
+  });
+
   it("emits submit_arcade_score with the expected payload", () => {
     const socket = createSocketMock();
     const { result } = renderRoom(socket);

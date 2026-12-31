@@ -25,6 +25,15 @@
     "busy": "서버가 사용 중입니다. 잠시 후 다시 시도하세요.",
     "fallback": "오류가 발생했습니다. 다시 시도하세요."
   },
+  "roomChanges": {
+    "title": "내 방 옵션",
+    "rename": "이름 저장",
+    "switchRole": "역할 전환",
+    "changeDeck": "덱 변경",
+    "removeVote": "관전자로 전환하면 내 투표가 삭제됩니다.",
+    "reset": "덱을 변경하면 모든 투표가 삭제되고 타이머가 초기화됩니다.",
+    "saved": "변경 사항을 저장했습니다."
+  },
   "language": {
     "label": "언어",
     "option": {

@@ -25,6 +25,15 @@
     "busy": "Le serveur est occupé. Réessayez dans un instant.",
     "fallback": "Une erreur est survenue. Veuillez réessayer."
   },
+  "roomChanges": {
+    "title": "Vos options dans la salle",
+    "rename": "Enregistrer le nom",
+    "switchRole": "Changer de rôle",
+    "changeDeck": "Changer de jeu de cartes",
+    "removeVote": "Passer en mode spectateur supprime votre vote.",
+    "reset": "Changer de jeu de cartes efface tous les votes et réinitialise le minuteur.",
+    "saved": "Modification enregistrée."
+  },
   "language": {
     "label": "Langue",
     "option": {

@@ -25,6 +25,15 @@
     "busy": "O servidor está ocupado. Tente novamente em instantes.",
     "fallback": "Algo deu errado. Tente novamente."
   },
+  "roomChanges": {
+    "title": "Suas opções da sala",
+    "rename": "Salvar nome",
+    "switchRole": "Trocar função",
+    "changeDeck": "Trocar baralho",
+    "removeVote": "Ao se tornar espectador, seu voto será removido.",
+    "reset": "Trocar o baralho apaga todos os votos e redefine o temporizador.",
+    "saved": "Alteração salva."
+  },
   "language": {
     "label": "Idioma",
     "option": {

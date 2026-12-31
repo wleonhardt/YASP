@@ -1917,6 +1917,28 @@ select.input {
   font-size: var(--text-meta);
 }
 
+.room-changes summary {
+  padding-block: var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.room-changes__field {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.room-changes__field .input {
+  min-width: 0;
+  width: 100%;
+}
+
+.room-changes__field .button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .room-utility__section .connection-badge {
   width: fit-content;
   background: rgba(8, 12, 20, 0.7);

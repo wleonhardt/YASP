@@ -44,6 +44,7 @@ function GearIcon() {
 type Props = {
   status: ConnectionStatus;
   compatibilityMode?: boolean;
+  roomChanges?: ReactNode;
   moderatorControls?: ReactNode;
   moderatorControlsDisabled?: boolean;
   moderatorDrawerOpen?: boolean;
@@ -53,6 +54,7 @@ type Props = {
 export function RoomUtilityMenu({
   status,
   compatibilityMode = false,
+  roomChanges,
   moderatorControls = null,
   moderatorControlsDisabled = false,
   moderatorDrawerOpen: controlledDrawerOpen,
@@ -279,6 +281,7 @@ export function RoomUtilityMenu({
                 </button>
               </div>
 
+              {roomChanges}
               <ArcadeSoundSettings />
 
               {moderatorControls ? (

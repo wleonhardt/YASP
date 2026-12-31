@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import type {
   PublicRoomState,
+  ChangeNameInput,
+  ChangeRoleInput,
   AckResult,
   ServerErrorEvent,
   ParticipantRole,
@@ -178,6 +180,20 @@ export function useRoom(socket: Socket, sessionId: string) {
     [emitAck, roundRevision]
   );
 
+  const changeName = useCallback(
+    (roomId: string, name: string) => emitAck("change_name", { roomId, name } satisfies ChangeNameInput),
+    [emitAck]
+  );
+  const changeRole = useCallback(
+    (roomId: string, role: ParticipantRole) =>
+      emitAck("change_role", { roomId, role } satisfies ChangeRoleInput),
+    [emitAck]
+  );
+  const changeDeck = useCallback(
+    (roomId: string, deck: DeckInput) => emitRoundAck("change_deck", { roomId, deck }),
+    [emitRoundAck]
+  );
+
   const castVote = useCallback(
     async (roomId: string, value: string): Promise<AckResult> => {
       return emitRoundAck("cast_vote", { roomId, value });
@@ -322,6 +338,9 @@ export function useRoom(socket: Socket, sessionId: string) {
     createRoom,
     joinRoom,
     leaveRoom,
+    changeName,
+    changeRole,
+    changeDeck,
     castVote,
     clearVote,
     revealVotes,

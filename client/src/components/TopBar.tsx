@@ -13,6 +13,7 @@ type Props = {
   compatibilityMode: boolean;
   onLeave: () => void;
   onCopyFeedback: (intent: "success" | "error", message: string) => void;
+  roomChanges?: ReactNode;
   moderatorControls?: ReactNode;
   moderatorDrawerOpen?: boolean;
   onModeratorDrawerOpenChange?: (open: boolean) => void;
@@ -26,6 +27,7 @@ export function TopBar({
   compatibilityMode,
   onLeave,
   onCopyFeedback,
+  roomChanges,
   moderatorControls = null,
   moderatorDrawerOpen,
   onModeratorDrawerOpenChange,
@@ -68,6 +70,7 @@ export function TopBar({
         <RoomUtilityMenu
           status={connectionStatus}
           compatibilityMode={compatibilityMode}
+          roomChanges={roomChanges}
           moderatorControls={showModeratorDrawer ? moderatorControls : null}
           moderatorControlsDisabled={disabled}
           moderatorDrawerOpen={moderatorDrawerOpen}
