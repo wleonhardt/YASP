@@ -280,12 +280,34 @@
 
 /* ─── Vote cards ──────────────────────────────────────────── */
 
-/* Some pixel faces make 2, 5 and the T-shirt size S look alike. */
-[data-arcade] :is(.vote-card__value, .vote-deck__selection) {
+[data-arcade] :is(.vote-deck__symbol, .vote-deck__label) {
   font-family: var(--font-sans);
   font-size-adjust: none;
-  font-variant-numeric: tabular-nums;
   letter-spacing: normal;
+}
+
+/* Press Start 2P has a flat base on 2 and a square top on 5, distinct from S. */
+[data-arcade] .vote-deck__symbol {
+  font-family: "Press Start 2P", var(--font-sans);
+  font-weight: 400;
+}
+
+[data-arcade] h2 .vote-deck__symbol {
+  font-size: 0.8em;
+  vertical-align: -0.1em;
+}
+
+/* Whole multiples of the font's 8-pixel grid keep the steps crisp. */
+[data-arcade] .vote-card__value .vote-deck__symbol {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+@media (max-width: 720px) {
+  [data-arcade] .vote-card__value .vote-deck__symbol {
+    font-size: 1rem;
+  }
 }
 
 [data-arcade] .vote-card {

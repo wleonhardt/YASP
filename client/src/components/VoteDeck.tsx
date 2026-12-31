@@ -15,6 +15,11 @@ type Props = {
 
 const HIDE_SHORTCUTS_QUERY = "(hover: none), (pointer: coarse), (max-width: 720px)";
 
+// Three pixel glyphs fit on one line even on the narrowest cards.
+function voteValueClass(token: string) {
+  return token !== COFFEE_CARD_TOKEN && token.length <= 3 ? "vote-deck__symbol" : "vote-deck__label";
+}
+
 export function VoteDeck({ state, selectedCard, onVote, onClearVote, disabled }: Props) {
   const { t } = useTranslation();
   const headingId = useId();
@@ -44,7 +49,7 @@ export function VoteDeck({ state, selectedCard, onVote, onClearVote, disabled }:
   const voteLabel = selectedCard ? (
     <>
       <span>{t("room.yourVote")}: </span>
-      <DeckToken token={selectedCard} className="vote-deck__selection" />
+      <DeckToken token={selectedCard} className={voteValueClass(selectedCard)} />
     </>
   ) : isVoter ? (
     t("room.chooseCard")
@@ -89,7 +94,7 @@ export function VoteDeck({ state, selectedCard, onVote, onClearVote, disabled }:
               aria-describedby={isVoter && !state.revealed && showShortcutHint ? shortcutHintId : undefined}
             >
               <span className="vote-card__value">
-                <DeckToken token={card} variant="card" />
+                <DeckToken token={card} variant="card" className={voteValueClass(card)} />
               </span>
             </button>
           );

@@ -31,9 +31,9 @@
 
 ## Done
 
-- Vote cards and the value beside “Your vote” use Inter across arcade
-  themes. The themed heading remains. The browser suite checks the 2 and
-  5 cards and their confirmed values in all ten themes.
+- Arcade vote cards and the value beside “Your vote” use Press Start 2P
+  for short values. The browser suite checks 2, 5, S, XXL and a longer
+  custom label on both the cards and the heading in all ten themes.
 
 - Phase 5 closes [all 40 review findings](review-remediation.md#phase-5-verification)
   on `fix/review-rounds-and-sessions`. Leave and expiry clear game scores,
