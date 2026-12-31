@@ -105,40 +105,46 @@ export function LandingPage() {
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSubmitIdentity) {
+    if (!canSubmitIdentity || pendingAction) {
       return;
     }
 
     setPendingAction("create");
-    setStoredDisplayName(name.trim());
-    setStoredRole(role);
+    try {
+      setStoredDisplayName(name.trim());
+      setStoredRole(role);
 
-    const deckInputToSend = deckOverride ?? { type: deckType };
-    const result = await createRoom(name.trim(), role, deckInputToSend);
-    setPendingAction(null);
+      const deckInputToSend = deckOverride ?? { type: deckType };
+      const result = await createRoom(name.trim(), role, deckInputToSend);
 
-    if (result.ok) {
-      navigate(`/r/${result.data.roomId}`, { state: { role } });
+      if (result.ok) {
+        navigate(`/r/${result.data.roomId}`, { state: { role } });
+      }
+    } finally {
+      setPendingAction(null);
     }
   }
 
   async function handleJoin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSubmitIdentity || !joinRoomId.trim()) {
+    if (!canSubmitIdentity || pendingAction || !joinRoomId.trim()) {
       return;
     }
 
     const normalizedRoomId = joinRoomId.trim().toUpperCase();
 
     setPendingAction("join");
-    setStoredDisplayName(name.trim());
-    setStoredRole(role);
+    try {
+      setStoredDisplayName(name.trim());
+      setStoredRole(role);
 
-    const result = await joinRoom(normalizedRoomId, name.trim(), role);
-    setPendingAction(null);
+      const result = await joinRoom(normalizedRoomId, name.trim(), role);
 
-    if (result.ok) {
-      navigate(`/r/${normalizedRoomId}`, { state: { role } });
+      if (result.ok) {
+        navigate(`/r/${normalizedRoomId}`, { state: { role } });
+      }
+    } finally {
+      setPendingAction(null);
     }
   }
 

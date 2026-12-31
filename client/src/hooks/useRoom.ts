@@ -11,30 +11,54 @@ import type {
 } from "@yasp/shared";
 import type { CreateRoomOutput, JoinRoomOutput, DeckInput } from "@yasp/shared";
 
+import i18n from "../i18n";
+
+const ACK_TIMEOUT_MS = 8000;
+
+function noReply(): AckResult<never> {
+  return { ok: false, error: { code: "ACK_TIMEOUT", message: i18n.t("room.noReply") } };
+}
+
 export function useRoom(socket: Socket, sessionId: string) {
   const [roomState, setRoomState] = useState<PublicRoomState | null>(null);
   const [error, setError] = useState<ServerErrorEvent | null>(null);
   const [sessionReplaced, setSessionReplaced] = useState(false);
+  const [joinedSocketId, setJoinedSocketId] = useState<string>();
+  const [joiningSocketId, setJoiningSocketId] = useState<string>();
+  const joinAttempt = useRef(0);
+  const stateSequence = useRef(0);
   /** The last mini-game score the server has not confirmed. */
   const unsavedScore = useRef<SubmitArcadeScoreInput | null>(null);
 
   useEffect(() => {
     const onRoomState = (state: PublicRoomState) => {
+      stateSequence.current += 1;
       setRoomState(state);
+      setJoinedSocketId(socket.id);
       setError(null);
     };
 
     const onServerError = (err: ServerErrorEvent) => {
       if (err.code === "SESSION_REPLACED") {
+        joinAttempt.current += 1;
+        setJoiningSocketId(undefined);
         setSessionReplaced(true);
       }
       setError(err);
     };
 
+    const onDisconnect = () => {
+      setJoinedSocketId(undefined);
+      setJoiningSocketId(undefined);
+      joinAttempt.current += 1;
+    };
+    socket.on("disconnect", onDisconnect);
     socket.on("room_state", onRoomState);
     socket.on("server_error", onServerError);
 
     return () => {
+      joinAttempt.current += 1;
+      socket.off("disconnect", onDisconnect);
       socket.off("room_state", onRoomState);
       socket.off("server_error", onServerError);
     };
@@ -51,12 +75,25 @@ export function useRoom(socket: Socket, sessionId: string) {
   }, []);
 
   const emitAck = useCallback(
-    <T = undefined>(event: string, payload: unknown): Promise<AckResult<T>> => {
-      return new Promise((resolve) => {
-        socket.emit(event, payload, (result: AckResult<T>) => {
-          resolve(surfaceAckError(result));
-        });
-      });
+    async <T = undefined>(event: string, payload: unknown): Promise<AckResult<T>> => {
+      // Socket.IO otherwise buffers commands across a disconnect and flushes
+      // them before the room has been rejoined. Timed acks also settle on disconnect.
+      if (!socket.connected) return surfaceAckError(noReply());
+      const id = socket.id;
+      let result: AckResult<T>;
+      try {
+        result = (await socket.timeout(ACK_TIMEOUT_MS).emitWithAck(event, payload)) as AckResult<T>;
+      } catch {
+        result = noReply();
+      }
+      if (socket.id !== id) return noReply();
+      if (!result.ok && result.error.code === "STALE_ROUND") {
+        result = { ok: false, error: { code: "STALE_ROUND", message: i18n.t("room.staleRound") } };
+      }
+      if (!result.ok && result.error.code === "ROOM_FULL") {
+        result = { ok: false, error: { code: "ROOM_FULL", message: i18n.t("room.roomFull") } };
+      }
+      return surfaceAckError(result);
     },
     [socket, surfaceAckError]
   );
@@ -80,7 +117,7 @@ export function useRoom(socket: Socket, sessionId: string) {
   /** Fails quietly: a lost mini-game score is not worth an error banner. */
   const sendUnsavedScore = useCallback(() => {
     const input = unsavedScore.current;
-    if (input) {
+    if (input && socket.connected) {
       socket.emit("submit_arcade_score", input, (result: AckResult) => {
         if (result.ok && unsavedScore.current === input) {
           unsavedScore.current = null;
@@ -95,20 +132,32 @@ export function useRoom(socket: Socket, sessionId: string) {
       displayName: string,
       role: ParticipantRole
     ): Promise<AckResult<JoinRoomOutput>> => {
-      setSessionReplaced(false);
-      const result = await emitAck<JoinRoomOutput>("join_room", {
-        roomId,
-        sessionId,
-        displayName,
-        requestedRole: role,
-      });
-      if (result.ok) {
-        // A score sent while the connection was down is refused until the room is rejoined.
-        sendUnsavedScore();
+      const attempt = ++joinAttempt.current;
+      const before = stateSequence.current;
+      setJoiningSocketId(socket.id);
+      setError(null);
+      try {
+        const result = await emitAck<JoinRoomOutput>("join_room", {
+          roomId,
+          sessionId,
+          displayName,
+          requestedRole: role,
+        });
+        if (attempt !== joinAttempt.current) return noReply();
+        if (result.ok) {
+          // A broadcast can arrive in the same event loop turn as the ack.
+          if (before === stateSequence.current) setRoomState(result.data.state);
+          setJoinedSocketId(socket.id);
+          setSessionReplaced(false);
+          setError(null);
+          sendUnsavedScore();
+        }
+        return result;
+      } finally {
+        if (attempt === joinAttempt.current) setJoiningSocketId(undefined);
       }
-      return result;
     },
-    [emitAck, sendUnsavedScore, sessionId]
+    [emitAck, sendUnsavedScore, sessionId, socket]
   );
 
   const leaveRoom = useCallback(
@@ -127,7 +176,7 @@ export function useRoom(socket: Socket, sessionId: string) {
       if (roundRevision === undefined) {
         return Promise.resolve({
           ok: false,
-          error: { code: "STALE_ROUND", message: "Waiting for room state" },
+          error: { code: "STALE_ROUND", message: i18n.t("room.staleRound") },
         });
       }
       return emitAck(event, { ...input, roundRevision });
@@ -274,6 +323,8 @@ export function useRoom(socket: Socket, sessionId: string) {
     roomState,
     error,
     sessionReplaced,
+    joining: Boolean(joiningSocketId && joiningSocketId === socket.id),
+    joined: Boolean(socket.connected && joinedSocketId && joinedSocketId === socket.id && !sessionReplaced),
     createRoom,
     joinRoom,
     leaveRoom,

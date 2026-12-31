@@ -71,6 +71,8 @@ export function RoomPage() {
     roomState,
     error,
     sessionReplaced,
+    joined,
+    joining,
     joinRoom,
     leaveRoom,
     castVote,
@@ -94,7 +96,7 @@ export function RoomPage() {
     updateSettings,
   } = useRoom(connection.socket, sessionId);
 
-  const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const selectedCard = roomState?.me.ownVote ?? null;
   const [needsManualJoin, setNeedsManualJoin] = useState(false);
   const [joinName, setJoinName] = useState(storedName || "");
   const [joinRole, setJoinRole] = useState<ParticipantRole>("voter");
@@ -109,24 +111,28 @@ export function RoomPage() {
   const [timerStripActivated, setTimerStripActivated] = useState(false);
   const [moderatorDrawerOpen, setModeratorDrawerOpen] = useState(false);
 
-  const roomTitle = roomUnavailable
-    ? t("documentTitle.roomUnavailable")
-    : roomState
-      ? t("documentTitle.roomRound", {
-          roomId,
-          roundNumber: roomState.roundNumber,
-          revealedSuffix: roomState.revealed ? t("documentTitle.revealedSuffix") : "",
-        })
-      : needsManualJoin
-        ? t("documentTitle.join", { roomId })
-        : t("documentTitle.joining", { roomId });
+  const joinFailure =
+    !joined && !sessionReplaced && (error?.code === "ROOM_FULL" || error?.code === "ACK_TIMEOUT")
+      ? error.code
+      : null;
+  const roomTitle =
+    roomUnavailable || joinFailure
+      ? t("documentTitle.roomUnavailable")
+      : roomState
+        ? t("documentTitle.roomRound", {
+            roomId,
+            roundNumber: roomState.roundNumber,
+            revealedSuffix: roomState.revealed ? t("documentTitle.revealedSuffix") : "",
+          })
+        : needsManualJoin
+          ? t("documentTitle.join", { roomId })
+          : t("documentTitle.joining", { roomId });
   useDocumentTitle(roomTitle);
   useRoomTheme(roomId ?? "", roomState?.roundNumber ?? 1);
   useRoomSoundEffects(roomState);
   const serverClockOffsetMs = useServerClockOffset(connection.socket, Boolean(roomState));
 
-  const autoJoinAttempted = useRef(false);
-  const lastConnectedStatus = useRef(connection.status);
+  const attemptedSocketId = useRef<string>();
   const lastErrorKey = useRef<string | null>(null);
   const toastTimeout = useRef<number | null>(null);
   const announcementTimeout = useRef<number | null>(null);
@@ -223,12 +229,6 @@ export function RoomPage() {
   }, [roomState?.revealed]);
 
   const navState = location.state as { role?: ParticipantRole } | null;
-
-  const checkRoomUnavailable = useCallback((result: { ok: false; error: { code: string } }): void => {
-    if (result.error.code === "ROOM_NOT_FOUND" || result.error.code === "ROOM_EXPIRED") {
-      setRoomUnavailable(result.error.code as RoomUnavailableReason);
-    }
-  }, []);
 
   const showToast = useCallback((intent: ToastState["intent"], message: string) => {
     if (toastTimeout.current !== null) {
@@ -334,80 +334,58 @@ export function RoomPage() {
     return getStoredRole() ?? "voter";
   }, [navState]);
 
+  const socketId = connection.socket.id;
   const attemptJoinRoom = useCallback(
-    async (name: string, role: ParticipantRole, showManualJoinOnFailure = false) => {
-      if (!roomId) {
-        return null;
-      }
-
+    async (name: string, role: ParticipantRole) => {
+      if (!roomId || !socketId || joining || connection.status !== "connected") return;
+      attemptedSocketId.current = socketId;
       const result = await joinRoom(roomId, name, role);
-      if (!result.ok) {
-        checkRoomUnavailable(result);
-        if (showManualJoinOnFailure && !result.error.code.startsWith("ROOM_")) {
-          setNeedsManualJoin(true);
-        }
-      }
-
-      return result;
+      if (connection.socket.id !== socketId) return;
+      setNeedsManualJoin(!result.ok);
     },
-    [checkRoomUnavailable, joinRoom, roomId]
+    [connection.socket, connection.status, joinRoom, joining, roomId, socketId]
   );
 
+  // Socket.IO gives each connection a fresh id. Even an interrupted first
+  // join should retry once on a new connection, unless another tab took over.
   useEffect(() => {
-    if (connection.status !== "connected" || !roomId) {
+    if (
+      connection.status !== "connected" ||
+      !socketId ||
+      !roomId ||
+      sessionReplaced ||
+      joining ||
+      joined ||
+      attemptedSocketId.current === socketId ||
+      roomUnavailable
+    )
       return;
+    attemptedSocketId.current = socketId;
+    const self = roomState ? getSelf(roomState) : null;
+    const name = getStoredDisplayName() || self?.name;
+    if (name) {
+      void attemptJoinRoom(name, self?.role ?? getIntendedRole());
+    } else {
+      setNeedsManualJoin(true);
     }
-
-    const wasDisconnected = lastConnectedStatus.current !== "connected";
-    lastConnectedStatus.current = connection.status;
-
-    if (roomState && wasDisconnected) {
-      const self = getSelf(roomState);
-      const name = getStoredDisplayName() || self?.name || t("common.anonymous");
-      const role = self?.role ?? getIntendedRole();
-      void attemptJoinRoom(name, role);
-
-      return;
-    }
-
-    if (!autoJoinAttempted.current) {
-      autoJoinAttempted.current = true;
-      const name = getStoredDisplayName();
-
-      if (name) {
-        const role = getIntendedRole();
-        void attemptJoinRoom(name, role, true);
-      } else {
-        setNeedsManualJoin(true);
-      }
-    }
-  }, [attemptJoinRoom, connection.status, getIntendedRole, roomId, roomState, t]);
-
-  useEffect(() => {
-    if (connection.status !== "connected") {
-      lastConnectedStatus.current = connection.status;
-    }
-  }, [connection.status]);
-
-  useEffect(() => {
-    if (!roomState) {
-      return;
-    }
-
-    const self = getSelf(roomState);
-    if (!self) {
-      return;
-    }
-
-    if (roomState.revealed && roomState.votes) {
-      setSelectedCard(roomState.votes[self.id] ?? null);
-    } else if (!roomState.revealed) {
-      setSelectedCard(roomState.me.ownVote);
-    }
-  }, [roomState]);
+  }, [
+    attemptJoinRoom,
+    connection.status,
+    getIntendedRole,
+    joined,
+    joining,
+    roomId,
+    roomState,
+    roomUnavailable,
+    sessionReplaced,
+    socketId,
+  ]);
 
   useEffect(() => {
-    if (!error) return;
+    if (!error || joinFailure) {
+      lastErrorKey.current = null;
+      return;
+    }
 
     if (error.code === "ROOM_NOT_FOUND" || error.code === "ROOM_EXPIRED") {
       setRoomUnavailable(error.code);
@@ -425,20 +403,17 @@ export function RoomPage() {
 
     lastErrorKey.current = errorKey;
     showToast("error", error.message);
-  }, [error, showToast]);
+  }, [error, joinFailure, showToast]);
 
   const [advancing, setAdvancing] = useState(false);
-  const actionsDisabled = sessionReplaced || advancing;
+  const actionsDisabled =
+    connection.status !== "connected" || !joined || joining || sessionReplaced || advancing;
 
-  const handleRejoin = useCallback(async () => {
-    if (!roomId || connection.status !== "connected") {
-      return;
-    }
-
-    const name = getStoredDisplayName() || storedName || t("common.anonymous");
-    const role = getIntendedRole();
-    await joinRoom(roomId, name, role);
-  }, [connection.status, getIntendedRole, joinRoom, roomId, storedName, t]);
+  const handleRejoin = () => {
+    const self = roomState ? getSelf(roomState) : null;
+    const name = self?.name || getStoredDisplayName() || storedName || t("common.anonymous");
+    void attemptJoinRoom(name, self?.role ?? getIntendedRole());
+  };
 
   const handleCloseTab = () => {
     window.close();
@@ -463,19 +438,15 @@ export function RoomPage() {
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
 
-      if (!roomId || !joinName.trim() || connection.status !== "connected") {
+      if (!roomId || !joinName.trim() || joining || connection.status !== "connected") {
         return;
       }
 
       setStoredDisplayName(joinName.trim());
       setStoredRole(joinRole);
-      const result = await attemptJoinRoom(joinName.trim(), joinRole);
-
-      if (result?.ok) {
-        setNeedsManualJoin(false);
-      }
+      await attemptJoinRoom(joinName.trim(), joinRole);
     },
-    [attemptJoinRoom, connection.status, joinName, joinRole, roomId]
+    [attemptJoinRoom, connection.status, joining, joinName, joinRole, roomId]
   );
 
   const handleVote = useCallback(
@@ -484,11 +455,7 @@ export function RoomPage() {
         return;
       }
 
-      setSelectedCard(value);
-      const result = await castVote(roomId, value);
-      if (!result.ok) {
-        setSelectedCard(null);
-      }
+      await castVote(roomId, value);
     },
     [actionsDisabled, castVote, roomId]
   );
@@ -498,7 +465,6 @@ export function RoomPage() {
       return;
     }
 
-    setSelectedCard(null);
     await clearVote(roomId);
   }, [actionsDisabled, clearVote, roomId]);
 
@@ -515,10 +481,7 @@ export function RoomPage() {
       return;
     }
 
-    const result = await resetRound(roomId);
-    if (result.ok) {
-      setSelectedCard(null);
-    }
+    await resetRound(roomId);
   }, [actionsDisabled, resetRound, roomId]);
 
   const handleReopenVoting = useCallback(async () => {
@@ -526,11 +489,8 @@ export function RoomPage() {
       return;
     }
 
-    const result = await reopenVoting(roomId);
-    if (result.ok) {
-      setSelectedCard(roomState?.me.ownVote ?? null);
-    }
-  }, [actionsDisabled, reopenVoting, roomId, roomState?.me.ownVote]);
+    await reopenVoting(roomId);
+  }, [actionsDisabled, reopenVoting, roomId]);
 
   const handleNextRound = useCallback(async () => {
     if (!roomId || actionsDisabled) {
@@ -722,7 +682,7 @@ export function RoomPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [actionsDisabled, connection.status, handleClearVote, handleVote, roomState, selectedCard]);
 
-  if (roomUnavailable) {
+  if (roomUnavailable || joinFailure) {
     return (
       <div className="page-shell page-shell--centered">
         <a className="skip-link" href="#main">
@@ -737,19 +697,41 @@ export function RoomPage() {
 
         <main id="main" className="app-panel empty-state">
           <div className="section-label">{t("room.roomUnavailable")}</div>
-          <h1>{t("room.roomMissing")}</h1>
-          <p>
-            {roomUnavailable === "ROOM_EXPIRED" ? t("room.roomExpiredMessage") : t("room.roomMissingMessage")}
-          </p>
-          <button className="button button--primary" type="button" onClick={() => navigate("/")}>
-            {t("room.createNewRoom")}
-          </button>
+          {joinFailure ? (
+            <>
+              <h1>{joinFailure === "ROOM_FULL" ? t("room.roomFull") : t("room.noReply")}</h1>
+              {joinFailure === "ROOM_FULL" && <p>{t("room.roomFullMessage")}</p>}
+              <button
+                className="button button--primary"
+                type="button"
+                onClick={handleRejoin}
+                disabled={joining || connection.status !== "connected"}
+              >
+                {t("connection.retry")}
+              </button>
+              <button className="button button--ghost" type="button" onClick={() => void navigate("/")}>
+                {t("room.back")}
+              </button>
+            </>
+          ) : (
+            <>
+              <h1>{t("room.roomMissing")}</h1>
+              <p>
+                {roomUnavailable === "ROOM_EXPIRED"
+                  ? t("room.roomExpiredMessage")
+                  : t("room.roomMissingMessage")}
+              </p>
+              <button className="button button--primary" type="button" onClick={() => void navigate("/")}>
+                {t("room.createNewRoom")}
+              </button>
+            </>
+          )}
         </main>
       </div>
     );
   }
 
-  if (needsManualJoin && !roomState) {
+  if (needsManualJoin && !joined && !sessionReplaced) {
     return (
       <div className="page-shell page-shell--centered">
         <a className="skip-link" href="#main">
@@ -766,7 +748,7 @@ export function RoomPage() {
           <form className="empty-state__form-body" onSubmit={handleManualJoin}>
             <div className="section-label">{t("room.manualJoin")}</div>
             <h1>{t("room.joinRoomTitle", { roomId })}</h1>
-            <p>{t("room.manualJoinDescription")}</p>
+            <p>{error ? t("room.manualJoinDescription") : t("room.inviteDescription")}</p>
 
             <label className="field">
               <span className="field__label">{t("landing.displayNameLabel")}</span>
@@ -814,7 +796,7 @@ export function RoomPage() {
             <button
               className="button button--primary button--full"
               type="submit"
-              disabled={!joinName.trim() || connection.status !== "connected"}
+              disabled={!joinName.trim() || joining || connection.status !== "connected"}
             >
               {t("landing.joinRoom")}
             </button>
@@ -855,7 +837,7 @@ export function RoomPage() {
 
   const state = roomState;
   const inviteHeroVisible = shouldShowInviteHero(state);
-  const localUserHasVoted = Boolean(getSelf(state)?.hasVoted || state.me.ownVote !== null || selectedCard);
+  const localUserHasVoted = selectedCard !== null;
   const inviteHeroCompact = inviteHeroVisible && localUserHasVoted;
   const timerStripVisible = timerStripActivated || isTimerStripRelevant(state);
   const roomMainHeading = state.currentStoryLabel?.trim() || t("room.round", { count: state.roundNumber });
@@ -925,7 +907,7 @@ export function RoomPage() {
                 className="button button--primary"
                 type="button"
                 onClick={handleRejoin}
-                disabled={connection.status !== "connected"}
+                disabled={joining || connection.status !== "connected"}
               >
                 {t("room.takeControl")}
               </button>
