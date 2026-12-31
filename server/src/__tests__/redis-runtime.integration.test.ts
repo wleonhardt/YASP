@@ -1,4 +1,3 @@
-import type { AddressInfo } from "node:net";
 import { assertSuccess } from "./assert-success.js";
 import { assert, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { io, type Socket } from "socket.io-client";
@@ -31,7 +30,7 @@ function getRuntimeBaseUrl(runtime: ServerRuntime): string {
   if (!address || typeof address === "string") {
     throw new Error("Runtime did not expose a TCP address");
   }
-  return `http://127.0.0.1:${(address as AddressInfo).port}`;
+  return `http://127.0.0.1:${address.port}`;
 }
 
 function waitForEvent<T>(socket: Socket, event: string, label = event): Promise<T> {

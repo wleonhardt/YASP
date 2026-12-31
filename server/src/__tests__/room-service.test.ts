@@ -85,14 +85,9 @@ describe("RoomService.createRoom", () => {
   });
 
   it("rejects invalid role", () => {
-    const createRoom = service.createRoom as unknown as (
-      sessionId: string,
-      socketId: string,
-      displayName: string,
-      role: string
-    ) => ReturnType<RoomService["createRoom"]>;
-    const result = createRoom("s1", "sock-1", "Alice", "admin");
-    expect(result.ok).toBe(false);
+    // @ts-expect-error Exercise runtime validation of an unsupported wire role.
+    const result = service.createRoom("s1", "sock-1", "Alice", "admin");
+    expect(result).toMatchObject({ ok: false, error: { code: "INVALID_ROLE" } });
   });
 
   it("uses custom deck if provided", () => {
