@@ -44,7 +44,7 @@ it("hands an unattended room to the first arrival and restores the returning mod
   const created = service.createRoom("a", "one", "Alice", "voter");
   if (!created.ok) throw new Error(created.error.message);
   const { room, participantId } = created.data;
-  expect(service.disconnectParticipant(room.id, "a").ok).toBe(true);
+  expect(service.disconnectParticipant(room.id, "a", "one").ok).toBe(true);
   const joined = service.joinRoom(room.id, "b", "two", "Bob", "voter");
   if (!joined.ok) throw new Error(joined.error.message);
   expect(room.moderatorId).toBe(joined.data.participantId);
@@ -157,6 +157,29 @@ describe("RoomService.joinRoom", () => {
     expect(join.data.room.moderatorId).toBe(join.data.participantId);
   });
 
+  it("restores an admitted spectator with either requested role after admission closes", () => {
+    const created = service.createRoom("host", "s", "Host", "voter");
+    if (!created.ok) throw new Error(created.error.message);
+    const room = created.data.room;
+    const guest = service.joinRoom(room.id, "guest", "old", "Bob", "spectator");
+    if (!guest.ok) throw new Error(guest.error.message);
+    expect(service.updateSettings(room.id, "host", { allowSpectators: false }).ok).toBe(true);
+    expect(service.disconnectParticipant(room.id, "guest", "old").ok).toBe(true);
+    for (const role of ["spectator", "voter"] as const) {
+      expect(service.joinRoom(room.id, "guest", role, "Bob", role).ok).toBe(true);
+      expect(room.participants.get("guest")).toMatchObject({
+        id: guest.data.participantId,
+        role: "spectator",
+        connected: true,
+      });
+      expect(service.castVote(room.id, "guest", "3").ok).toBe(false);
+    }
+    expect(service.joinRoom(room.id, "new", "new", "Carol", "spectator")).toMatchObject({
+      ok: false,
+      error: { code: "SPECTATORS_DISABLED" },
+    });
+  });
+
   it("rejects spectator when spectators disabled", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
     if (!create.ok) return;
@@ -233,7 +256,7 @@ describe("RoomService.disconnectParticipant", () => {
     if (!create.ok) return;
     const roomId = create.data.room.id;
 
-    const result = service.disconnectParticipant(roomId, "s1");
+    const result = service.disconnectParticipant(roomId, "s1", "sock-1");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -253,7 +276,7 @@ describe("RoomService.disconnectParticipant", () => {
     if (!carolJoin.ok) return;
 
     // Alice is moderator, disconnects
-    const result = service.disconnectParticipant(roomId, "s1");
+    const result = service.disconnectParticipant(roomId, "s1", "sock-1");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -268,7 +291,7 @@ describe("RoomService.disconnectParticipant", () => {
     const aliceParticipantId = create.data.participantId;
 
     // Only participant disconnects — no one to hand off to
-    const result = service.disconnectParticipant(roomId, "s1");
+    const result = service.disconnectParticipant(roomId, "s1", "sock-1");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -284,7 +307,7 @@ describe("RoomService.disconnectParticipant", () => {
     service.castVote(roomId, "s2", "5");
 
     // Moderator disconnects
-    service.disconnectParticipant(roomId, "s1");
+    service.disconnectParticipant(roomId, "s1", "sock-1");
 
     // Bob should now be able to reveal
     const reveal = service.revealVotes(roomId, "s2");
@@ -298,7 +321,7 @@ describe("RoomService.disconnectParticipant", () => {
     service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
 
     // Bob (non-moderator) disconnects
-    const result = service.disconnectParticipant(roomId, "s2");
+    const result = service.disconnectParticipant(roomId, "s2", "sock-2");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -315,7 +338,7 @@ describe("RoomService.disconnectParticipant", () => {
     const aliceParticipantId = create.data.participantId;
 
     // Alice disconnects → Bob becomes moderator
-    service.disconnectParticipant(roomId, "s1");
+    service.disconnectParticipant(roomId, "s1", "sock-1");
     expect(store.get(roomId)!.moderatorId).toBe(bobJoin.data.participantId);
 
     // Alice reconnects → gets moderator back
@@ -337,7 +360,7 @@ describe("RoomService.disconnectParticipant", () => {
     if (!carolJoin.ok) return;
 
     // Alice disconnects → Bob becomes moderator
-    service.disconnectParticipant(roomId, "s1");
+    service.disconnectParticipant(roomId, "s1", "sock-1");
     expect(store.get(roomId)!.moderatorId).toBe(bobJoin.data.participantId);
 
     // Bob manually transfers to Carol (clears previousModeratorId)
@@ -358,7 +381,7 @@ describe("RoomService.disconnectParticipant", () => {
     service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
 
     // Alice disconnects → Bob becomes moderator
-    service.disconnectParticipant(roomId, "s1");
+    service.disconnectParticipant(roomId, "s1", "sock-1");
 
     // Alice leaves entirely
     service.leaveRoom(roomId, "s1");
@@ -414,7 +437,7 @@ describe("RoomService.castVote", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
     if (!create.ok) return;
     const roomId = create.data.room.id;
-    service.disconnectParticipant(roomId, "s1");
+    service.disconnectParticipant(roomId, "s1", "sock-1");
 
     const result = service.castVote(roomId, "s1", "5");
     expect(result.ok).toBe(false);
@@ -813,7 +836,7 @@ describe("RoomService.transferModerator", () => {
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
     if (!join.ok) throw new Error(join.error.message);
-    expect(service.disconnectParticipant(roomId, "s2").ok).toBe(true);
+    expect(service.disconnectParticipant(roomId, "s2", "sock-2").ok).toBe(true);
     const result = service.transferModerator(roomId, "s1", join.data.participantId);
     expect(result).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
     expect(create.data.room.moderatorId).toBe(create.data.participantId);
@@ -950,7 +973,7 @@ describe("RoomService.updateSettings", () => {
     expect(updated.ok).toBe(true);
     if (!updated.ok) return;
 
-    service.disconnectParticipant(roomId, "s1");
+    service.disconnectParticipant(roomId, "s1", "sock-1");
     const reconnect = service.joinRoom(roomId, "s1", "sock-2", "Alice", "voter");
     expect(reconnect.ok).toBe(true);
     if (!reconnect.ok) return;
@@ -1325,7 +1348,7 @@ describe("RoomService — hasBeenActive / empty-room short TTL", () => {
     if (!create.ok) throw new Error("create failed");
     const roomId = create.data.room.id;
 
-    const disconnect = service.disconnectParticipant(roomId, "s-abandon");
+    const disconnect = service.disconnectParticipant(roomId, "s-abandon", "sock-abandon");
     expect(disconnect.ok).toBe(true);
 
     const room = store.get(roomId);
@@ -1345,8 +1368,8 @@ describe("RoomService — hasBeenActive / empty-room short TTL", () => {
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
     if (!join.ok) throw new Error("join failed");
     // Both leave.
-    service.disconnectParticipant(roomId, "s1");
-    const lastDisconnect = service.disconnectParticipant(roomId, "s2");
+    service.disconnectParticipant(roomId, "s1", "sock-1");
+    const lastDisconnect = service.disconnectParticipant(roomId, "s2", "sock-2");
     expect(lastDisconnect.ok).toBe(true);
 
     const room = store.get(roomId);

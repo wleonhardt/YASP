@@ -48,7 +48,7 @@ describe("CleanupService", () => {
     const vote = roomService.castVote(roomId, "s2", "5");
     if (!vote.ok) throw new Error("vote failed");
 
-    const disconnect = roomService.disconnectParticipant(roomId, "s2");
+    const disconnect = roomService.disconnectParticipant(roomId, "s2", "sock-2");
     if (!disconnect.ok) throw new Error("disconnect failed");
 
     const room = store.get(roomId);
@@ -82,7 +82,7 @@ describe("CleanupService", () => {
     const aliceParticipantId = create.data.participantId;
     const bobParticipantId = join.data.participantId;
 
-    const disconnect = roomService.disconnectParticipant(roomId, "s1");
+    const disconnect = roomService.disconnectParticipant(roomId, "s1", "sock-1");
     if (!disconnect.ok) throw new Error("disconnect failed");
 
     const room = store.get(roomId);

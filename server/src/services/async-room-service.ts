@@ -96,8 +96,14 @@ export class AsyncRoomService {
     return this.withRoom(roomId, (service) => service.leaveRoom(roomId, sessionId));
   }
 
-  disconnectParticipant(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.disconnectParticipant(roomId, sessionId));
+  disconnectParticipant(
+    roomId: RoomId,
+    sessionId: SessionId,
+    expectedSocketId: SocketId
+  ): Promise<AckResult<{ room: Room }>> {
+    return this.withRoom(roomId, (service) =>
+      service.disconnectParticipant(roomId, sessionId, expectedSocketId)
+    );
   }
 
   runForRound(...args: Parameters<RoomService["runForRound"]>): Promise<AckResult<{ room: Room }>> {

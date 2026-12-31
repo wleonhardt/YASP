@@ -16,6 +16,8 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_DECKS, DEFAULT_ROOM_SETTINGS } from "@yasp/shared";
 import type { Participant, Room } from "../domain/types.js";
+import { AsyncRoomService } from "../services/async-room-service.js";
+import { AsyncOperationQueue } from "../services/async-operation-queue.js";
 import { createRoomTimerState } from "../domain/timer.js";
 import {
   AsyncInMemoryRoomStore,
@@ -84,6 +86,27 @@ function runContract(label: string, factory: StoreFactory) {
       // each iteration via the closure capture; this afterAll keeps ioredis-
       // mock from leaking handles in rare failure paths.
       if (teardown) {
+        await teardown();
+      }
+    });
+
+    it("rejects a queued disconnect that no longer owns the participant", async () => {
+      try {
+        const service = new AsyncRoomService(store, new AsyncOperationQueue());
+        const room = makeRoom("ROOMQ1");
+        await store.save(room);
+        expect((await service.joinRoom(room.id, "s2", "bob", "Bob", "voter")).ok).toBe(true);
+        const takeover = service.joinRoom(room.id, "s1", "replacement", "Alice", "voter");
+        const stale = service.disconnectParticipant(room.id, "s1", "sock-1");
+        expect((await takeover).ok).toBe(true);
+        expect(await stale).toMatchObject({ ok: false, error: { code: "SESSION_REPLACED" } });
+        const saved = await store.get(room.id);
+        expect(saved?.participants.get("s1")).toMatchObject({ socketId: "replacement", connected: true });
+        expect(saved?.moderatorId).toBe("p1");
+        expect(saved?.previousModeratorId).toBeNull();
+        expect((await service.disconnectParticipant(room.id, "s1", "replacement")).ok).toBe(true);
+        expect((await store.get(room.id))?.participants.get("s1")?.connected).toBe(false);
+      } finally {
         await teardown();
       }
     });

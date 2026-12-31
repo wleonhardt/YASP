@@ -58,7 +58,11 @@ type RoomServicePort = {
     requestedRole: "voter" | "spectator"
   ): Awaitable<AckResult<{ room: Room; participantId: string; replacedSocketId: string | null }>>;
   leaveRoom(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
-  disconnectParticipant(roomId: RoomId, sessionId: string): Awaitable<AckResult<{ room: Room }>>;
+  disconnectParticipant(
+    roomId: RoomId,
+    sessionId: string,
+    expectedSocketId: string
+  ): Awaitable<AckResult<{ room: Room }>>;
   runForRound(...args: Parameters<RoomService["runForRound"]>): Awaitable<AckResult<{ room: Room }>>;
   submitArcadeScore(
     roomId: RoomId,
@@ -500,18 +504,10 @@ export function registerSocketHandlers(
         if (!binding) return;
 
         const { sessionId, roomId } = binding;
-        const room = await store.get(roomId);
-
-        if (room) {
-          const participant = room.participants.get(sessionId);
-          if (participant && participant.socketId === socket.id) {
-            const result = await roomService.disconnectParticipant(roomId, sessionId);
-            if (result.ok) {
-              await refreshRoomState(roomId, result.data.room);
-            }
-          }
+        const result = await roomService.disconnectParticipant(roomId, sessionId, socket.id);
+        if (result.ok) {
+          await refreshRoomState(roomId, result.data.room);
         }
-
         await sessionBindingStore.unbind(socket.id);
       });
     });

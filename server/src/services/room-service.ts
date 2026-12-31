@@ -268,11 +268,12 @@ export class RoomService {
     const roleCheck = validateRole(requestedRole);
     if (!roleCheck.valid) return fail(roleCheck.error);
 
-    if (requestedRole === "spectator" && !room.settings.allowSpectators) {
+    // Admission controls new arrivals. A rejoin restores the existing role
+    // even if the stored preference changed since this participant joined.
+    const existing = findParticipantBySessionId(room, sessionId);
+    if (!existing && requestedRole === "spectator" && !room.settings.allowSpectators) {
       return fail({ code: "SPECTATORS_DISABLED", message: "Spectators are not allowed in this room" });
     }
-
-    const existing = findParticipantBySessionId(room, sessionId);
 
     // Enforce participant limit for new joins (reconnects are always allowed)
     if (!existing && room.participants.size >= MAX_ROOM_PARTICIPANTS) {
@@ -360,12 +361,21 @@ export class RoomService {
     return success({ room });
   }
 
-  disconnectParticipant(roomId: RoomId, sessionId: string): AckResult<{ room: Room }> {
+  disconnectParticipant(
+    roomId: RoomId,
+    sessionId: string,
+    expectedSocketId: SocketId
+  ): AckResult<{ room: Room }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
 
     const participant = findParticipantBySessionId(room, sessionId);
     if (!participant) return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
+
+    // In Redis mode a takeover may already have run ahead of this disconnect.
+    if (participant.socketId !== expectedSocketId) {
+      return fail({ code: "SESSION_REPLACED", message: "This socket no longer owns the session" });
+    }
 
     const disconnectedAt = now();
     participant.connected = false;
