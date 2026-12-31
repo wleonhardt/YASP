@@ -117,7 +117,7 @@ export function setStoredRole(role: ParticipantRole): void {
   safeSetStoredValue(ROLE_KEY, role);
 }
 
-export function getStoredTimerSoundEnabled(): boolean {
+export function getStoredTimerSoundEnabled(fallback = true): boolean {
   const value = safeGetStoredValue(TIMER_SOUND_KEY);
   if (value === "0") {
     return false;
@@ -125,7 +125,7 @@ export function getStoredTimerSoundEnabled(): boolean {
   if (value === "1") {
     return true;
   }
-  return true;
+  return fallback;
 }
 
 export function setStoredTimerSoundEnabled(enabled: boolean): void {

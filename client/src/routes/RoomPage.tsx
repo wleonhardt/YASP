@@ -969,9 +969,13 @@ export function RoomPage() {
 
         <div className="room-layout">
           <div className="room-layout__main room-layout__stage" data-revealed={state.revealed}>
-            {timerStripVisible ? (
-              <TimerStrip state={state} serverClockOffsetMs={serverClockOffsetMs} />
-            ) : null}
+            <TimerStrip
+              key={state.id}
+              state={state}
+              serverClockOffsetMs={serverClockOffsetMs}
+              visible={timerStripVisible}
+              joined={joined}
+            />
             {state.revealed ? (
               <>
                 <ResultsPanel

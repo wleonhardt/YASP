@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ROOM_TIMER_MAX_SECONDS, ROOM_TIMER_MIN_SECONDS, type PublicRoomState } from "@yasp/shared";
-import { playTimerHonk, playTimerStart, primeRoomAudio } from "../lib/audio";
+import { requestTimerHonk } from "../hooks/useRoomTimerSounds";
 import { isMeModerator } from "../lib/room";
 import { useTimerSoundPreference } from "../hooks/useTimerSoundPreference";
 import { useRoomTimerCountdown } from "./RoomTimer";
@@ -11,9 +11,9 @@ type Props = {
   onReveal: () => void;
   onReopenVoting: () => void;
   onNextRound: () => void;
-  onSetTimerDuration?: (durationSeconds: number) => Promise<unknown> | unknown;
+  onSetTimerDuration?: (durationSeconds: number) => unknown;
   onStartTimer?: () => Promise<boolean> | boolean;
-  onPauseTimer?: () => Promise<unknown> | unknown;
+  onPauseTimer?: () => unknown;
   onHonkTimer?: () => Promise<boolean> | boolean;
   serverClockOffsetMs?: number;
   disabled?: boolean;
@@ -116,38 +116,6 @@ export function RoundActionBar({
     }
   };
 
-  const handleStartTimer = async () => {
-    if (!onStartTimer) {
-      return;
-    }
-
-    const audioReady = soundEnabled ? await primeRoomAudio() : false;
-    const ok = await onStartTimer();
-    if (ok && soundEnabled && audioReady) {
-      void playTimerStart();
-    }
-  };
-
-  const handlePauseTimer = async () => {
-    if (!onPauseTimer) {
-      return;
-    }
-
-    await onPauseTimer();
-  };
-
-  const handleHonkTimer = async () => {
-    if (!onHonkTimer) {
-      return;
-    }
-
-    const audioReady = await primeRoomAudio();
-    const ok = await onHonkTimer();
-    if (ok && audioReady) {
-      void playTimerHonk();
-    }
-  };
-
   return (
     <section className="round-action-bar" aria-label={t("room.nextStep")}>
       {/* Invariant: the current round phase has one primary CTA; timer shortcuts stay secondary. */}
@@ -234,7 +202,7 @@ export function RoundActionBar({
                 <button
                   className="button button--ghost round-action-bar__shortcut round-action-bar__shortcut--icon"
                   type="button"
-                  onClick={() => void (state.timer.running ? handlePauseTimer() : handleStartTimer())}
+                  onClick={() => void (state.timer.running ? onPauseTimer() : onStartTimer())}
                   disabled={disabled}
                   aria-label={state.timer.running ? t("room.timerPause") : t("room.timerStart")}
                   title={state.timer.running ? t("room.timerPause") : t("room.timerStart")}
@@ -244,7 +212,7 @@ export function RoundActionBar({
                 <button
                   className="button button--ghost round-action-bar__shortcut round-action-bar__shortcut--icon"
                   type="button"
-                  onClick={() => void handleHonkTimer()}
+                  onClick={() => void requestTimerHonk(onHonkTimer, soundEnabled)}
                   disabled={disabled || honkCooldownSeconds > 0}
                   aria-label={honkLabel}
                   title={honkLabel}

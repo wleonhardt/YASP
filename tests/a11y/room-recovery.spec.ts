@@ -406,35 +406,64 @@ for (const [locale, mode, name, code] of [
   });
 }
 
-test("mobile settings expose volume and moderator controls across reveal", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await create(page);
-  const controls = button(page, "Moderator controls");
-  for (const phase of ["voting", "revealed"]) {
-    await expect(preferences(page).locator(".room-utility__preferences-icon")).toBeInViewport();
-    await expect(controls).toBeInViewport();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    await page.screenshot({ path: testInfo.outputPath(phase + ".png") });
-    await preferences(page).click();
-    const volume = page.getByRole("dialog").getByRole("slider", { name: "Music volume" });
-    await expect(volume).toBeInViewport();
-    await volume.press("Home");
-    await volume.press("ArrowRight");
-    await expect(volume).toHaveValue("0.05");
-    await page.keyboard.press("Escape");
-    await controls.click();
-    const drawer = page.getByRole("dialog", { name: "Moderator controls" });
-    await hitTest(drawer.getByText("Track stories", { exact: true }));
-    await page.keyboard.press("Escape");
-    await expect(controls).toBeFocused();
-    if (phase === "voting") {
-      await button(page, "3").click();
-      await button(page, "Reveal votes").click();
-      await expect(page.locator(".results-panel")).toBeVisible();
-      await page.evaluate(() => window.scrollTo(0, 0));
+for (const labels of [
+  {
+    locale: "en",
+    create: "Create room",
+    name: "Display name",
+    controls: "Moderator controls",
+    preferences: /Open session preferences/,
+    volume: "Music volume",
+    track: "Track stories",
+    reveal: "Reveal votes",
+  },
+  {
+    locale: "de",
+    create: "Raum erstellen",
+    name: "Anzeigename",
+    controls: "Moderator-Steuerung",
+    preferences: /Sitzungseinstellungen öffnen/,
+    volume: "Musiklautstärke",
+    track: "Storys verfolgen",
+    reveal: "Stimmen aufdecken",
+  },
+]) {
+  test(`mobile settings in ${labels.locale} expose volume and moderator controls across reveal`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript((locale) => localStorage.setItem("yasp.locale", locale), labels.locale);
+    await page.goto("/");
+    await page.getByLabel(labels.name).fill("Ada");
+    await button(page, labels.create).click();
+    const settings = page.getByRole("button", { name: labels.preferences });
+    const controls = button(page, labels.controls);
+    for (const phase of ["voting", "revealed"]) {
+      await expect(settings.locator(".room-utility__preferences-icon")).toBeInViewport();
+      await expect(controls).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.screenshot({ path: testInfo.outputPath(phase + ".png") });
+      await settings.click();
+      const volume = page.getByRole("dialog").getByRole("slider", { name: labels.volume });
+      await expect(volume).toBeInViewport();
+      await volume.press("Home");
+      await volume.press("ArrowRight");
+      await expect(volume).toHaveValue("0.05");
+      await page.keyboard.press("Escape");
+      await controls.click();
+      const drawer = page.getByRole("dialog", { name: labels.controls });
+      await hitTest(drawer.getByText(labels.track, { exact: true }));
+      await page.keyboard.press("Escape");
+      await expect(controls).toBeFocused();
+      if (phase === "voting") {
+        await button(page, "3").click();
+        await button(page, labels.reveal).click();
+        await expect(page.locator(".results-panel")).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
     }
-  }
-});
+  });
+}
 
 test("German room entry uses translated server failures", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yasp.locale", "de"));
@@ -504,4 +533,78 @@ test("room options follow live permissions and apply changes to both tabs", asyn
   } finally {
     await guest.close();
   }
+});
+
+test("one Beep reaches each enabled tab even before the timer strip appears", async ({ page, browser }) => {
+  const options = { storageState: await page.context().storageState(), reducedMotion: "reduce" as const };
+  const listener = await browser.newContext(options);
+  const silent = await browser.newContext(options);
+  try {
+    for (const context of [page.context(), listener, silent]) {
+      await context.addInitScript((muted) => {
+        if (muted) localStorage.removeItem("yasp-arcade-sound");
+        else localStorage.setItem("yasp.timerSoundEnabled", "1");
+        // Count the first oscillator of each Beep without replacing Web Audio playback.
+        window.AudioContext = class extends AudioContext {
+          override createOscillator() {
+            const oscillator = super.createOscillator();
+            const schedule = oscillator.frequency.setValueAtTime.bind(oscillator.frequency);
+            oscillator.frequency.setValueAtTime = (value, time) => {
+              if (value === 554) performance.mark("timer-beep");
+              return schedule(value, time);
+            };
+            return oscillator;
+          }
+        };
+      }, context === silent);
+    }
+    await create(page);
+    const voter = await listener.newPage();
+    const muted = await silent.newPage();
+    await join(voter, page.url());
+    await muted.goto(page.url());
+    await button(muted, "Start quiet").click();
+    await muted.getByLabel("Display name").fill("Lee");
+    await button(muted, "Join room").click();
+    await expect(button(muted, "3")).toBeEnabled();
+    await preferences(muted).click();
+    await expect(button(muted, "Sound off")).toHaveAttribute("aria-pressed", "false");
+    await muted.keyboard.press("Escape");
+    await button(page, "3").click();
+    await button(page, "Beep").click();
+    const beeps = (tab: Page) => tab.evaluate(() => performance.getEntriesByName("timer-beep").length);
+    await expect.poll(() => beeps(voter)).toBe(1);
+    await expect.poll(() => beeps(page)).toBe(1);
+    await expect(voter.locator(".timer-strip")).toHaveCount(0);
+    await button(page, "Moderator controls").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await button(page, "Reveal votes").click();
+    await expect(muted.locator(".results-panel")).toBeVisible();
+    await expect(voter.locator(".results-panel")).toBeVisible();
+    expect(await beeps(muted)).toBe(0);
+    expect(await beeps(voter)).toBe(1);
+    expect(await beeps(page)).toBe(1);
+  } finally {
+    await listener.close();
+    await silent.close();
+  }
+});
+
+test("Effects Off skips the round wipe without a reduced-motion override", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => localStorage.setItem("yasp-arcade-effects", "off"));
+  await create(page);
+  await expect(page.locator("html")).toHaveAttribute("data-fx", "off");
+  await button(page, "3").click();
+  await button(page, "Reveal votes").click();
+  await page.evaluate(() => {
+    document.addEventListener("animationstart", (event) => {
+      if (event.animationName === "round-card-wipe") performance.mark("round-wipe");
+    });
+  });
+  await button(page, "Next round").click();
+  await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
+  await expect(page.locator(".round-card")).toHaveCount(0);
+  expect(await page.evaluate(() => performance.getEntriesByName("round-wipe").length)).toBe(0);
 });
