@@ -1851,6 +1851,9 @@ select.input {
   position: fixed;
   z-index: 52;
   width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -2629,13 +2632,14 @@ select.input {
   gap: var(--space-3);
 }
 
-.room-layout__stage .vote-deck__grid {
+:where(.room-layout__stage) .vote-deck__grid {
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: var(--space-4);
 }
 
 .vote-card {
   min-height: 104px;
+  overflow-wrap: anywhere;
   display: grid;
   place-items: center;
   border-radius: var(--radius-md);
@@ -2689,7 +2693,7 @@ select.input {
   font-weight: 650;
 }
 
-.room-layout__stage .vote-card {
+:where(.room-layout__stage) .vote-card {
   min-height: 132px;
   border-color: rgba(106, 173, 255, 0.14);
 }
@@ -4024,9 +4028,22 @@ select.input {
     bottom: 0;
     left: 0;
     width: 100%;
+    max-height: calc(100vh - var(--space-4) - env(safe-area-inset-top));
+    max-height: calc(100dvh - var(--space-4) - env(safe-area-inset-top));
+    scroll-padding-top: calc(2 * var(--space-4) + 3lh);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    padding: var(--space-4);
+    padding-top: 0;
     padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+
+  .room-utility__header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex-shrink: 0;
+    padding-block: var(--space-4);
+    margin-bottom: calc(-1 * var(--space-4));
+    background: inherit;
   }
 
   .room-utility__backdrop {
@@ -4035,6 +4052,7 @@ select.input {
 
   .room-utility__close {
     display: inline-flex;
+    flex-shrink: 0;
   }
 
   .connection-notice__actions,
@@ -4091,17 +4109,6 @@ select.input {
   .participant-card--compact .participant-card__avatar {
     width: 34px;
     height: 34px;
-  }
-
-  .vote-deck {
-    position: sticky;
-    bottom: max(var(--space-3), env(safe-area-inset-bottom));
-    z-index: 20;
-    box-shadow: var(--shadow-3);
-  }
-
-  .round-action-bar--with-timer-shortcuts + .vote-deck {
-    position: static;
   }
 
   .vote-deck__grid {

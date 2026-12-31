@@ -214,12 +214,7 @@ export function RoundActionBar({
   };
 
   return (
-    <section
-      className={["round-action-bar", showTimerShortcuts ? "round-action-bar--with-timer-shortcuts" : ""]
-        .filter(Boolean)
-        .join(" ")}
-      aria-label={t("room.nextStep")}
-    >
+    <section className="round-action-bar" aria-label={t("room.nextStep")}>
       {/* Invariant: the current round phase has one primary CTA; timer shortcuts stay secondary. */}
       <div
         className={["round-action-bar__actions", state.revealed ? "round-action-bar__actions--revealed" : ""]

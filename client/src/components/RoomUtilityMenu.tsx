@@ -86,9 +86,9 @@ export function RoomUtilityMenu({
       return;
     }
 
-    const updateSurfaceStyle = () => {
+    const updateSurfaceStyle = (event?: Event) => {
       const trigger = triggerRef.current;
-      if (!trigger) {
+      if (!trigger || event?.target === surfaceRef.current) {
         return;
       }
 
@@ -100,10 +100,12 @@ export function RoomUtilityMenu({
       const rect = trigger.getBoundingClientRect();
       const width = Math.min(320, window.innerWidth - 32);
       const left = Math.min(window.innerWidth - width - 16, Math.max(16, rect.right - width));
+      const top = rect.bottom + 8;
       setSurfaceStyle({
-        top: rect.bottom + 8,
+        top,
         left,
         width,
+        maxHeight: `calc(100dvh - ${top}px - var(--space-4) - env(safe-area-inset-bottom))`,
       });
     };
 
