@@ -7,6 +7,33 @@
     "anonymous": "익명",
     "skipToContent": "본문으로 건너뛰기"
   },
+  "roomErrors": {
+    "name": "이름을 1~30자로 입력하세요.",
+    "code": "방 코드를 영문과 숫자 6~10자로 입력하세요.",
+    "role": "올바른 역할을 선택하세요.",
+    "deck": "올바른 덱을 선택하세요.",
+    "vote": "현재 덱에서 카드를 선택하세요.",
+    "story": "스토리를 확인하고 다시 시도하세요.",
+    "spectators": "이 방에서는 관전할 수 없습니다.",
+    "rename": "이 방에서는 이름을 변경할 수 없습니다.",
+    "switchRole": "이 방에서는 역할을 변경할 수 없습니다.",
+    "denied": "이 방에서 이 작업을 수행할 권한이 없습니다.",
+    "revealed": "투표가 이미 공개되었습니다.",
+    "unrevealed": "먼저 투표를 공개하세요.",
+    "participant": "이 참가자는 이미 방을 나갔습니다.",
+    "limit": "방 개수 한도에 도달했습니다. 나중에 다시 시도하세요.",
+    "busy": "서버가 사용 중입니다. 잠시 후 다시 시도하세요.",
+    "fallback": "오류가 발생했습니다. 다시 시도하세요."
+  },
+  "roomChanges": {
+    "title": "내 방 옵션",
+    "rename": "이름 저장",
+    "switchRole": "역할 전환",
+    "changeDeck": "덱 변경",
+    "removeVote": "관전자로 전환하면 내 투표가 삭제됩니다.",
+    "reset": "덱을 변경하면 모든 투표가 삭제되고 타이머가 초기화됩니다.",
+    "saved": "변경 사항을 저장했습니다."
+  },
   "language": {
     "label": "언어",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "몇 초 만에 함께 추정하세요",
       "링크 하나. 방 하나. 불필요한 절차 없음.",
-      "계정 없음. 기록 없음. 포커만.",
+      "계정 없이 즐기는 플래닝 포커",
       "추정하고, 투표하고, 계속 진행하세요."
     ],
     "description": "방을 만들고 함께 추정하세요. 가입은 필요하지 않습니다.",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "룸 코드 입력",
     "creating": "생성 중…",
     "joining": "참가 중…",
-    "roomNote": "룸은 비활성 상태가 지속되면 만료됩니다. 데이터는 저장되지 않습니다.",
+    "roomNote": "일정 기간 활동이 없으면 룸이 만료됩니다. 브라우저에 표시 이름, 역할, 세션 ID 및 환경 설정이 저장될 수 있습니다.",
     "customDeckSummary": "사용 중인 커스텀 덱: {{label}}",
     "settingOn": "켜짐",
     "settingOff": "꺼짐"
@@ -386,9 +413,9 @@
       "anyone": "누구나"
     },
     "transferHost": "진행자 권한 넘기기",
-    "onlyModeratorReveal": "이 라운드는 진행자만 공개할 수 있습니다.",
+    "onlyModeratorReveal": "진행자가 투표를 공개하기를 기다리는 중입니다.",
     "onlyModeratorAdvanceReset": "이 라운드는 진행자만 진행하거나 투표를 다시 열거나 리셋할 수 있습니다.",
-    "onlyModeratorAdvanceReopen": "이 라운드는 진행자만 진행하거나 투표를 다시 열 수 있습니다.",
+    "onlyModeratorAdvanceReopen": "진행자를 기다리는 중입니다.",
     "confirmTransfer": "넘기기 확인",
     "transferPrompt": "새 진행자가 될 참가자를 선택하세요.",
     "transferConfirmMessage": "{{name}}에게 진행자 권한을 넘기시겠습니까? 현재 진행자 권한은 사라집니다.",
@@ -406,11 +433,14 @@
     "noConsensus": "합의 없음",
     "keyStats": "주요 지표",
     "average": "평균",
+    "nearestCard": "가장 가까운 카드",
+    "attemptCount": "시도 횟수",
     "median": "중앙값",
     "mostCommon": "최빈값",
     "mode": "최빈값",
     "spread": "범위",
     "distribution": "분포",
+    "scrollDistribution": "모든 카드를 보려면 가로로 스크롤하세요",
     "plurality": "최다",
     "consensus": "일치",
     "tie": "동률",
@@ -432,6 +462,11 @@
     "roomUnavailable": "룸을 사용할 수 없습니다",
     "roomMissing": "룸은 임시입니다. 이 룸은 더 이상 존재하지 않습니다.",
     "roomExpiredMessage": "이 룸은 비활성 상태로 인해 만료되었습니다.",
+    "roomFull": "방이 가득 찼습니다",
+    "roomFullMessage": "누군가 나간 후 다시 시도하거나 뒤로 돌아가 다른 방에 참여하세요.",
+    "noReply": "서버 응답이 없습니다. 연결을 확인하고 다시 시도하세요.",
+    "staleRound": "라운드 또는 안건이 변경되었습니다. 현재 스토리를 확인하고 다시 시도하세요.",
+    "inviteDescription": "이름을 입력하고 역할을 선택해 참여하세요.",
     "roomMissingMessage": "룸이 닫혔거나 다시 시작되었을 수 있습니다.",
     "createNewRoom": "새 룸 만들기",
     "roomHeading": "룸 {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "이번 공개된 라운드에서만 사용할 수 있습니다.",
       "close": "라운드 리포트 닫기",
       "closeSummary": "라운드 요약 닫기",
-      "meta": "라운드 {{round}} • 공개 {{time}}",
+      "meta": "라운드 {{round}} • 공개 {{time}} · {{attempt}}차 시도",
       "story": "스토리: {{story}}",
       "deck": "덱: {{deck}}",
       "totalVotes": "집계된 투표 {{count}}건",
@@ -511,7 +546,7 @@
       "meta": "완료된 라운드 {{count}}개",
       "meta_other": "완료된 라운드 {{count}}개",
       "summaryHeading": "세션 요약 — 룸 {{roomId}}",
-      "ephemeralNote": "이 리포트는 현재 세션만 다루며 어디에도 저장되지 않습니다."
+      "ephemeralNote": "룸이 만료되면 추정치가 삭제됩니다. 사본을 보관하려면 리포트를 내보내세요."
     }
   },
   "documentTitle": {

@@ -46,6 +46,7 @@ export type Room = {
   hasBeenActive: boolean;
   revealed: boolean;
   roundNumber: number;
+  roundRevision: number;
   currentStoryLabel: string | null;
   storyQueue: StoryAgendaItem[];
   title?: string;
@@ -57,6 +58,8 @@ export type Room = {
   previousModeratorId: ParticipantId | null;
   participants: Map<SessionId, Participant>;
   votes: Map<ParticipantId, VoteValue>;
+  /** Advances on an append or removal, independently of roundRevision. */
+  sessionRevision: number;
   sessionRounds: SessionRoundSnapshot[];
   arcade: ArcadeScores;
 };

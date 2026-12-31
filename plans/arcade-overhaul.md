@@ -284,6 +284,10 @@ out.
     1.5 dB of each other, a new round changes the song, quick theme changes
     leave one song playing, muting and Calm suspend the audio, and music plays
     over plain HTTP at a network address.
+  - Music listens for visibility changes as soon as playback is enabled.
+    A hidden first load defers the audio context and song until visibility.
+    Turning music off cancels that request. A gesture can still unlock a
+    browser that blocks playback.
   - Not checked: Firefox, Safari, a phone, a real weak device, and the songs
     under the site's own sounds by ear.
 
@@ -512,8 +516,10 @@ spectators, and they end the instant votes are revealed.
 - A game shows an attract screen and starts only when the person presses
   Play. Nothing loads and focus does not move before that. Escape stops the
   game and returns focus to the Play button.
-- A game advances only while its canvas has focus. Clicking anywhere else,
-  for example to change a vote, pauses it.
+- The game schedules frames only while the canvas and window have focus
+  and the tab is visible. A pause cancels drawing as well as simulation.
+  Resume starts a new frame clock with neutral controls. Returning to the
+  tab does not move focus away from another room control.
 - Every game uses only Space and the arrow keys, or the pointer. Number keys
   are left alone because they cast votes.
 - Games are not head-to-head. Everyone plays the same seeded level on their
@@ -565,7 +571,10 @@ shape is fixed by ADR 0005:
 - Scores are self-reported and cannot be verified. That is acceptable for a
   toy leaderboard, and the validation above is what bounds the damage.
 - Scores live inside the existing room record, in memory or in the existing
-  `yasp:room:{roomId}` Redis value, and expire with the room.
+  `yasp:room:{roomId}` Redis value. Leave removes both scores immediately.
+  Disconnect preserves them during reconnect grace while the room exists.
+  Cleanup removes both scores with the participant. Room expiry clears
+  the remaining scoreboard.
 
 The scoreboard appears under the results after reveal as a "High scores"
 table with one row per person who has scored: their score this round and

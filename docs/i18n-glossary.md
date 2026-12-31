@@ -55,7 +55,7 @@ the definition here rather than the surrounding UI copy.
 | Term | Definition |
 |---|---|
 | **host** / **moderator** | The room facilitator. Can reveal votes, reset rounds, advance to next round, and transfer host to another participant. Not a server administrator. |
-| **room** | A planning poker session. Rooms are ephemeral — they exist only while participants are connected. |
+| **room** | A temporary planning poker session. Empty rooms can remain available for reconnection until expiry. |
 | **reveal** | The action that shows hidden votes to all participants simultaneously. |
 | **spectator** | An observer who can watch the room but cannot cast votes. |
 | **voter** | A participant who can select and cast a card. |

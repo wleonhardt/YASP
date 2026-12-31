@@ -7,6 +7,7 @@ import {
   type DeckInput,
   type ParticipantRole,
   type RoomId,
+  type RoundInput,
   type RoomSettings,
   type ServerErrorEvent,
   type SessionId,
@@ -20,6 +21,7 @@ import { resolveDeck } from "../domain/deck.js";
 import { computeStats } from "../domain/stats.js";
 import {
   reassignModeratorIfNeeded,
+  removeParticipant,
   findNextModerator,
   hasConnectedParticipants,
   findParticipantBySessionId,
@@ -89,7 +91,15 @@ function countRoomsModeratedBy(rooms: Iterable<Room>, sessionId: SessionId): num
   return count;
 }
 
+function resetCountdown(room: Room): void {
+  stopRoomTimer(room);
+  room.timer.remainingSeconds = room.timer.durationSeconds;
+  room.timer.completedAt = null;
+}
+
 function resetRoundState(room: Room): void {
+  room.roundRevision += 1;
+  resetCountdown(room);
   room.votes.clear();
   room.revealed = false;
 }
@@ -104,8 +114,10 @@ function bankArcadeScores(room: Room): void {
 
 function appendSessionRoundSnapshot(room: Room): void {
   const stats = computeStats(room.votes, room.deck.cards);
+  const previous = room.sessionRounds.at(-1);
   const snapshot: SessionRoundSnapshot = {
     roundNumber: room.roundNumber,
+    attemptNumber: previous?.roundNumber === room.roundNumber ? previous.attemptNumber + 1 : 1,
     storyLabel: room.currentStoryLabel,
     revealedAt: now(),
     deck: room.deck,
@@ -119,6 +131,7 @@ function appendSessionRoundSnapshot(room: Room): void {
     stats,
   };
   room.sessionRounds.push(snapshot);
+  room.sessionRevision += 1;
 }
 
 function revealRoomWithSnapshot(room: Room): void {
@@ -126,6 +139,10 @@ function revealRoomWithSnapshot(room: Room): void {
     return;
   }
 
+  room.roundRevision += 1;
+  // Timer expiry already installed the completed state. Manual and automatic
+  // reveals end a running or paused countdown without announcing expiry.
+  if (room.timer.completedAt === null) resetCountdown(room);
   room.revealed = true;
   appendSessionRoundSnapshot(room);
 }
@@ -218,6 +235,7 @@ export class RoomService {
       hasBeenActive: false,
       revealed: false,
       roundNumber: 1,
+      roundRevision: 1,
       currentStoryLabel: null,
       storyQueue: [],
       deck: resolveDeck(deckInput),
@@ -227,6 +245,7 @@ export class RoomService {
       previousModeratorId: null,
       participants: new Map([[sessionId, participant]]),
       votes: new Map(),
+      sessionRevision: 0,
       sessionRounds: [],
       arcade: { roundScores: {}, sessionTotals: {} },
     };
@@ -252,11 +271,12 @@ export class RoomService {
     const roleCheck = validateRole(requestedRole);
     if (!roleCheck.valid) return fail(roleCheck.error);
 
-    if (requestedRole === "spectator" && !room.settings.allowSpectators) {
+    // Admission controls new arrivals. A rejoin restores the existing role
+    // even if the stored preference changed since this participant joined.
+    const existing = findParticipantBySessionId(room, sessionId);
+    if (!existing && requestedRole === "spectator" && !room.settings.allowSpectators) {
       return fail({ code: "SPECTATORS_DISABLED", message: "Spectators are not allowed in this room" });
     }
-
-    const existing = findParticipantBySessionId(room, sessionId);
 
     // Enforce participant limit for new joins (reconnects are always allowed)
     if (!existing && room.participants.size >= MAX_ROOM_PARTICIPANTS) {
@@ -301,8 +321,11 @@ export class RoomService {
       room.participants.set(sessionId, participant);
     }
 
-    // Assign moderator if none
-    if (!room.moderatorId) {
+    // The last person to disconnect had nobody to hand off to. The first
+    // arrival can run the room until that moderator returns or control is transferred.
+    const moderator = room.moderatorId && findParticipantByPublicId(room, room.moderatorId);
+    if (!moderator || !moderator.connected) {
+      if (moderator) room.previousModeratorId ??= moderator.id;
       room.moderatorId = participantId;
     }
 
@@ -319,34 +342,29 @@ export class RoomService {
     const participant = findParticipantBySessionId(room, sessionId);
     if (!participant) return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
 
-    // Remove participant, their vote, and their mini-game scores
-    room.participants.delete(sessionId);
-    room.votes.delete(participant.id);
-    delete room.arcade.roundScores[participant.id];
-    delete room.arcade.sessionTotals[participant.id];
-
-    // Clear auto-restore if the previous moderator is leaving
-    if (room.previousModeratorId === participant.id) {
-      room.previousModeratorId = null;
-    }
-
-    // Reassign moderator if needed
-    if (room.moderatorId === participant.id) {
-      room.moderatorId = null;
-      reassignModeratorIfNeeded(room);
-    }
+    removeParticipant(room, participant);
+    reassignModeratorIfNeeded(room);
 
     touchRoom(room);
     this.saveRoom(room);
     return success({ room });
   }
 
-  disconnectParticipant(roomId: RoomId, sessionId: string): AckResult<{ room: Room }> {
+  disconnectParticipant(
+    roomId: RoomId,
+    sessionId: string,
+    expectedSocketId: SocketId
+  ): AckResult<{ room: Room }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
 
     const participant = findParticipantBySessionId(room, sessionId);
     if (!participant) return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
+
+    // In Redis mode a takeover may already have run ahead of this disconnect.
+    if (participant.socketId !== expectedSocketId) {
+      return fail({ code: "SESSION_REPLACED", message: "This socket no longer owns the session" });
+    }
 
     const disconnectedAt = now();
     participant.connected = false;
@@ -382,6 +400,24 @@ export class RoomService {
     logger.info("Participant disconnected", { roomId, participantId: participant.id });
     this.saveRoom(room);
     return success({ room });
+  }
+
+  /** The async adapter runs this check and the synchronous mutation in one queue entry. */
+  runForRound(
+    input: RoundInput,
+    sessionId: SessionId,
+    socketId: SocketId,
+    action: (service: RoomService) => AckResult<{ room: Room }>
+  ): AckResult<{ room: Room }> {
+    const room = this.store.get(input.roomId);
+    if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
+    if (room.participants.get(sessionId)?.socketId !== socketId) {
+      return fail({ code: "SESSION_REPLACED", message: "This tab is no longer active" });
+    }
+    if (input.roundRevision !== room.roundRevision) {
+      return fail({ code: "STALE_ROUND", message: "The round has changed" });
+    }
+    return action(this);
   }
 
   castVote(roomId: RoomId, sessionId: string, value: VoteValue): AckResult<{ room: Room }> {
@@ -463,10 +499,15 @@ export class RoomService {
     return success({ room });
   }
 
-  autoRevealIfReady(roomId: RoomId): AckResult<{ room: Room; changed: boolean }> {
+  autoRevealIfReady(roomId: RoomId, revision: number): AckResult<{ room: Room; changed: boolean }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
-    if (room.revealed || !room.settings.autoReveal || !allConnectedVotersVoted(room)) {
+    if (
+      room.roundRevision !== revision ||
+      room.revealed ||
+      !room.settings.autoReveal ||
+      !allConnectedVotersVoted(room)
+    ) {
       return success({ room, changed: false });
     }
 
@@ -503,9 +544,12 @@ export class RoomService {
       return fail({ code: "NOT_ALLOWED", message: "Not allowed to re-open voting" });
     }
 
+    room.roundRevision += 1;
+    resetCountdown(room);
     room.revealed = false;
     if (room.sessionRounds.at(-1)?.roundNumber === room.roundNumber) {
       room.sessionRounds.pop();
+      room.sessionRevision += 1;
     }
 
     touchRoom(room);
@@ -633,7 +677,7 @@ export class RoomService {
     return success({ room });
   }
 
-  startNextStory(roomId: RoomId, sessionId: string): AckResult<{ room: Room }> {
+  startNextStory(roomId: RoomId, sessionId: string, itemId: string): AckResult<{ room: Room }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
     const participant = findParticipantBySessionId(room, sessionId);
@@ -647,6 +691,9 @@ export class RoomService {
       return fail({ code: "INVALID_STORY", message: "Agenda is empty" });
     }
 
+    if (itemId !== nextStory.id) {
+      return fail({ code: "STALE_ROUND", message: "The next story has changed" });
+    }
     resetRoundState(room);
     bankArcadeScores(room);
     room.roundNumber += 1;
@@ -679,6 +726,9 @@ export class RoomService {
       return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
     }
 
+    if (!targetParticipant.connected) {
+      return fail({ code: "NOT_ALLOWED", message: "Choose a connected participant" });
+    }
     room.moderatorId = targetParticipant.id;
     room.previousModeratorId = null; // Manual transfer clears auto-restore
     touchRoom(room);
@@ -705,6 +755,8 @@ export class RoomService {
       return fail({ code: "NOT_ALLOWED", message: "Pause the timer before changing duration" });
     }
 
+    // Only an explicit Reset should rewind a paused timer with the same duration.
+    if (room.timer.durationSeconds === durationSeconds) return success({ room });
     room.timer.durationSeconds = durationSeconds;
     room.timer.remainingSeconds = durationSeconds;
     room.timer.completedAt = null;
@@ -767,10 +819,13 @@ export class RoomService {
     return success({ room });
   }
 
-  completeTimer(roomId: RoomId): AckResult<{ room: Room }> {
+  completeTimer(roomId: RoomId, revision: number, endsAt: number): AckResult<{ room: Room }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
 
+    if (room.roundRevision !== revision || !room.timer.running || room.timer.endsAt !== endsAt) {
+      return fail({ code: "NOT_ALLOWED", message: "This countdown is no longer active" });
+    }
     stopRoomTimer(room);
     room.timer.remainingSeconds = 0;
     room.timer.completedAt = now();

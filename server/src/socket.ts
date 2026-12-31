@@ -10,14 +10,9 @@ export function createSocketServer(httpServer: HttpServer): SocketServer {
     },
     pingTimeout: 20000,
     pingInterval: 25000,
-    // Cap the single-message payload well below the Socket.IO default of 1 MB.
-    // YASP's largest legitimate event (full room_state with MAX_ROOM_PARTICIPANTS
-    // participants) is well under 16 KB. Any client pushing larger messages is
-    // either broken or abusive.
+    // This cap applies to incoming commands. Outbound session reports can be larger.
     maxHttpBufferSize: SOCKET_MAX_HTTP_BUFFER_SIZE,
-    // Disable permessage-deflate. YASP payloads are small and already fit
-    // within the buffer cap; enabling compression adds CPU cost and exposes
-    // known WebSocket compression-bomb abuse vectors for no measurable win.
+    // Keep compression off. Routine updates omit unchanged reports.
     perMessageDeflate: false,
   });
 }

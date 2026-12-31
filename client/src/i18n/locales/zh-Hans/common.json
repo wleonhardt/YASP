@@ -7,6 +7,33 @@
     "anonymous": "匿名",
     "skipToContent": "跳到内容"
   },
+  "roomErrors": {
+    "name": "请输入 1 到 30 个字符的名称。",
+    "code": "请输入由 6 到 10 个字母或数字组成的房间代码。",
+    "role": "请选择有效的角色。",
+    "deck": "请选择有效的牌组。",
+    "vote": "请从当前牌组中选择一张牌。",
+    "story": "请检查故事后重试。",
+    "spectators": "此房间不允许旁观。",
+    "rename": "此房间不允许更改名称。",
+    "switchRole": "此房间不允许切换角色。",
+    "denied": "你无权在此房间执行此操作。",
+    "revealed": "投票已揭晓。",
+    "unrevealed": "请先揭晓投票。",
+    "participant": "此参与者已离开房间。",
+    "limit": "已达到房间数量上限，请稍后重试。",
+    "busy": "服务器繁忙，请稍后重试。",
+    "fallback": "出现错误，请重试。"
+  },
+  "roomChanges": {
+    "title": "你的房间选项",
+    "rename": "保存名称",
+    "switchRole": "切换角色",
+    "changeDeck": "更换牌组",
+    "removeVote": "切换为旁观者将删除你的投票。",
+    "reset": "更换牌组将清除所有人的投票并重置计时器。",
+    "saved": "更改已保存。"
+  },
   "language": {
     "label": "语言",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "几秒内一起完成估算",
       "一个链接，一个房间，零摩擦。",
-      "无需账号，没有历史，只做扑克估算。",
+      "无需账号即可进行扑克估算",
       "估算、投票、继续推进。"
     ],
     "description": "创建房间并一起估算。无需注册。",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "输入房间代码",
     "creating": "创建中…",
     "joining": "加入中…",
-    "roomNote": "房间会在一段时间无活动后过期。不会存储数据。",
+    "roomNote": "房间长时间无人使用后会过期。浏览器可能会保存你的显示名称、角色、会话 ID 和偏好设置。",
     "customDeckSummary": "正在使用自定义牌组：{{label}}",
     "settingOn": "开",
     "settingOff": "关"
@@ -386,9 +413,9 @@
       "anyone": "任何人"
     },
     "transferHost": "移交主持权限",
-    "onlyModeratorReveal": "只有主持人可以揭示本轮结果。",
+    "onlyModeratorReveal": "等待主持人揭晓投票。",
     "onlyModeratorAdvanceReset": "只有主持人可以推进、重新开放投票或重置本轮。",
-    "onlyModeratorAdvanceReopen": "只有主持人可以推进或重新开放本轮投票。",
+    "onlyModeratorAdvanceReopen": "等待主持人操作。",
     "confirmTransfer": "确认转移",
     "transferPrompt": "选择一位参与者作为新的主持人。",
     "transferConfirmMessage": "将主持人控制权转移给 {{name}} 吗？你将失去主持权限。",
@@ -406,11 +433,14 @@
     "noConsensus": "尚未达成共识",
     "keyStats": "关键指标",
     "average": "平均值",
+    "nearestCard": "最接近的牌",
+    "attemptCount": "尝试次数",
     "median": "中位数",
     "mostCommon": "最常见",
     "mode": "众数",
     "spread": "跨度",
     "distribution": "分布",
+    "scrollDistribution": "横向滚动查看所有牌",
     "plurality": "相对多数",
     "consensus": "共识",
     "tie": "平局",
@@ -432,6 +462,11 @@
     "roomUnavailable": "房间不可用",
     "roomMissing": "房间是临时的。该房间已不存在。",
     "roomExpiredMessage": "该房间因长时间无活动而过期。",
+    "roomFull": "房间已满",
+    "roomFullMessage": "请在有人离开后重试，或返回并加入其他房间。",
+    "noReply": "服务器未响应。请检查网络连接后重试。",
+    "staleRound": "轮次或议程已更改。请确认当前故事后重试。",
+    "inviteDescription": "请输入姓名并选择角色以加入房间。",
     "roomMissingMessage": "它可能已被关闭或重启。",
     "createNewRoom": "创建新房间",
     "roomHeading": "房间 {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "仅适用于当前已揭晓轮次。",
       "close": "关闭本轮报告",
       "closeSummary": "关闭本轮摘要",
-      "meta": "第 {{round}} 轮 • 公开于 {{time}}",
+      "meta": "第 {{round}} 轮 • 公开于 {{time}} · 第 {{attempt}} 次尝试",
       "story": "故事：{{story}}",
       "deck": "牌组：{{deck}}",
       "totalVotes": "已统计 {{count}} 张投票",
@@ -511,7 +546,7 @@
       "meta": "{{count}} 个已完成轮次",
       "meta_other": "{{count}} 个已完成轮次",
       "summaryHeading": "会话摘要 — 房间 {{roomId}}",
-      "ephemeralNote": "此报告仅涵盖当前会话，不会在任何地方存储。"
+      "ephemeralNote": "房间过期后，估算结果会被删除。如需保留副本，请导出报告。"
     }
   },
   "documentTitle": {

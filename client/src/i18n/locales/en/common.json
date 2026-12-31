@@ -7,6 +7,33 @@
     "anonymous": "Anonymous",
     "skipToContent": "Skip to content"
   },
+  "roomErrors": {
+    "name": "Enter a name with 1 to 30 characters.",
+    "code": "Enter a room code with 6 to 10 letters or digits.",
+    "role": "Choose a valid role.",
+    "deck": "Choose a valid deck.",
+    "vote": "Choose a card from the current deck.",
+    "story": "Check the story and try again.",
+    "spectators": "This room does not allow spectators.",
+    "rename": "Name changes are disabled in this room.",
+    "switchRole": "Role switching is disabled in this room.",
+    "denied": "You don’t have permission to do that in this room.",
+    "revealed": "The votes have already been revealed.",
+    "unrevealed": "Reveal the votes first.",
+    "participant": "This participant is no longer in the room.",
+    "limit": "The room limit has been reached. Try again later.",
+    "busy": "The server is busy. Try again shortly.",
+    "fallback": "Something went wrong. Please try again."
+  },
+  "roomChanges": {
+    "title": "Your room options",
+    "rename": "Save name",
+    "switchRole": "Switch role",
+    "changeDeck": "Change deck",
+    "removeVote": "Becoming a spectator removes your vote.",
+    "reset": "Changing the deck clears everyone’s votes and resets the timer.",
+    "saved": "Change saved."
+  },
   "language": {
     "label": "Language",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "Estimate together in seconds",
       "One link. One room. Zero friction.",
-      "No accounts. No history. Just poker.",
+      "Planning poker without an account",
       "Point, vote, ship."
     ],
     "description": "Create a room and estimate together. No sign-up required.",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "Enter room code",
     "creating": "Creating…",
     "joining": "Joining…",
-    "roomNote": "Rooms expire after inactivity. No data is stored.",
+    "roomNote": "Rooms expire after inactivity. Your browser can save your display name, role, session ID and preferences.",
     "customDeckSummary": "Using custom deck: {{label}}",
     "settingOn": "on",
     "settingOff": "off"
@@ -386,9 +413,9 @@
       "anyone": "Anyone"
     },
     "transferHost": "Transfer moderation",
-    "onlyModeratorReveal": "Only the moderator can reveal this round.",
+    "onlyModeratorReveal": "Waiting for the moderator to reveal.",
     "onlyModeratorAdvanceReset": "Only the moderator can advance, re-open, or reset this round.",
-    "onlyModeratorAdvanceReopen": "Only the moderator can advance or re-open this round.",
+    "onlyModeratorAdvanceReopen": "Waiting for the moderator.",
     "confirmTransfer": "Confirm transfer",
     "transferPrompt": "Choose the participant who should become the new moderator.",
     "transferConfirmMessage": "Transfer moderator controls to {{name}}? You will lose moderator privileges.",
@@ -406,11 +433,14 @@
     "noConsensus": "No consensus",
     "keyStats": "Key stats",
     "average": "Average",
+    "nearestCard": "Nearest card",
+    "attemptCount": "Attempts",
     "median": "Median",
     "mostCommon": "Most common",
     "mode": "Mode",
     "spread": "Spread",
     "distribution": "Distribution",
+    "scrollDistribution": "Scroll sideways to see all cards",
     "plurality": "Plurality",
     "consensus": "Consensus",
     "tie": "Tie",
@@ -432,6 +462,11 @@
     "roomUnavailable": "Room unavailable",
     "roomMissing": "Rooms are temporary. This room no longer exists.",
     "roomExpiredMessage": "The room expired after inactivity.",
+    "roomFull": "This room is full",
+    "roomFullMessage": "Try again when someone leaves, or go back to join another room.",
+    "noReply": "No reply from the server. Check your connection and try again.",
+    "staleRound": "The round or agenda changed. Check the current story before trying again.",
+    "inviteDescription": "Enter your name and choose a role to join.",
     "roomMissingMessage": "It may have been closed or restarted.",
     "createNewRoom": "Create a new room",
     "roomHeading": "Room {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "Available for this revealed round only.",
       "close": "Close round report",
       "closeSummary": "Close round summary",
-      "meta": "Round {{round}} • Revealed {{time}}",
+      "meta": "Round {{round}} • Revealed {{time}} · Attempt {{attempt}}",
       "story": "Story: {{story}}",
       "deck": "Deck: {{deck}}",
       "totalVotes": "{{count}} votes counted",
@@ -511,7 +546,7 @@
       "meta": "{{count}} completed round",
       "meta_other": "{{count}} completed rounds",
       "summaryHeading": "Session summary — Room {{roomId}}",
-      "ephemeralNote": "This report covers the current session only and is not stored anywhere."
+      "ephemeralNote": "When this room expires, its estimates are deleted. Export the report to keep a copy."
     }
   },
   "documentTitle": {

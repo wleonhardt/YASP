@@ -27,7 +27,7 @@
 
 > *Planning poker should feel like a team ritual, not infrastructure management.*
 
-YASP is a fast, no-fuss collaborative estimation tool. No accounts. No stored history. Show up, estimate together, leave. The work lives in your tracker, not here.
+YASP lets teams estimate together without accounts. Rooms are temporary. Export the session report before the room expires if you need a record.
 
 ---
 
@@ -67,7 +67,35 @@ YASP is a fast, no-fuss collaborative estimation tool. No accounts. No stored hi
                           Next round or call it done
 ```
 
-No round data persists after reset. Export before you move on if you need a record.
+Choose **Join room** on the home page to enter a code, or **Create room**
+to pick a deck. Switching between the two keeps your entries.
+
+In the room, open the gear for **Session preferences**. Under **Your room
+options**, you can change your display name, role or deck when permitted.
+Switching to spectator removes your vote from an open ballot. Applying
+a different preset clears the ballot and resets the countdown for everyone.
+Custom decks are configured at room creation.
+
+**Moderator controls** stays beside the round heading during voting and
+after reveal. Use **Track stories** there to manage the agenda. **Room
+settings** controls which changes participants can make.
+
+**Start quiet** mutes incoming timer sounds as well as music and arcade
+effects. Adjust timer sound and music volume separately in preferences.
+A moderator who presses **Beep** still hears their own successful action.
+The browser may need a click or keypress before it can play sound.
+
+Reveal freezes the result even if someone leaves. **Reset** keeps the
+completed estimate and starts a fresh ballot for the same round. The
+session report labels each attempt separately. **Re-open voting** lets
+the team revise its latest attempt. **Next round** advances the round
+number and starts with a fresh timer.
+
+**Average** is the arithmetic mean of numeric votes. **Nearest card** is
+the closest numeric card in the deck. For example, votes of 3 and 8 on
+the Fibonacci deck give an average of 5.5 and a nearest card of 5.
+Export any records you need before the room expires. Existing exports
+keep their rounded fields. See the [export field guide](plans/decisions/0008-estimate-attempts-and-export-compatibility.md).
 
 ---
 
@@ -110,20 +138,18 @@ Three things true once this command runs:
 
 ## ☁️ Ephemeral by Design
 
-```
-  ┌──────────────────────────────────────────────────────────┐
-  │   No accounts        No stored history                   │
-  │   No database        No persistence layer                │
-  │   No migrations      No infrastructure sprawl            │
-  │   No stale rooms     No baggage                         │
-  └──────────────────────────────────────────────────────────┘
-```
+The server keeps estimates and scores in the active room. By default,
+restarting the server clears all rooms. Optional [Redis mode](docs/horizontal-scaling.md)
+can preserve active rooms across an app restart on a single instance.
+YASP keeps no archive after a room expires.
 
-All state lives in memory. Rooms exist for the meeting you're in right now. When the container restarts, rooms clear — and that's intentional.
-
-> YASP is not a planning system of record. It's the room you walk into, estimate, and walk out of.
-
-**Redis mode** (opt-in) doesn't change this philosophy. It stores TTL-bound active state across process restarts — not history, not audit logs. Single-instance only. See [docs/horizontal-scaling.md](./docs/horizontal-scaling.md).
+- **Leave** removes you from the room and clears your current vote and game scores.
+  Previously revealed estimates keep their original names and votes.
+- **Disconnect** gives you 30 minutes to return with your vote and scores
+  while the room exists. Cleanup runs every five minutes.
+- **Room expiry** normally starts a 12-hour countdown when the last
+  participant leaves or disconnects. If the creator disconnects without
+  ever using the room, the countdown is five minutes.
 
 ---
 
@@ -181,7 +207,21 @@ docker run --rm -p 3001:3001 yasp:local
 | Production deploy | OCI Always Free (`docs/oci-always-free.md`) |
 | Optional infra | Manual AWS CDK (`cdk/`) |
 
-`sessionId` is a browser continuity token in `localStorage`. It powers reconnect and latest-tab-wins. It is not an account or identity proof.
+Your browser can remember your display name, role, language, sound and
+appearance preferences. It also saves a session ID for reconnects and tab
+takeover. The ID provides continuity only. If storage is blocked, the page
+keeps the ID and sound choice in memory until reload. Compatibility mode
+applies to the current tab. Voting and opening reports do not write
+estimates to browser storage.
+
+Create and Join keep the same connection as you enter the room. The app
+receives the full session report on entry, on reconnect and whenever
+the completed estimates change. Ordinary votes skip that history.
+
+While reconnecting, your last confirmed vote stays visible. Room actions
+resume once you rejoin. If another tab took control, use **Take control in
+this tab** to switch back. An invitation to a full room offers **Retry**
+when a spot opens up or **Back** to choose a different room.
 
 ---
 
@@ -444,7 +484,12 @@ and one button turns it all off.
 | 🪙 | **Attract mode**: leave the landing page alone for fifteen seconds and it puts on a show. |
 
 **Sound is opt-in.** The first visit asks "Press Start", and the quiet choice
-is the default, so a teammate on a call is never surprised.
+is the default, so a teammate on a call is never surprised. Music waits
+until the tab is visible. Your browser may require a click or keypress.
+
+**Mini-games pause** when you switch tabs or focus another control or
+window. Return to the game to resume with the same score. Release and
+press any held keys again.
 
 **Calm mode** is one button in the top bar. It brings back the plain dark or
 light theme with no effects, games, music, or scoreboard.
@@ -469,7 +514,9 @@ Design and decisions → [plans/arcade-overhaul.md](./plans/arcade-overhaul.md) 
 - **Participants** get `View round summary` — view-only, no export
 - Resetting or advancing the round removes the current report entry point
 
-> **Export before reset/next round** if you need to keep the data.
+> **Export before the room expires** to keep a copy. The session report
+> retains completed attempts across Reset and Next round. Re-opening
+> voting removes the latest attempt until the team reveals again.
 
 ---
 

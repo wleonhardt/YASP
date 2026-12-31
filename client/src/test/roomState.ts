@@ -1,19 +1,23 @@
-import { DEFAULT_DECKS, DEFAULT_ROOM_SETTINGS, type PublicRoomState } from "@yasp/shared";
-
-const DEFAULT_TIMER_SECONDS = 60;
+import {
+  DEFAULT_TIMER_DURATION_SECONDS,
+  DEFAULT_DECKS,
+  DEFAULT_ROOM_SETTINGS,
+  type PublicRoomState,
+} from "@yasp/shared";
 
 export function makePublicRoomState(overrides: Partial<PublicRoomState> = {}): PublicRoomState {
   return {
     id: "ROOM01",
     roundNumber: 1,
+    roundRevision: 1,
     revealed: false,
     currentStoryLabel: null,
     storyQueue: [],
     deck: DEFAULT_DECKS.fibonacci,
     settings: { ...DEFAULT_ROOM_SETTINGS },
     timer: {
-      durationSeconds: DEFAULT_TIMER_SECONDS,
-      remainingSeconds: DEFAULT_TIMER_SECONDS,
+      durationSeconds: DEFAULT_TIMER_DURATION_SECONDS,
+      remainingSeconds: DEFAULT_TIMER_DURATION_SECONDS,
       running: false,
       endsAt: null,
       completedAt: null,
@@ -33,6 +37,7 @@ export function makePublicRoomState(overrides: Partial<PublicRoomState> = {}): P
     ],
     votes: null,
     stats: null,
+    sessionRevision: 0,
     sessionRounds: [],
     arcade: { roundScores: {}, sessionTotals: {} },
     me: {

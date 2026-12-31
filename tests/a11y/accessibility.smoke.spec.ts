@@ -51,6 +51,9 @@ async function joinRoomAsParticipant(context: BrowserContext, roomId: string, di
 
 test("landing page is free of detectable accessibility violations", async ({ page }) => {
   await prepareLanding(page);
+  // Check the first enabled frame, before Axe can outlast a fading button.
+  const create = page.getByRole("button", { name: "Create room" });
+  expect(await create.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   await expectNoAccessibilityViolations(page);
 });
 
@@ -147,6 +150,11 @@ test("mini-game is free of detectable accessibility violations, waiting and in p
   await expectNoAccessibilityViolations(page);
 
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Play again" })).toBeFocused();
+  const replay = page.getByRole("button", { name: "Play again" });
+  await expect(replay).toBeFocused();
+  // The game may end by itself during Axe. Escape must also be safe on the replay button.
+  await replay.press("Escape");
+  await replay.press("2");
+  await expect(replay).toBeFocused();
   await expect(page.getByRole("button", { name: "5", exact: true })).toHaveAttribute("aria-pressed", "true");
 });

@@ -46,10 +46,11 @@
   in [`ui-upgrade.md`](ui-upgrade.md) under "Post-implementation QA review."
   Continue folding low-severity visual cleanup into Phase 10 subtraction
   slices.
-- **UI: moderator drawer discoverability.** Beyond the icon swap (Q1),
-  do new moderators find the controls trigger on their own? A brief one-time
-  highlight on first room creation OR a real moderator user-test would
-  inform whether the drawer pattern survives long-term.
+- **UI: first-time moderator discovery.** Review 25 made the launcher a
+  visible text button and verified the path to Track stories on phones.
+  Do new moderators find it unaided? A usability session would answer
+  that question. Automated reachability checks alone cannot.
+
 - 2026-05-05 review: Phase 8 foundation work did not create new open
   questions. The existing discussion-phase and viewport-mix questions remain
   the active UI uncertainties.
@@ -159,6 +160,38 @@
   requirements justify Phase 4.
 
 ## Resolved
+
+- **Review 36–40.** The existing room and arcade decisions cover these
+  fixes. Explicit Leave clears both score maps immediately. Grace preserves
+  disconnected players until removal or room expiry. Completed estimates
+  retain their original participants. No new storage or settings were
+  introduced. Music still requires opt-in. The game only runs while its
+  canvas and window have focus in a visible tab.
+
+- **Review 30, 31, 34 and 35.** Room entry supplies the complete report
+  and keeps one connection through navigation. The server sends a new
+  list when completed attempts change. Clients without compact updates
+  keep full events. Back retains reconnect grace and Leave removes the
+  participant immediately. [ADR 0009](decisions/0009-session-report-delivery.md)
+  records the decisions. The test changes require no product decisions.
+
+- **Review 25–29.** The gear opens session preferences. Moderator controls
+  remain available through reveal. Participants use existing permissions
+  and server commands to change name, role or a deck preset. A single
+  listener handles shared timer cues, including when the strip is hidden.
+  Start quiet mutes incoming cues. Explicit timer settings take precedence
+  over the earlier saved arcade default. These changes use the existing
+  room contract and storage keys.
+
+- **Review 14 and 15.** Preserve the rounded export fields and add the
+  arithmetic mean. Keep separate numbered attempts after Reset, and
+  replace only the latest attempt on Re-open. See
+  [ADR 0008](decisions/0008-estimate-attempts-and-export-compatibility.md).
+
+- **Review 01–03 and 16.** The reveal snapshot supplies completed estimates
+  and the server timestamp while attendance stays live. Commands and timer
+  callbacks use the round revision to distinguish resets and re-openings.
+  See [ADR 0007](decisions/0007-round-revisions-and-reveal-snapshots.md).
 
 - **Arcade: gapless music loops.** Resolved 2026-12-13 with the pilot track.
   `<audio loop>` on AAC stalls for about 90 ms per wrap in Chromium. The loop

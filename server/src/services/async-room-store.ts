@@ -1,3 +1,4 @@
+import { getArithmeticMean } from "../domain/stats.js";
 import type { RoomId } from "@yasp/shared";
 import type { Room } from "../domain/types.js";
 import { InMemoryRoomStore, type RoomStore } from "./room-store.js";
@@ -51,11 +52,11 @@ export class AsyncInMemoryRoomStore implements AsyncRoomStore {
 
   async get(roomId: RoomId): Promise<Room | undefined> {
     const room = this.inner.get(roomId);
-    return room ? cloneRoom(room) : undefined;
+    return room ? structuredClone(room) : undefined;
   }
 
   async save(room: Room): Promise<void> {
-    this.inner.save(cloneRoom(room));
+    this.inner.save(structuredClone(room));
   }
 
   async delete(roomId: RoomId): Promise<void> {
@@ -63,7 +64,7 @@ export class AsyncInMemoryRoomStore implements AsyncRoomStore {
   }
 
   async list(): Promise<Room[]> {
-    return this.inner.list().map(cloneRoom);
+    return this.inner.list().map((room) => structuredClone(room));
   }
 }
 
@@ -86,21 +87,37 @@ export function serializeRoom(room: Room): SerializedRoom {
   };
 }
 
+// Older TTL-bound records have votes but no attempt number or arithmetic mean.
+// Reveals are appended in round order, including multiple attempts after Reset.
+function restoreSnapshots(snapshots: Room["sessionRounds"]): Room["sessionRounds"] {
+  if (
+    !snapshots.length ||
+    (snapshots[0].attemptNumber !== undefined && snapshots[0].stats.arithmeticMean !== undefined)
+  )
+    return snapshots;
+  let lastRound: number | undefined;
+  let attempt = 0;
+  return snapshots.map((snap) => {
+    attempt = snap.roundNumber === lastRound ? attempt + 1 : 1;
+    lastRound = snap.roundNumber;
+    return {
+      ...snap,
+      attemptNumber: attempt,
+      stats: { ...snap.stats, arithmeticMean: getArithmeticMean(snap.participants.map((p) => p.vote)) },
+    };
+  });
+}
+
 export function deserializeRoom(sr: SerializedRoom): Room {
   return {
     ...sr,
+    roundRevision: sr.roundRevision ?? 1,
+    sessionRevision: sr.sessionRevision ?? 0,
+    sessionRounds: restoreSnapshots(sr.sessionRounds ?? []),
     currentStoryLabel: sr.currentStoryLabel ?? null,
     storyQueue: sr.storyQueue ?? [],
     arcade: sr.arcade ?? { roundScores: {}, sessionTotals: {} },
     participants: new Map(sr.participants),
     votes: new Map(sr.votes),
   };
-}
-
-function cloneRoom(room: Room): Room {
-  // The serialized shape is an exact structural round-trip — the only
-  // non-trivial fields are the two Maps, which serialize/deserialize rebuild.
-  // structuredClone would also work but is slightly more expensive and would
-  // not exercise the same code path the Redis implementation uses.
-  return deserializeRoom(serializeRoom(room));
 }

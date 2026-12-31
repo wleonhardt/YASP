@@ -152,10 +152,6 @@
   box-shadow: var(--shadow-2);
 }
 
-[data-arcade] .action-card--secondary {
-  background: var(--color-surface);
-}
-
 [data-arcade] .room-utility__surface {
   background: var(--color-surface-strong);
 }

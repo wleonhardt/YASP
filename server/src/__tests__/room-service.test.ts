@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { assertSuccess } from "./assert-success.js";
+import { assert, describe, it, expect, beforeEach } from "vitest";
 import { RoomService } from "../services/room-service.js";
 import { InMemoryRoomStore, type RoomStore } from "../services/room-store.js";
 import { serializeRoom } from "../transport/serializers.js";
@@ -20,11 +21,52 @@ function getParticipantId(roomId: string, sessionId: string): string {
   return participantId;
 }
 
+it("freezes the revealed vote set across departures and arrivals without freezing presence", () => {
+  const created = service.createRoom("s1", "sock1", "Alice", "voter");
+  assertSuccess(created);
+  const { room, participantId } = created.data;
+  const joined = service.joinRoom(room.id, "s2", "sock2", "Bob", "voter");
+  assertSuccess(joined);
+  expect(service.castVote(room.id, "s1", "3").ok).toBe(true);
+  expect(service.castVote(room.id, "s2", "8").ok).toBe(true);
+  expect(service.revealVotes(room.id, "s1").ok).toBe(true);
+  expect(service.leaveRoom(room.id, "s2").ok).toBe(true);
+  expect(service.joinRoom(room.id, "s3", "sock3", "Cara", "voter").ok).toBe(true);
+  const state = serializeRoom(room, "s3");
+  expect(state.participants.map((p) => p.name)).toEqual(["Alice", "Cara"]);
+  expect(state.votes).toEqual({ [participantId]: "3", [joined.data.participantId]: "8" });
+  expect(state.stats).toEqual(state.sessionRounds[0].stats);
+  expect(state.stats).toMatchObject({ consensus: false, totalVotes: 2 });
+  expect(service.reopenVoting(room.id, "s1").ok).toBe(true);
+  expect(serializeRoom(room, "s3")).toMatchObject({ votes: null, stats: null, sessionRounds: [] });
+});
+
+it("hands an unattended room to the first arrival and restores the returning moderator", () => {
+  const created = service.createRoom("a", "one", "Alice", "voter");
+  assertSuccess(created);
+  const { room, participantId } = created.data;
+  expect(service.disconnectParticipant(room.id, "a", "one").ok).toBe(true);
+  const joined = service.joinRoom(room.id, "b", "two", "Bob", "voter");
+  assertSuccess(joined);
+  expect(room.moderatorId).toBe(joined.data.participantId);
+  expect(service.transferModerator(room.id, "b", participantId).ok).toBe(false);
+  expect(service.nextRound(room.id, "b").ok).toBe(true);
+  expect(service.joinRoom(room.id, "a", "three", "Alice", "voter").ok).toBe(true);
+  expect(room.moderatorId).toBe(participantId);
+  expect(room.previousModeratorId).toBeNull();
+});
+
+it("fails setup with the actual join rejection", () => {
+  const created = service.createRoom("s1", "sock-1", "Alice", "voter");
+  assertSuccess(created);
+  const rejected = service.joinRoom(created.data.room.id, "s2", "sock-2", "", "voter");
+  expect(() => assertSuccess(rejected)).toThrow("INVALID_NAME: Name cannot be empty");
+});
+
 describe("RoomService.createRoom", () => {
   it("creates a room and assigns moderator", () => {
     const result = service.createRoom("session-1", "sock-1", "Alice", "voter");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
 
     const { room, participantId } = result.data;
     expect(room.moderatorId).toBe(participantId);
@@ -43,14 +85,9 @@ describe("RoomService.createRoom", () => {
   });
 
   it("rejects invalid role", () => {
-    const createRoom = service.createRoom as unknown as (
-      sessionId: string,
-      socketId: string,
-      displayName: string,
-      role: string
-    ) => ReturnType<RoomService["createRoom"]>;
-    const result = createRoom("s1", "sock-1", "Alice", "admin");
-    expect(result.ok).toBe(false);
+    // @ts-expect-error Exercise runtime validation of an unsupported wire role.
+    const result = service.createRoom("s1", "sock-1", "Alice", "admin");
+    expect(result).toMatchObject({ ok: false, error: { code: "INVALID_ROLE" } });
   });
 
   it("uses custom deck if provided", () => {
@@ -59,8 +96,7 @@ describe("RoomService.createRoom", () => {
       label: "My Deck",
       cards: ["S", "M", "L"],
     });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.deck.type).toBe("custom");
     expect(result.data.room.deck.cards).toEqual(["S", "M", "L"]);
   });
@@ -69,12 +105,11 @@ describe("RoomService.createRoom", () => {
 describe("RoomService.joinRoom", () => {
   it("adds new participant", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    expect(join.ok).toBe(true);
-    if (!join.ok) return;
+    assertSuccess(join);
     expect(join.data.room.participants.size).toBe(2);
     expect(join.data.replacedSocketId).toBeNull();
     expect(join.data.room.participants.get("s2")?.id).toBe(join.data.participantId);
@@ -83,17 +118,16 @@ describe("RoomService.joinRoom", () => {
 
   it("reconnects existing participant preserving vote", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const aliceParticipantId = create.data.participantId;
 
     // Cast a vote
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     // Rejoin with new socket
     const join = service.joinRoom(roomId, "s1", "sock-2", "Alice Updated", "voter");
-    expect(join.ok).toBe(true);
-    if (!join.ok) return;
+    assertSuccess(join);
 
     expect(join.data.room.participants.size).toBe(1);
     expect(join.data.replacedSocketId).toBe("sock-1");
@@ -112,19 +146,41 @@ describe("RoomService.joinRoom", () => {
 
   it("assigns moderator if none exists", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const room = create.data.room;
     room.moderatorId = null;
 
     const join = service.joinRoom(room.id, "s2", "sock-2", "Bob", "voter");
-    expect(join.ok).toBe(true);
-    if (!join.ok) return;
+    assertSuccess(join);
     expect(join.data.room.moderatorId).toBe(join.data.participantId);
+  });
+
+  it("restores an admitted spectator with either requested role after admission closes", () => {
+    const created = service.createRoom("host", "s", "Host", "voter");
+    assertSuccess(created);
+    const room = created.data.room;
+    const guest = service.joinRoom(room.id, "guest", "old", "Bob", "spectator");
+    assertSuccess(guest);
+    expect(service.updateSettings(room.id, "host", { allowSpectators: false }).ok).toBe(true);
+    expect(service.disconnectParticipant(room.id, "guest", "old").ok).toBe(true);
+    for (const role of ["spectator", "voter"] as const) {
+      expect(service.joinRoom(room.id, "guest", role, "Bob", role).ok).toBe(true);
+      expect(room.participants.get("guest")).toMatchObject({
+        id: guest.data.participantId,
+        role: "spectator",
+        connected: true,
+      });
+      expect(service.castVote(room.id, "guest", "3").ok).toBe(false);
+    }
+    expect(service.joinRoom(room.id, "new", "new", "Carol", "spectator")).toMatchObject({
+      ok: false,
+      error: { code: "SPECTATORS_DISABLED" },
+    });
   });
 
   it("rejects spectator when spectators disabled", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const room = create.data.room;
     room.settings.allowSpectators = false;
 
@@ -135,27 +191,25 @@ describe("RoomService.joinRoom", () => {
 
   it("preserves existing name on reconnect when allowNameChange is false", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const room = create.data.room;
     room.settings.allowNameChange = false;
 
     // Reconnect with a different name
     const join = service.joinRoom(room.id, "s1", "sock-2", "New Name", "voter");
-    expect(join.ok).toBe(true);
-    if (!join.ok) return;
+    assertSuccess(join);
     // Name should still be "Alice" because allowNameChange is false
     expect(join.data.room.participants.get("s1")!.name).toBe("Alice");
   });
 
   it("updates name on reconnect when allowNameChange is true", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const room = create.data.room;
     room.settings.allowNameChange = true;
 
     const join = service.joinRoom(room.id, "s1", "sock-2", "New Name", "voter");
-    expect(join.ok).toBe(true);
-    if (!join.ok) return;
+    assertSuccess(join);
     expect(join.data.room.participants.get("s1")!.name).toBe("New Name");
   });
 });
@@ -163,31 +217,29 @@ describe("RoomService.joinRoom", () => {
 describe("RoomService.leaveRoom", () => {
   it("removes participant and their vote", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    service.castVote(roomId, "s2", "3");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
+    assertSuccess(service.castVote(roomId, "s2", "3"));
     const bobParticipantId = getParticipantId(roomId, "s2");
 
     const leave = service.leaveRoom(roomId, "s2");
-    expect(leave.ok).toBe(true);
-    if (!leave.ok) return;
+    assertSuccess(leave);
     expect(leave.data.room.participants.has("s2")).toBe(false);
     expect(leave.data.room.votes.has(bobParticipantId)).toBe(false);
   });
 
   it("reassigns moderator on leave", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
+    assertSuccess(join);
 
     const leave = service.leaveRoom(roomId, "s1");
-    expect(leave.ok).toBe(true);
-    if (!leave.ok) return;
+    assertSuccess(leave);
     expect(leave.data.room.moderatorId).toBe(join.data.participantId);
   });
 });
@@ -195,12 +247,11 @@ describe("RoomService.leaveRoom", () => {
 describe("RoomService.disconnectParticipant", () => {
   it("marks participant disconnected but keeps record", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
-    const result = service.disconnectParticipant(roomId, "s1");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    const result = service.disconnectParticipant(roomId, "s1", "sock-1");
+    assertSuccess(result);
 
     const p = result.data.room.participants.get("s1");
     expect(p).toBeDefined();
@@ -210,17 +261,16 @@ describe("RoomService.disconnectParticipant", () => {
 
   it("auto-transfers moderator to next connected participant on disconnect", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const bobJoin = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!bobJoin.ok) return;
+    assertSuccess(bobJoin);
     const carolJoin = service.joinRoom(roomId, "s3", "sock-3", "Carol", "voter");
-    if (!carolJoin.ok) return;
+    assertSuccess(carolJoin);
 
     // Alice is moderator, disconnects
-    const result = service.disconnectParticipant(roomId, "s1");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    const result = service.disconnectParticipant(roomId, "s1", "sock-1");
+    assertSuccess(result);
 
     // Moderator should transfer to Bob (next by join order)
     expect(result.data.room.moderatorId).toBe(bobJoin.data.participantId);
@@ -228,14 +278,13 @@ describe("RoomService.disconnectParticipant", () => {
 
   it("keeps moderator on disconnected participant if nobody else is connected", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const aliceParticipantId = create.data.participantId;
 
     // Only participant disconnects — no one to hand off to
-    const result = service.disconnectParticipant(roomId, "s1");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    const result = service.disconnectParticipant(roomId, "s1", "sock-1");
+    assertSuccess(result);
 
     // Stays with Alice (she'll get it back on reconnect)
     expect(result.data.room.moderatorId).toBe(aliceParticipantId);
@@ -243,13 +292,13 @@ describe("RoomService.disconnectParticipant", () => {
 
   it("new moderator can reveal after auto-transfer", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    service.castVote(roomId, "s2", "5");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
+    assertSuccess(service.castVote(roomId, "s2", "5"));
 
     // Moderator disconnects
-    service.disconnectParticipant(roomId, "s1");
+    assertSuccess(service.disconnectParticipant(roomId, "s1", "sock-1"));
 
     // Bob should now be able to reveal
     const reveal = service.revealVotes(roomId, "s2");
@@ -258,14 +307,13 @@ describe("RoomService.disconnectParticipant", () => {
 
   it("does not transfer moderator when a non-moderator disconnects", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
 
     // Bob (non-moderator) disconnects
-    const result = service.disconnectParticipant(roomId, "s2");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    const result = service.disconnectParticipant(roomId, "s2", "sock-2");
+    assertSuccess(result);
 
     // Alice stays moderator
     expect(result.data.room.moderatorId).toBe(create.data.participantId);
@@ -273,20 +321,19 @@ describe("RoomService.disconnectParticipant", () => {
 
   it("restores moderator on reconnect after auto-transfer", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const bobJoin = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!bobJoin.ok) return;
+    assertSuccess(bobJoin);
     const aliceParticipantId = create.data.participantId;
 
     // Alice disconnects → Bob becomes moderator
-    service.disconnectParticipant(roomId, "s1");
+    assertSuccess(service.disconnectParticipant(roomId, "s1", "sock-1"));
     expect(store.get(roomId)!.moderatorId).toBe(bobJoin.data.participantId);
 
     // Alice reconnects → gets moderator back
     const rejoin = service.joinRoom(roomId, "s1", "sock-1b", "Alice", "voter");
-    expect(rejoin.ok).toBe(true);
-    if (!rejoin.ok) return;
+    assertSuccess(rejoin);
     expect(rejoin.data.room.moderatorId).toBe(aliceParticipantId);
     expect(rejoin.data.room.previousModeratorId).toBeNull();
     expect(rejoin.data.participantId).toBe(aliceParticipantId);
@@ -294,39 +341,38 @@ describe("RoomService.disconnectParticipant", () => {
 
   it("does not restore moderator if manual transfer happened while away", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const bobJoin = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!bobJoin.ok) return;
+    assertSuccess(bobJoin);
     const carolJoin = service.joinRoom(roomId, "s3", "sock-3", "Carol", "voter");
-    if (!carolJoin.ok) return;
+    assertSuccess(carolJoin);
 
     // Alice disconnects → Bob becomes moderator
-    service.disconnectParticipant(roomId, "s1");
+    assertSuccess(service.disconnectParticipant(roomId, "s1", "sock-1"));
     expect(store.get(roomId)!.moderatorId).toBe(bobJoin.data.participantId);
 
     // Bob manually transfers to Carol (clears previousModeratorId)
-    service.transferModerator(roomId, "s2", carolJoin.data.participantId);
+    assertSuccess(service.transferModerator(roomId, "s2", carolJoin.data.participantId));
     expect(store.get(roomId)!.moderatorId).toBe(carolJoin.data.participantId);
 
     // Alice reconnects → does NOT get moderator back
     const rejoin = service.joinRoom(roomId, "s1", "sock-1b", "Alice", "voter");
-    expect(rejoin.ok).toBe(true);
-    if (!rejoin.ok) return;
+    assertSuccess(rejoin);
     expect(rejoin.data.room.moderatorId).toBe(carolJoin.data.participantId);
   });
 
   it("does not restore moderator if previous moderator left instead of reconnecting", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
 
     // Alice disconnects → Bob becomes moderator
-    service.disconnectParticipant(roomId, "s1");
+    assertSuccess(service.disconnectParticipant(roomId, "s1", "sock-1"));
 
     // Alice leaves entirely
-    service.leaveRoom(roomId, "s1");
+    assertSuccess(service.leaveRoom(roomId, "s1"));
 
     // Bob stays moderator, previousModeratorId is cleared
     const room = store.get(roomId)!;
@@ -338,18 +384,17 @@ describe("RoomService.disconnectParticipant", () => {
 describe("RoomService.castVote", () => {
   it("casts a valid vote", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const result = service.castVote(roomId, "s1", "5");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.votes.get(create.data.participantId)).toBe("5");
   });
 
   it("rejects vote not in deck", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const result = service.castVote(create.data.room.id, "s1", "999");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("INVALID_VOTE");
@@ -357,7 +402,7 @@ describe("RoomService.castVote", () => {
 
   it("rejects vote from spectator", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "spectator");
-    if (!create.ok) return;
+    assertSuccess(create);
     const result = service.castVote(create.data.room.id, "s1", "5");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("NOT_ALLOWED");
@@ -365,10 +410,10 @@ describe("RoomService.castVote", () => {
 
   it("rejects vote after reveal", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
-    service.revealVotes(roomId, "s1");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
+    assertSuccess(service.revealVotes(roomId, "s1"));
 
     const result = service.castVote(roomId, "s1", "8");
     expect(result.ok).toBe(false);
@@ -377,9 +422,9 @@ describe("RoomService.castVote", () => {
 
   it("rejects vote from disconnected participant", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.disconnectParticipant(roomId, "s1");
+    assertSuccess(service.disconnectParticipant(roomId, "s1", "sock-1"));
 
     const result = service.castVote(roomId, "s1", "5");
     expect(result.ok).toBe(false);
@@ -389,22 +434,21 @@ describe("RoomService.castVote", () => {
 describe("RoomService.clearVote", () => {
   it("clears a vote", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     const result = service.clearVote(roomId, "s1");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.votes.has(create.data.participantId)).toBe(false);
   });
 
   it("rejects clear after reveal", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
-    service.revealVotes(roomId, "s1");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
+    assertSuccess(service.revealVotes(roomId, "s1"));
 
     const result = service.clearVote(roomId, "s1");
     expect(result.ok).toBe(false);
@@ -414,20 +458,19 @@ describe("RoomService.clearVote", () => {
 describe("RoomService.revealVotes", () => {
   it("reveals votes", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const result = service.revealVotes(roomId, "s1");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.revealed).toBe(true);
   });
 
   it("rejects double reveal", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.revealVotes(roomId, "s1");
+    assertSuccess(service.revealVotes(roomId, "s1"));
 
     const result = service.revealVotes(roomId, "s1");
     expect(result.ok).toBe(false);
@@ -436,9 +479,9 @@ describe("RoomService.revealVotes", () => {
 
   it("rejects reveal from non-moderator when policy is moderator_only", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
 
     const result = service.revealVotes(roomId, "s2");
     expect(result.ok).toBe(false);
@@ -449,14 +492,13 @@ describe("RoomService.revealVotes", () => {
 describe("RoomService.resetRound", () => {
   it("clears votes and sets revealed=false", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
-    service.revealVotes(roomId, "s1");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
+    assertSuccess(service.revealVotes(roomId, "s1"));
 
     const result = service.resetRound(roomId, "s1");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.votes.size).toBe(0);
     expect(result.data.room.revealed).toBe(false);
     expect(result.data.room.roundNumber).toBe(1);
@@ -466,18 +508,17 @@ describe("RoomService.resetRound", () => {
 describe("RoomService.reopenVoting", () => {
   it("returns a revealed round to voting while preserving hidden draft votes", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
-    service.castVote(roomId, "s1", "5");
-    service.castVote(roomId, "s2", "8");
-    service.revealVotes(roomId, "s1");
+    assertSuccess(join);
+    assertSuccess(service.castVote(roomId, "s1", "5"));
+    assertSuccess(service.castVote(roomId, "s2", "8"));
+    assertSuccess(service.revealVotes(roomId, "s1"));
 
     const result = service.reopenVoting(roomId, "s1");
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.revealed).toBe(false);
     expect(result.data.room.roundNumber).toBe(1);
     expect(result.data.room.votes.get(create.data.participantId)).toBe("5");
@@ -485,22 +526,44 @@ describe("RoomService.reopenVoting", () => {
     expect(result.data.room.sessionRounds).toHaveLength(0);
   });
 
+  it("retains reset attempts and replaces only the latest attempt on re-open", () => {
+    const create = service.createRoom("a", "sock", "Ada", "voter");
+    assertSuccess(create);
+    const room = create.data.room;
+    function reveal(value: string) {
+      expect(service.castVote(room.id, "a", value).ok).toBe(true);
+      expect(service.revealVotes(room.id, "a").ok).toBe(true);
+    }
+    reveal("3");
+    expect(service.resetRound(room.id, "a").ok).toBe(true);
+    reveal("5");
+    expect(service.reopenVoting(room.id, "a").ok).toBe(true);
+    expect(room.sessionRounds).toHaveLength(1);
+    reveal("8");
+    expect(service.nextRound(room.id, "a").ok).toBe(true);
+    reveal("1");
+    expect(room.sessionRounds.map((s) => [s.roundNumber, s.attemptNumber, s.stats.arithmeticMean])).toEqual([
+      [1, 1, 3],
+      [1, 2, 8],
+      [2, 1, 1],
+    ]);
+  });
+
   it("replaces the reopened session snapshot when the round is revealed again", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
-    service.castVote(roomId, "s1", "5");
-    service.castVote(roomId, "s2", "8");
-    service.revealVotes(roomId, "s1");
-    service.reopenVoting(roomId, "s1");
-    service.castVote(roomId, "s2", "5");
+    assertSuccess(join);
+    assertSuccess(service.castVote(roomId, "s1", "5"));
+    assertSuccess(service.castVote(roomId, "s2", "8"));
+    assertSuccess(service.revealVotes(roomId, "s1"));
+    assertSuccess(service.reopenVoting(roomId, "s1"));
+    assertSuccess(service.castVote(roomId, "s2", "5"));
 
     const reveal = service.revealVotes(roomId, "s1");
 
-    expect(reveal.ok).toBe(true);
-    if (!reveal.ok) return;
+    assertSuccess(reveal);
     expect(reveal.data.room.sessionRounds).toHaveLength(1);
     expect(reveal.data.room.sessionRounds[0].participants.map((participant) => participant.vote)).toEqual([
       "5",
@@ -510,15 +573,15 @@ describe("RoomService.reopenVoting", () => {
 
   it("rejects re-open before reveal and follows the reset policy", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
 
     const beforeReveal = service.reopenVoting(roomId, "s1");
     expect(beforeReveal.ok).toBe(false);
     if (!beforeReveal.ok) expect(beforeReveal.error.code).toBe("NOT_REVEALED");
 
-    service.revealVotes(roomId, "s1");
+    assertSuccess(service.revealVotes(roomId, "s1"));
     const blocked = service.reopenVoting(roomId, "s2");
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) expect(blocked.error.code).toBe("NOT_ALLOWED");
@@ -528,14 +591,13 @@ describe("RoomService.reopenVoting", () => {
 describe("RoomService.nextRound", () => {
   it("clears votes, sets revealed=false, increments roundNumber", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
-    service.revealVotes(roomId, "s1");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
+    assertSuccess(service.revealVotes(roomId, "s1"));
 
     const result = service.nextRound(roomId, "s1");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.votes.size).toBe(0);
     expect(result.data.room.revealed).toBe(false);
     expect(result.data.room.roundNumber).toBe(2);
@@ -543,14 +605,13 @@ describe("RoomService.nextRound", () => {
 
   it("clears the current story label for manually advanced rounds", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.updateStoryLabel(roomId, "s1", "Checkout total");
+    assertSuccess(service.updateStoryLabel(roomId, "s1", "Checkout total"));
 
     const result = service.nextRound(roomId, "s1");
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.roundNumber).toBe(2);
     expect(result.data.room.currentStoryLabel).toBeNull();
   });
@@ -559,24 +620,22 @@ describe("RoomService.nextRound", () => {
 describe("RoomService story agenda", () => {
   it("lets the moderator set the current story label and include it in the reveal snapshot", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     const updated = service.updateStoryLabel(roomId, "s1", "  Checkout   total  ");
-    expect(updated.ok).toBe(true);
-    if (!updated.ok) return;
+    assertSuccess(updated);
     expect(updated.data.room.currentStoryLabel).toBe("Checkout total");
 
     const reveal = service.revealVotes(roomId, "s1");
-    expect(reveal.ok).toBe(true);
-    if (!reveal.ok) return;
+    assertSuccess(reveal);
     expect(reveal.data.room.sessionRounds[0]?.storyLabel).toBe("Checkout total");
   });
 
   it("lets the moderator add, reorder, remove, and start queued stories", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const added = service.addStoryAgendaItems(roomId, "s1", [
@@ -584,8 +643,7 @@ describe("RoomService story agenda", () => {
       "Discount code",
       "Guest checkout",
     ]);
-    expect(added.ok).toBe(true);
-    if (!added.ok) return;
+    assertSuccess(added);
     expect(added.data.room.storyQueue.map((item) => item.label)).toEqual([
       "Checkout total",
       "Discount code",
@@ -593,10 +651,9 @@ describe("RoomService story agenda", () => {
     ]);
 
     const guestCheckoutId = added.data.room.storyQueue[2]?.id;
-    if (!guestCheckoutId) return;
+    assert.isDefined(guestCheckoutId);
     const moved = service.moveStoryAgendaItem(roomId, "s1", guestCheckoutId, "up");
-    expect(moved.ok).toBe(true);
-    if (!moved.ok) return;
+    assertSuccess(moved);
     expect(moved.data.room.storyQueue.map((item) => item.label)).toEqual([
       "Checkout total",
       "Guest checkout",
@@ -604,19 +661,17 @@ describe("RoomService story agenda", () => {
     ]);
 
     const discountId = moved.data.room.storyQueue[2]?.id;
-    if (!discountId) return;
+    assert.isDefined(discountId);
     const removed = service.removeStoryAgendaItem(roomId, "s1", discountId);
-    expect(removed.ok).toBe(true);
-    if (!removed.ok) return;
+    assertSuccess(removed);
     expect(removed.data.room.storyQueue.map((item) => item.label)).toEqual([
       "Checkout total",
       "Guest checkout",
     ]);
 
-    service.castVote(roomId, "s1", "8");
-    const started = service.startNextStory(roomId, "s1");
-    expect(started.ok).toBe(true);
-    if (!started.ok) return;
+    assertSuccess(service.castVote(roomId, "s1", "8"));
+    const started = service.startNextStory(roomId, "s1", removed.data.room.storyQueue[0].id);
+    assertSuccess(started);
     expect(started.data.room.roundNumber).toBe(2);
     expect(started.data.room.revealed).toBe(false);
     expect(started.data.room.votes.size).toBe(0);
@@ -626,9 +681,9 @@ describe("RoomService story agenda", () => {
 
   it("rejects agenda changes from non-moderators", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
 
     const updated = service.updateStoryLabel(roomId, "s2", "Checkout");
     expect(updated.ok).toBe(false);
@@ -641,44 +696,68 @@ describe("RoomService story agenda", () => {
 
   it("validates agenda labels and empty start-next-story requests", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const tooLong = service.updateStoryLabel(roomId, "s1", "x".repeat(121));
     expect(tooLong.ok).toBe(false);
     if (!tooLong.ok) expect(tooLong.error.code).toBe("INVALID_STORY");
 
-    const emptyStart = service.startNextStory(roomId, "s1");
+    const emptyStart = service.startNextStory(roomId, "s1", "missing");
     expect(emptyStart.ok).toBe(false);
     if (!emptyStart.ok) expect(emptyStart.error.code).toBe("INVALID_STORY");
   });
 });
 
+it("rejects a changed agenda head, duplicate advances and votes from an obsolete view", () => {
+  const created = service.createRoom("a", "s", "Alice", "voter");
+  assertSuccess(created);
+  const { room } = created.data;
+  const id = room.id;
+  expect(service.addStoryAgendaItems(id, "a", ["One", "Two"]).ok).toBe(true);
+  const [first, second] = room.storyQueue;
+  const input = { roomId: id, roundRevision: room.roundRevision };
+  const advance = () =>
+    service.runForRound(input, "a", "s", (current) => current.startNextStory(id, "a", first.id));
+  const stale = { ok: false, error: { code: "STALE_ROUND" } };
+  expect(service.moveStoryAgendaItem(id, "a", second.id, "up").ok).toBe(true);
+  expect(advance()).toMatchObject(stale);
+  expect(service.moveStoryAgendaItem(id, "a", first.id, "up").ok).toBe(true);
+  expect(advance().ok).toBe(true);
+  expect(advance()).toMatchObject(stale);
+  expect(room.currentStoryLabel).toBe("One");
+  expect(room.storyQueue).toEqual([second]);
+  const vote = (current: RoomService) => current.castVote(id, "a", "5");
+  expect(service.runForRound(input, "a", "s", vote)).toMatchObject(stale);
+  const sameRound = { roomId: id, roundRevision: room.roundRevision };
+  expect(service.resetRound(id, "a").ok).toBe(true);
+  expect(service.runForRound(sameRound, "a", "s", vote)).toMatchObject(stale);
+  expect(room.votes.size).toBe(0);
+});
+
 describe("RoomService.transferModerator", () => {
   it("allows the moderator to transfer host to another participant", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
+    assertSuccess(join);
 
     const result = service.transferModerator(roomId, "s1", join.data.participantId);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
 
     expect(result.data.room.moderatorId).toBe(join.data.participantId);
   });
 
   it("reflects the new moderator in serialized room state", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
+    assertSuccess(join);
 
     const result = service.transferModerator(roomId, "s1", join.data.participantId);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
 
     const previousModeratorState = serializeRoom(result.data.room, "s1");
     const newModeratorState = serializeRoom(result.data.room, "s2");
@@ -695,10 +774,10 @@ describe("RoomService.transferModerator", () => {
 
   it("rejects transfer from a non-moderator", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
+    assertSuccess(join);
 
     const result = service.transferModerator(roomId, "s2", create.data.participantId);
     expect(result.ok).toBe(false);
@@ -707,7 +786,7 @@ describe("RoomService.transferModerator", () => {
 
   it("rejects transfer to self", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
 
     const result = service.transferModerator(create.data.room.id, "s1", create.data.participantId);
     expect(result.ok).toBe(false);
@@ -716,38 +795,34 @@ describe("RoomService.transferModerator", () => {
 
   it("rejects transfer to a missing participant", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
 
     const result = service.transferModerator(create.data.room.id, "s1", "missing");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("PARTICIPANT_NOT_FOUND");
   });
 
-  it("allows transfer to a disconnected participant", () => {
+  it("rejects transfer to a disconnected participant and keeps the current moderator", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
-    service.disconnectParticipant(roomId, "s2");
-
+    assertSuccess(join);
+    expect(service.disconnectParticipant(roomId, "s2", "sock-2").ok).toBe(true);
     const result = service.transferModerator(roomId, "s1", join.data.participantId);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-
-    expect(result.data.room.moderatorId).toBe(join.data.participantId);
+    expect(result).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
+    expect(create.data.room.moderatorId).toBe(create.data.participantId);
   });
 
   it("moves moderator-only permissions immediately", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
+    assertSuccess(join);
 
     const transfer = service.transferModerator(roomId, "s1", join.data.participantId);
-    expect(transfer.ok).toBe(true);
-    if (!transfer.ok) return;
+    assertSuccess(transfer);
 
     const previousModeratorReveal = service.revealVotes(roomId, "s1");
     expect(previousModeratorReveal.ok).toBe(false);
@@ -763,17 +838,16 @@ describe("RoomService.transferModerator", () => {
 describe("RoomService.changeName", () => {
   it("changes participant name", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
 
     const result = service.changeName(create.data.room.id, "s1", "  Alice B  ");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.participants.get("s1")!.name).toBe("Alice B");
   });
 
   it("rejects when name change disabled", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     create.data.room.settings.allowNameChange = false;
 
     const result = service.changeName(create.data.room.id, "s1", "New Name");
@@ -785,20 +859,19 @@ describe("RoomService.changeName", () => {
 describe("RoomService.changeRole", () => {
   it("changes role and removes vote when switching to spectator", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     const result = service.changeRole(roomId, "s1", "spectator");
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.participants.get("s1")!.role).toBe("spectator");
     expect(result.data.room.votes.has(create.data.participantId)).toBe(false);
   });
 
   it("rejects switching to spectator when spectators are disabled", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     create.data.room.settings.allowSpectators = false;
 
     const result = service.changeRole(create.data.room.id, "s1", "spectator");
@@ -810,13 +883,12 @@ describe("RoomService.changeRole", () => {
 describe("RoomService.changeDeck", () => {
   it("changes deck and clears votes", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     const result = service.changeDeck(roomId, "s1", { type: "tshirt" });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.deck.type).toBe("tshirt");
     expect(result.data.room.votes.size).toBe(0);
     expect(result.data.room.revealed).toBe(false);
@@ -826,11 +898,11 @@ describe("RoomService.changeDeck", () => {
 describe("RoomService.updateSettings", () => {
   it("updates surfaced room settings without corrupting current room state", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
     const spectatorJoin = service.joinRoom(roomId, "s2", "sock-2", "Bob", "spectator");
-    if (!spectatorJoin.ok) return;
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(spectatorJoin);
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     const result = service.updateSettings(roomId, "s1", {
       revealPolicy: "anyone",
@@ -840,8 +912,7 @@ describe("RoomService.updateSettings", () => {
       allowSelfRoleSwitch: false,
       allowSpectators: false,
     });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(result.data.room.settings.revealPolicy).toBe("anyone");
     expect(result.data.room.settings.resetPolicy).toBe("anyone");
     expect(result.data.room.settings.deckChangePolicy).toBe("anyone");
@@ -855,7 +926,7 @@ describe("RoomService.updateSettings", () => {
 
   it("serializes the current settings for reconnecting and newly joined clients", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const updated = service.updateSettings(roomId, "s1", {
@@ -866,13 +937,11 @@ describe("RoomService.updateSettings", () => {
       allowSelfRoleSwitch: false,
       allowSpectators: false,
     });
-    expect(updated.ok).toBe(true);
-    if (!updated.ok) return;
+    assertSuccess(updated);
 
-    service.disconnectParticipant(roomId, "s1");
+    assertSuccess(service.disconnectParticipant(roomId, "s1", "sock-1"));
     const reconnect = service.joinRoom(roomId, "s1", "sock-2", "Alice", "voter");
-    expect(reconnect.ok).toBe(true);
-    if (!reconnect.ok) return;
+    assertSuccess(reconnect);
 
     const reconnectedState = serializeRoom(reconnect.data.room, "s1");
     expect(reconnectedState.settings).toEqual({
@@ -880,8 +949,7 @@ describe("RoomService.updateSettings", () => {
     });
 
     const join = service.joinRoom(roomId, "s2", "sock-3", "Bob", "voter");
-    expect(join.ok).toBe(true);
-    if (!join.ok) return;
+    assertSuccess(join);
 
     const joinedState = serializeRoom(join.data.room, "s2");
     expect(joinedState.settings).toEqual({
@@ -891,8 +959,8 @@ describe("RoomService.updateSettings", () => {
 
   it("rejects from non-moderator", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
-    service.joinRoom(create.data.room.id, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(create);
+    assertSuccess(service.joinRoom(create.data.room.id, "s2", "sock-2", "Bob", "voter"));
 
     const result = service.updateSettings(create.data.room.id, "s2", { autoReveal: true });
     expect(result.ok).toBe(false);
@@ -903,19 +971,19 @@ describe("RoomService.updateSettings", () => {
 describe("RoomService.allConnectedVotersVoted", () => {
   it("returns true when all connected voters voted", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const room = create.data.room;
-    service.castVote(room.id, "s1", "5");
+    assertSuccess(service.castVote(room.id, "s1", "5"));
 
     expect(service.allConnectedVotersVoted(room)).toBe(true);
   });
 
   it("returns false when some voters haven't voted", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     const room = store.get(roomId)!;
     expect(service.allConnectedVotersVoted(room)).toBe(false);
@@ -923,10 +991,10 @@ describe("RoomService.allConnectedVotersVoted", () => {
 
   it("ignores spectators", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "spectator");
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "spectator"));
+    assertSuccess(service.castVote(roomId, "s1", "5"));
 
     const room = store.get(roomId)!;
     expect(service.allConnectedVotersVoted(room)).toBe(true);
@@ -936,33 +1004,30 @@ describe("RoomService.allConnectedVotersVoted", () => {
 describe("RoomService timer controls", () => {
   it("allows the moderator to start, pause, and reset the timer", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const started = service.startTimer(roomId, "s1");
-    expect(started.ok).toBe(true);
-    if (!started.ok) return;
+    assertSuccess(started);
     expect(started.data.room.timer.running).toBe(true);
     expect(started.data.room.timer.endsAt).not.toBeNull();
 
     const paused = service.pauseTimer(roomId, "s1");
-    expect(paused.ok).toBe(true);
-    if (!paused.ok) return;
+    assertSuccess(paused);
     expect(paused.data.room.timer.running).toBe(false);
     expect(paused.data.room.timer.endsAt).toBeNull();
 
     const reset = service.resetTimer(roomId, "s1");
-    expect(reset.ok).toBe(true);
-    if (!reset.ok) return;
+    assertSuccess(reset);
     expect(reset.data.room.timer.remainingSeconds).toBe(reset.data.room.timer.durationSeconds);
     expect(reset.data.room.timer.completedAt).toBeNull();
   });
 
   it("rejects timer control actions from non-moderators", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
 
     const started = service.startTimer(roomId, "s2");
     expect(started.ok).toBe(false);
@@ -973,12 +1038,11 @@ describe("RoomService timer controls", () => {
 
   it("updates timer duration and serializes it in room state", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const updated = service.setTimerDuration(roomId, "s1", 120);
-    expect(updated.ok).toBe(true);
-    if (!updated.ok) return;
+    assertSuccess(updated);
 
     const state = serializeRoom(updated.data.room, "s1");
     expect(state.timer.durationSeconds).toBe(120);
@@ -986,61 +1050,103 @@ describe("RoomService timer controls", () => {
     expect(state.timer.running).toBe(false);
   });
 
+  it("leaves a paused countdown alone when the same duration is submitted", () => {
+    const created = service.createRoom("a", "socket", "Ada", "voter");
+    assertSuccess(created);
+    const room = created.data.room;
+    expect(room.timer.durationSeconds).toBe(10);
+    room.timer.remainingSeconds = 8;
+    expect(service.setTimerDuration(room.id, "a", 10).ok).toBe(true);
+    expect(room.timer.remainingSeconds).toBe(8);
+    expect(service.setTimerDuration(room.id, "a", 15).ok).toBe(true);
+    expect(room.timer.remainingSeconds).toBe(15);
+  });
+
   it("accepts the 10 second timer preset", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const updated = service.setTimerDuration(roomId, "s1", 10);
-    expect(updated.ok).toBe(true);
-    if (!updated.ok) return;
+    assertSuccess(updated);
 
     expect(updated.data.room.timer.durationSeconds).toBe(10);
     expect(updated.data.room.timer.remainingSeconds).toBe(10);
   });
 
-  it("marks timer completion correctly", () => {
-    const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
-    const roomId = create.data.room.id;
+  function timedRoom() {
+    const created = service.createRoom("s1", "sock", "Alice", "voter");
+    assertSuccess(created);
+    const { room } = created.data;
+    expect(service.startTimer(room.id, "s1").ok).toBe(true);
+    const { endsAt } = room.timer;
+    if (endsAt === null) throw new Error("Missing deadline");
+    return { room, endsAt, revision: room.roundRevision };
+  }
 
-    service.startTimer(roomId, "s1");
-    const completed = service.completeTimer(roomId);
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
-    expect(completed.data.room.timer.running).toBe(false);
-    expect(completed.data.room.timer.remainingSeconds).toBe(0);
-    expect(completed.data.room.timer.completedAt).not.toBeNull();
-    expect(completed.data.room.revealed).toBe(true);
-    expect(completed.data.room.sessionRounds).toHaveLength(1);
-    expect(completed.data.room.sessionRounds[0]?.participants[0]?.vote).toBe(null);
+  it("completes exactly once for the current deadline", () => {
+    const { room, endsAt, revision } = timedRoom();
+    expect(service.completeTimer(room.id, revision, endsAt + 1).ok).toBe(false);
+    expect(room.revealed).toBe(false);
+    expect(service.completeTimer(room.id, revision, endsAt).ok).toBe(true);
+    expect(room.timer).toMatchObject({ running: false, remainingSeconds: 0, endsAt: null });
+    expect(room.timer.completedAt).not.toBeNull();
+    expect(room.revealed).toBe(true);
+    expect(service.completeTimer(room.id, revision, endsAt).ok).toBe(false);
+    expect(room.sessionRounds).toHaveLength(1);
   });
 
-  it("does not duplicate the reveal snapshot when a timer completes after manual reveal", () => {
-    const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
-    const roomId = create.data.room.id;
+  it.each(["advance", "story", "reopen", "reset"])("rejects an obsolete timer after %s", (action) => {
+    const { room, endsAt, revision } = timedRoom();
+    const id = room.id;
+    expect(service.castVote(id, "s1", "5").ok).toBe(true);
+    expect(service.revealVotes(id, "s1").ok).toBe(true);
+    expect(room.timer.running).toBe(false);
+    expect(service.completeTimer(id, revision, endsAt).ok).toBe(false);
+    expect(room.sessionRounds).toHaveLength(1);
+    if (action === "advance") expect(service.nextRound(id, "s1").ok).toBe(true);
+    if (action === "story") {
+      expect(service.addStoryAgendaItems(id, "s1", ["New story"]).ok).toBe(true);
+      expect(service.startNextStory(id, "s1", room.storyQueue[0].id).ok).toBe(true);
+    }
+    if (action === "reopen") expect(service.reopenVoting(id, "s1").ok).toBe(true);
+    if (action === "reset") expect(service.resetRound(id, "s1").ok).toBe(true);
+    expect(room.timer).toMatchObject({
+      running: false,
+      endsAt: null,
+      remainingSeconds: room.timer.durationSeconds,
+    });
+    expect(service.startTimer(id, "s1").ok).toBe(true);
+    expect(service.completeTimer(id, revision, endsAt).ok).toBe(false);
+    expect(room.timer.running).toBe(true);
+    expect(room.revealed).toBe(false);
+  });
 
-    service.castVote(roomId, "s1", "5");
-    service.startTimer(roomId, "s1");
-    const revealed = service.revealVotes(roomId, "s1");
-    expect(revealed.ok).toBe(true);
-    const completed = service.completeTimer(roomId);
-    expect(completed.ok).toBe(true);
-    if (!completed.ok) return;
-    expect(completed.data.room.sessionRounds).toHaveLength(1);
-    expect(completed.data.room.sessionRounds[0]?.participants[0]?.vote).toBe("5");
+  it("ignores an old auto-reveal job even if all voters have voted again", () => {
+    const { room, revision } = timedRoom();
+    expect(service.updateSettings(room.id, "s1", { autoReveal: true }).ok).toBe(true);
+    expect(service.resetRound(room.id, "s1").ok).toBe(true);
+    expect(service.castVote(room.id, "s1", "3").ok).toBe(true);
+    expect(service.autoRevealIfReady(room.id, revision)).toMatchObject({
+      ok: true,
+      data: { changed: false },
+    });
+    expect(room.revealed).toBe(false);
+    expect(service.autoRevealIfReady(room.id, room.roundRevision)).toMatchObject({
+      ok: true,
+      data: { changed: true },
+    });
+    expect(room.revealed).toBe(true);
   });
 
   it("rate-limits honk and keeps it moderator-only", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
 
     const first = service.honkTimer(roomId, "s1");
-    expect(first.ok).toBe(true);
-    if (!first.ok) return;
+    assertSuccess(first);
     expect(first.data.room.timer.lastHonkAt).not.toBeNull();
     expect(first.data.room.timer.honkAvailableAt).not.toBeNull();
 
@@ -1059,7 +1165,7 @@ describe("RoomService timer controls", () => {
 
   it("records a per-participant lastHonkAt on success (F-10 per-sender cooldown)", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const before = store.get(roomId)?.participants.get("s1");
@@ -1074,7 +1180,7 @@ describe("RoomService timer controls", () => {
 
   it("per-participant cooldown rejects a re-honk even if room-level cooldown is cleared", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const first = service.honkTimer(roomId, "s1");
@@ -1095,12 +1201,11 @@ describe("RoomService timer controls", () => {
     // Bob. Clear the room-level cooldown so only the per-participant gate is
     // in play. Bob (never honked) must be allowed to honk.
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    expect(join.ok).toBe(true);
-    if (!join.ok) return;
+    assertSuccess(join);
     const bobId = join.data.participantId;
 
     const aliceHonk = service.honkTimer(roomId, "s1");
@@ -1114,8 +1219,7 @@ describe("RoomService timer controls", () => {
     room.timer.honkAvailableAt = null;
 
     const bobHonk = service.honkTimer(roomId, "s2");
-    expect(bobHonk.ok).toBe(true);
-    if (!bobHonk.ok) return;
+    assertSuccess(bobHonk);
 
     const bob = store.get(roomId)?.participants.get("s2");
     expect(typeof bob?.lastHonkAt).toBe("number");
@@ -1162,7 +1266,7 @@ describe("RoomService.createRoom — resource caps", () => {
     const rooms = store.list();
     const targetRoom = rooms[0];
     const join = service.joinRoom(targetRoom.id, "session-target", "sock-t", "Bob", "voter");
-    if (!join.ok) throw new Error("join failed");
+    assertSuccess(join);
     const transfer = service.transferModerator(targetRoom.id, sessionId, join.data.participantId);
     expect(transfer.ok).toBe(true);
 
@@ -1175,21 +1279,21 @@ describe("RoomService.createRoom — resource caps", () => {
 describe("RoomService — hasBeenActive / empty-room short TTL", () => {
   it("starts false on newly-created rooms", () => {
     const create = service.createRoom("s-solo", "sock-solo", "Alice", "voter");
-    if (!create.ok) throw new Error("create failed");
+    assertSuccess(create);
     expect(create.data.room.hasBeenActive).toBe(false);
   });
 
   it("is flipped true when a second participant joins", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) throw new Error("create failed");
+    assertSuccess(create);
     const join = service.joinRoom(create.data.room.id, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) throw new Error("join failed");
+    assertSuccess(join);
     expect(store.get(create.data.room.id)?.hasBeenActive).toBe(true);
   });
 
   it("is flipped true when a vote is cast", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) throw new Error("create failed");
+    assertSuccess(create);
     const vote = service.castVote(create.data.room.id, "s1", "3");
     expect(vote.ok).toBe(true);
     expect(store.get(create.data.room.id)?.hasBeenActive).toBe(true);
@@ -1197,10 +1301,10 @@ describe("RoomService — hasBeenActive / empty-room short TTL", () => {
 
   it("uses the shorter empty-room TTL when the last participant disconnects from a never-active room", async () => {
     const create = service.createRoom("s-abandon", "sock-abandon", "Alice", "voter");
-    if (!create.ok) throw new Error("create failed");
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
-    const disconnect = service.disconnectParticipant(roomId, "s-abandon");
+    const disconnect = service.disconnectParticipant(roomId, "s-abandon", "sock-abandon");
     expect(disconnect.ok).toBe(true);
 
     const room = store.get(roomId);
@@ -1213,15 +1317,15 @@ describe("RoomService — hasBeenActive / empty-room short TTL", () => {
 
   it("keeps the full ROOM_TTL_MS on disconnect when the room has had real activity", async () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) throw new Error("create failed");
+    assertSuccess(create);
     const roomId = create.data.room.id;
 
     // Real activity: another participant joins.
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) throw new Error("join failed");
+    assertSuccess(join);
     // Both leave.
-    service.disconnectParticipant(roomId, "s1");
-    const lastDisconnect = service.disconnectParticipant(roomId, "s2");
+    assertSuccess(service.disconnectParticipant(roomId, "s1", "sock-1"));
+    const lastDisconnect = service.disconnectParticipant(roomId, "s2", "sock-2");
     expect(lastDisconnect.ok).toBe(true);
 
     const room = store.get(roomId);
@@ -1237,9 +1341,9 @@ describe("RoomService — hasBeenActive / empty-room short TTL", () => {
 describe("RoomService.submitArcadeScore", () => {
   function setup() {
     const created = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!created.ok) throw new Error("room not created");
+    assertSuccess(created);
     const roomId = created.data.room.id;
-    service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
+    assertSuccess(service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter"));
     return { roomId, alice: getParticipantId(roomId, "s1"), bob: getParticipantId(roomId, "s2") };
   }
 
@@ -1248,24 +1352,23 @@ describe("RoomService.submitArcadeScore", () => {
 
     const result = service.submitArcadeScore(roomId, "s1", 1, 120);
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    assertSuccess(result);
     expect(serializeRoom(result.data.room, "s2").arcade.roundScores).toEqual({ [alice]: 120 });
   });
 
   it("keeps each participant's best score for the round", () => {
     const { roomId, alice } = setup();
 
-    service.submitArcadeScore(roomId, "s1", 1, 120);
-    service.submitArcadeScore(roomId, "s1", 1, 80);
-    service.submitArcadeScore(roomId, "s1", 1, 200);
+    assertSuccess(service.submitArcadeScore(roomId, "s1", 1, 120));
+    assertSuccess(service.submitArcadeScore(roomId, "s1", 1, 80));
+    assertSuccess(service.submitArcadeScore(roomId, "s1", 1, 200));
 
     expect(store.get(roomId)?.arcade.roundScores[alice]).toBe(200);
   });
 
   it("still accepts a score after votes are revealed", () => {
     const { roomId, alice } = setup();
-    service.revealVotes(roomId, "s1");
+    assertSuccess(service.revealVotes(roomId, "s1"));
 
     expect(service.submitArcadeScore(roomId, "s1", 1, 50).ok).toBe(true);
     expect(store.get(roomId)?.arcade.roundScores[alice]).toBe(50);
@@ -1273,8 +1376,8 @@ describe("RoomService.submitArcadeScore", () => {
 
   it("rejects a score for any round but the current one", () => {
     const { roomId } = setup();
-    service.revealVotes(roomId, "s1");
-    service.nextRound(roomId, "s1");
+    assertSuccess(service.revealVotes(roomId, "s1"));
+    assertSuccess(service.nextRound(roomId, "s1"));
 
     const stale = service.submitArcadeScore(roomId, "s2", 1, 500);
     const future = service.submitArcadeScore(roomId, "s2", 3, 500);
@@ -1304,13 +1407,13 @@ describe("RoomService.submitArcadeScore", () => {
 
   it("banks round scores into session totals when the round advances", () => {
     const { roomId, alice, bob } = setup();
-    service.submitArcadeScore(roomId, "s1", 1, 100);
-    service.submitArcadeScore(roomId, "s2", 1, 40);
-    service.revealVotes(roomId, "s1");
-    service.nextRound(roomId, "s1");
-    service.submitArcadeScore(roomId, "s1", 2, 30);
-    service.revealVotes(roomId, "s1");
-    service.nextRound(roomId, "s1");
+    assertSuccess(service.submitArcadeScore(roomId, "s1", 1, 100));
+    assertSuccess(service.submitArcadeScore(roomId, "s2", 1, 40));
+    assertSuccess(service.revealVotes(roomId, "s1"));
+    assertSuccess(service.nextRound(roomId, "s1"));
+    assertSuccess(service.submitArcadeScore(roomId, "s1", 2, 30));
+    assertSuccess(service.revealVotes(roomId, "s1"));
+    assertSuccess(service.nextRound(roomId, "s1"));
 
     expect(store.get(roomId)?.arcade).toEqual({
       roundScores: {},
@@ -1320,29 +1423,29 @@ describe("RoomService.submitArcadeScore", () => {
 
   it("keeps round scores when the same round is reset for a re-vote", () => {
     const { roomId, alice } = setup();
-    service.submitArcadeScore(roomId, "s1", 1, 100);
-    service.revealVotes(roomId, "s1");
-    service.resetRound(roomId, "s1");
+    assertSuccess(service.submitArcadeScore(roomId, "s1", 1, 100));
+    assertSuccess(service.revealVotes(roomId, "s1"));
+    assertSuccess(service.resetRound(roomId, "s1"));
 
     expect(store.get(roomId)?.arcade.roundScores).toEqual({ [alice]: 100 });
   });
 
   it("drops a participant's scores when they leave", () => {
     const { roomId, alice } = setup();
-    service.submitArcadeScore(roomId, "s1", 1, 100);
-    service.submitArcadeScore(roomId, "s2", 1, 70);
-    service.revealVotes(roomId, "s1");
-    service.nextRound(roomId, "s1");
-    service.submitArcadeScore(roomId, "s2", 2, 10);
+    assertSuccess(service.submitArcadeScore(roomId, "s1", 1, 100));
+    assertSuccess(service.submitArcadeScore(roomId, "s2", 1, 70));
+    assertSuccess(service.revealVotes(roomId, "s1"));
+    assertSuccess(service.nextRound(roomId, "s1"));
+    assertSuccess(service.submitArcadeScore(roomId, "s2", 2, 10));
 
-    service.leaveRoom(roomId, "s2");
+    assertSuccess(service.leaveRoom(roomId, "s2"));
 
     expect(store.get(roomId)?.arcade).toEqual({ roundScores: {}, sessionTotals: { [alice]: 100 } });
   });
 
   it("does not change votes, reveal state, or the room's expiry", () => {
     const { roomId } = setup();
-    service.castVote(roomId, "s1", "5");
+    assertSuccess(service.castVote(roomId, "s1", "5"));
     const before = store.get(roomId);
     const snapshot = {
       votes: new Map(before?.votes),
@@ -1350,7 +1453,7 @@ describe("RoomService.submitArcadeScore", () => {
       expiresAt: before?.expiresAt,
     };
 
-    service.submitArcadeScore(roomId, "s2", 1, 100);
+    assertSuccess(service.submitArcadeScore(roomId, "s2", 1, 100));
 
     const after = store.get(roomId);
     expect(after?.votes).toEqual(snapshot.votes);

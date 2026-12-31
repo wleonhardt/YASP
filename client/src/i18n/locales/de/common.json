@@ -7,6 +7,33 @@
     "anonymous": "Anonym",
     "skipToContent": "Zum Inhalt springen"
   },
+  "roomErrors": {
+    "name": "Gib einen Namen mit 1 bis 30 Zeichen ein.",
+    "code": "Gib einen Raumcode mit 6 bis 10 Buchstaben oder Ziffern ein.",
+    "role": "Wähle eine gültige Rolle.",
+    "deck": "Wähle ein gültiges Deck.",
+    "vote": "Wähle eine Karte aus dem aktuellen Deck.",
+    "story": "Prüfe die Story und versuche es erneut.",
+    "spectators": "In diesem Raum sind keine Zuschauer erlaubt.",
+    "rename": "Namensänderungen sind in diesem Raum deaktiviert.",
+    "switchRole": "Rollenwechsel sind in diesem Raum deaktiviert.",
+    "denied": "Dir fehlt die Berechtigung für diese Aktion in diesem Raum.",
+    "revealed": "Die Stimmen wurden bereits aufgedeckt.",
+    "unrevealed": "Decke zuerst die Stimmen auf.",
+    "participant": "Diese Person ist nicht mehr im Raum.",
+    "limit": "Das Raumlimit ist erreicht. Versuche es später erneut.",
+    "busy": "Der Server ist ausgelastet. Versuche es gleich noch einmal.",
+    "fallback": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "roomChanges": {
+    "title": "Deine Raumoptionen",
+    "rename": "Namen speichern",
+    "switchRole": "Rolle wechseln",
+    "changeDeck": "Deck wechseln",
+    "removeVote": "Beim Wechsel zum Zuschauer wird deine Stimme entfernt.",
+    "reset": "Ein Wechsel des Decks löscht alle Stimmen und setzt den Timer zurück.",
+    "saved": "Änderung gespeichert."
+  },
   "language": {
     "label": "Sprache",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "Gemeinsam in Sekunden schätzen",
       "Ein Link. Ein Raum. Keine Reibung.",
-      "Keine Konten. Keine Historie. Nur Poker.",
+      "Planning Poker ohne Konto",
       "Schätzen, abstimmen, weiter."
     ],
     "description": "Erstelle einen Raum und schätze gemeinsam. Keine Registrierung erforderlich.",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "Raumcode eingeben",
     "creating": "Erstellen…",
     "joining": "Beitreten…",
-    "roomNote": "Räume verfallen nach Inaktivität. Es werden keine Daten gespeichert.",
+    "roomNote": "Räume verfallen nach längerer Inaktivität. Dein Browser kann deinen Anzeigenamen, deine Rolle, deine Sitzungs-ID und deine Einstellungen speichern.",
     "customDeckSummary": "Benutzerdefiniertes Deck aktiv: {{label}}",
     "settingOn": "an",
     "settingOff": "aus"
@@ -386,9 +413,9 @@
       "anyone": "Alle"
     },
     "transferHost": "Moderation übertragen",
-    "onlyModeratorReveal": "Nur der Moderator kann diese Runde aufdecken.",
+    "onlyModeratorReveal": "Warten auf die Aufdeckung durch die Moderation.",
     "onlyModeratorAdvanceReset": "Nur der Moderator kann diese Runde fortsetzen, wieder öffnen oder zurücksetzen.",
-    "onlyModeratorAdvanceReopen": "Nur der Moderator kann diese Runde fortsetzen oder wieder öffnen.",
+    "onlyModeratorAdvanceReopen": "Warten auf die Moderation.",
     "confirmTransfer": "Übertragung bestätigen",
     "transferPrompt": "Wähle die Person aus, die neuer Moderator werden soll.",
     "transferConfirmMessage": "Moderatorrechte an {{name}} übertragen? Du verlierst deine Moderationsrechte.",
@@ -406,11 +433,14 @@
     "noConsensus": "Kein Konsens",
     "keyStats": "Kennzahlen",
     "average": "Durchschnitt",
+    "nearestCard": "Nächste Karte",
+    "attemptCount": "Versuche",
     "median": "Median",
     "mostCommon": "Am häufigsten",
     "mode": "Modus",
     "spread": "Spanne",
     "distribution": "Verteilung",
+    "scrollDistribution": "Seitlich scrollen, um alle Karten zu sehen",
     "plurality": "Relative Mehrheit",
     "consensus": "Konsens",
     "tie": "Gleichstand",
@@ -432,6 +462,11 @@
     "roomUnavailable": "Raum nicht verfügbar",
     "roomMissing": "Räume sind temporär. Dieser Raum existiert nicht mehr.",
     "roomExpiredMessage": "Der Raum ist nach Inaktivität abgelaufen.",
+    "roomFull": "Dieser Raum ist voll",
+    "roomFullMessage": "Versuche es erneut, wenn jemand den Raum verlässt, oder gehe zurück, um einem anderen Raum beizutreten.",
+    "noReply": "Keine Antwort vom Server. Prüfe deine Verbindung und versuche es erneut.",
+    "staleRound": "Die Runde oder die Agenda hat sich geändert. Prüfe vor dem nächsten Versuch die aktuelle Story.",
+    "inviteDescription": "Gib deinen Namen ein und wähle eine Rolle, um beizutreten.",
     "roomMissingMessage": "Er wurde möglicherweise geschlossen oder neu gestartet.",
     "createNewRoom": "Neuen Raum erstellen",
     "roomHeading": "Raum {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "Nur für diese aufgedeckte Runde verfügbar.",
       "close": "Rundenbericht schließen",
       "closeSummary": "Rundenzusammenfassung schließen",
-      "meta": "Runde {{round}} • Aufgedeckt um {{time}}",
+      "meta": "Runde {{round}} • Aufgedeckt um {{time}} · Versuch {{attempt}}",
       "story": "Story: {{story}}",
       "deck": "Kartendeck: {{deck}}",
       "totalVotes": "{{count}} Stimmen gezählt",
@@ -511,7 +546,7 @@
       "meta": "{{count}} abgeschlossene Runde",
       "meta_other": "{{count}} abgeschlossene Runden",
       "summaryHeading": "Sitzungszusammenfassung — Raum {{roomId}}",
-      "ephemeralNote": "Dieser Bericht umfasst nur die aktuelle Sitzung und wird nirgendwo gespeichert."
+      "ephemeralNote": "Wenn der Raum abläuft, werden die Schätzungen gelöscht. Exportiere den Bericht, um eine Kopie zu behalten."
     }
   },
   "documentTitle": {

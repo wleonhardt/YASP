@@ -1,7 +1,11 @@
-import type { PublicRoomState, PublicParticipant } from "@yasp/shared";
+import {
+  DEFAULT_TIMER_DURATION_SECONDS,
+  isNumericCard,
+  type PublicRoomState,
+  type PublicParticipant,
+} from "@yasp/shared";
 
 export type RoomPhase = "waiting" | "voting" | "revealed";
-export const DEFAULT_TIMER_DURATION_SECONDS = 60;
 
 export type RoundSpotlightKind = "almostConsensus" | "outlier";
 
@@ -9,7 +13,7 @@ export type RoundSpotlightCallout = {
   kind: RoundSpotlightKind;
   modeVote: string;
   outliers: {
-    participant: PublicParticipant;
+    participant: Pick<PublicParticipant, "id" | "name" | "role">;
     vote: string;
   }[];
 };
@@ -53,6 +57,18 @@ export function getLastWaitingVoter(state: PublicRoomState): PublicParticipant |
   return waitingVoters[0];
 }
 
+export function getRevealedRound(state: PublicRoomState) {
+  const last = state.sessionRounds.at(-1);
+  return state.revealed && last?.roundNumber === state.roundNumber ? last : undefined;
+}
+
+export function getResultParticipants(state: PublicRoomState) {
+  const snapshot = getRevealedRound(state);
+  return snapshot
+    ? snapshot.participants.map(({ participantId: id, name, role }) => ({ id, name, role }))
+    : state.participants;
+}
+
 export function getOutlierCallout(state: PublicRoomState): RoundSpotlightCallout | null {
   if (
     !state.revealed ||
@@ -70,7 +86,7 @@ export function getOutlierCallout(state: PublicRoomState): RoundSpotlightCallout
     return null;
   }
 
-  const outliers = state.participants
+  const outliers = getResultParticipants(state)
     .filter((participant) => participant.role === "voter")
     .map((participant) => {
       const vote = state.votes?.[participant.id];
@@ -119,7 +135,7 @@ export function getAlmostConsensusCallout(state: PublicRoomState): RoundSpotligh
     return null;
   }
 
-  const outliers = state.participants
+  const outliers = getResultParticipants(state)
     .filter((participant) => participant.role === "voter")
     .map((participant) => {
       const vote = state.votes?.[participant.id];
@@ -192,12 +208,7 @@ export function getNumericVotes(state: PublicRoomState): number[] {
     return [];
   }
 
-  return Object.values(state.votes)
-    .map((value) => {
-      const parsed = Number(value);
-      return Number.isFinite(parsed) && String(parsed) === value ? parsed : null;
-    })
-    .filter((value): value is number => value !== null);
+  return Object.values(state.votes).filter(isNumericCard).map(Number);
 }
 
 export function getMedian(values: number[]): number | null {

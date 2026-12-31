@@ -7,6 +7,33 @@
     "anonymous": "Anonyme",
     "skipToContent": "Aller au contenu"
   },
+  "roomErrors": {
+    "name": "Saisissez un nom de 1 à 30 caractères.",
+    "code": "Saisissez un code de salle de 6 à 10 lettres ou chiffres.",
+    "role": "Choisissez un rôle valide.",
+    "deck": "Choisissez un jeu de cartes valide.",
+    "vote": "Choisissez une carte du jeu actuel.",
+    "story": "Vérifiez la story et réessayez.",
+    "spectators": "Cette salle n’accepte pas les spectateurs.",
+    "rename": "Les changements de nom sont désactivés dans cette salle.",
+    "switchRole": "Les changements de rôle sont désactivés dans cette salle.",
+    "denied": "Vous n’avez pas l’autorisation de faire cela dans cette salle.",
+    "revealed": "Les votes ont déjà été révélés.",
+    "unrevealed": "Révélez d’abord les votes.",
+    "participant": "Cette personne n’est plus dans la salle.",
+    "limit": "Le nombre maximal de salles est atteint. Réessayez plus tard.",
+    "busy": "Le serveur est occupé. Réessayez dans un instant.",
+    "fallback": "Une erreur est survenue. Veuillez réessayer."
+  },
+  "roomChanges": {
+    "title": "Vos options dans la salle",
+    "rename": "Enregistrer le nom",
+    "switchRole": "Changer de rôle",
+    "changeDeck": "Changer de jeu de cartes",
+    "removeVote": "Passer en mode spectateur supprime votre vote.",
+    "reset": "Changer de jeu de cartes efface tous les votes et réinitialise le minuteur.",
+    "saved": "Modification enregistrée."
+  },
   "language": {
     "label": "Langue",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "Estimez ensemble en quelques secondes",
       "Un lien. Une salle. Zéro friction.",
-      "Aucun compte. Aucun historique. Juste du poker.",
+      "Du planning poker sans compte",
       "Estimez, votez, avancez."
     ],
     "description": "Créez une salle et estimez ensemble. Aucune inscription nécessaire.",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "Saisissez le code de salle",
     "creating": "Création…",
     "joining": "Rejoindre…",
-    "roomNote": "Les salles expirent après une période d’inactivité. Aucune donnée n’est conservée.",
+    "roomNote": "Les salles expirent après une période d’inactivité. Votre navigateur peut enregistrer votre nom affiché, votre rôle, votre identifiant de session et vos préférences.",
     "customDeckSummary": "Jeu personnalisé utilisé : {{label}}",
     "settingOn": "actif",
     "settingOff": "désactivé"
@@ -386,9 +413,9 @@
       "anyone": "Tout le monde"
     },
     "transferHost": "Transférer la modération",
-    "onlyModeratorReveal": "Seul le modérateur peut révéler ce tour.",
+    "onlyModeratorReveal": "En attente de la révélation des votes par le modérateur.",
     "onlyModeratorAdvanceReset": "Seul le modérateur peut avancer, rouvrir ou réinitialiser ce tour.",
-    "onlyModeratorAdvanceReopen": "Seul le modérateur peut avancer ou rouvrir ce tour.",
+    "onlyModeratorAdvanceReopen": "En attente du modérateur.",
     "confirmTransfer": "Confirmer le transfert",
     "transferPrompt": "Choisissez la personne qui doit devenir le nouveau modérateur.",
     "transferConfirmMessage": "Transférer les contrôles du modérateur à {{name}} ? Vous perdrez les privilèges de modérateur.",
@@ -406,11 +433,14 @@
     "noConsensus": "Pas de consensus",
     "keyStats": "Statistiques clés",
     "average": "Moyenne",
+    "nearestCard": "Carte la plus proche",
+    "attemptCount": "Essais",
     "median": "Médiane",
     "mostCommon": "Plus fréquent",
     "mode": "Mode",
     "spread": "Étendue",
     "distribution": "Distribution",
+    "scrollDistribution": "Faites défiler horizontalement pour voir toutes les cartes",
     "plurality": "Majorité relative",
     "consensus": "Consensus",
     "tie": "Égalité",
@@ -432,6 +462,11 @@
     "roomUnavailable": "Salle indisponible",
     "roomMissing": "Les salles sont temporaires. Cette salle n’existe plus.",
     "roomExpiredMessage": "La salle a expiré après une période d’inactivité.",
+    "roomFull": "Cette salle est pleine",
+    "roomFullMessage": "Réessaie quand une personne quitte la salle ou reviens en arrière pour rejoindre une autre salle.",
+    "noReply": "Le serveur ne répond pas. Vérifie ta connexion et réessaie.",
+    "staleRound": "Le tour ou l’ordre du jour a changé. Vérifie la story en cours avant de réessayer.",
+    "inviteDescription": "Saisis ton nom et choisis un rôle pour rejoindre la salle.",
     "roomMissingMessage": "Elle a peut-être été fermée ou redémarrée.",
     "createNewRoom": "Créer une nouvelle salle",
     "roomHeading": "Salle {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "Disponible uniquement pour cette manche révélée.",
       "close": "Fermer le rapport du tour",
       "closeSummary": "Fermer le résumé du tour",
-      "meta": "Tour {{round}} • Révélé à {{time}}",
+      "meta": "Tour {{round}} • Révélé à {{time}} · Essai {{attempt}}",
       "story": "Story : {{story}}",
       "deck": "Jeu : {{deck}}",
       "totalVotes": "{{count}} votes comptabilisés",
@@ -511,7 +546,7 @@
       "meta": "{{count}} tour terminé",
       "meta_other": "{{count}} tours terminés",
       "summaryHeading": "Résumé de session — Salle {{roomId}}",
-      "ephemeralNote": "Ce rapport couvre uniquement la session en cours et n'est pas stocké."
+      "ephemeralNote": "Les estimations sont supprimées à l’expiration de la salle. Exportez le rapport pour en conserver une copie."
     }
   },
   "documentTitle": {

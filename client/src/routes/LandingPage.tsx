@@ -18,10 +18,9 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBaseDeckLabel } from "../i18n/decks";
 import { getNextRovingValue } from "../lib/rovingFocus";
-import { useRoom } from "../hooks/useRoom";
+import { roomErrorMessage } from "../i18n/roomErrors";
+import { useRoomSession } from "./RoomSession";
 import { COFFEE_CARD_TOKEN, QUESTION_MARK_TOKEN } from "../lib/deckTokens";
-import { useSession } from "../hooks/useSession";
-import { useSocket } from "../hooks/useSocket";
 import { setStoredDisplayName, setStoredRole } from "../lib/storage";
 
 function formatDeckOverrideSummary(deckOverride: DeckInput | null, t: TFunction): ReactNode {
@@ -46,9 +45,8 @@ function formatDeckOverrideSummary(deckOverride: DeckInput | null, t: TFunction)
 export function LandingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const connection = useSocket();
-  const { sessionId, storedName } = useSession();
-  const { createRoom, joinRoom, error } = useRoom(connection.socket, sessionId);
+  const { connection, storedName, room } = useRoomSession();
+  const { createRoom, joinRoom, error } = room;
 
   const [name, setName] = useState(storedName || "");
   const [role, setRole] = useState<ParticipantRole>("voter");
@@ -57,12 +55,14 @@ export function LandingPage() {
   const [showDeckModal, setShowDeckModal] = useState(false);
   const [deckModalBaseType, setDeckModalBaseType] = useState<Exclude<DeckType, "custom">>(deckType);
   const [joinRoomId, setJoinRoomId] = useState("");
-  const [pendingAction, setPendingAction] = useState<"create" | "join" | null>(null);
+  const [mode, setMode] = useState<"create" | "join">("create");
+  const [pending, setPending] = useState(false);
 
   useDocumentTitle(t("documentTitle.landing"));
 
   const connected = connection.status === "connected";
-  const canSubmitIdentity = name.trim().length > 0 && connected;
+  const creating = mode === "create";
+  const canSubmit = connected && !pending && !!name.trim() && (creating || !!joinRoomId.trim());
   const deckOptions = Object.values(DEFAULT_DECKS);
   const deckOverrideSummary = formatDeckOverrideSummary(deckOverride, t);
 
@@ -103,42 +103,23 @@ export function LandingPage() {
     roleOptionRefs.current[nextRole]?.focus();
   };
 
-  async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canSubmitIdentity) {
-      return;
-    }
-
-    setPendingAction("create");
-    setStoredDisplayName(name.trim());
-    setStoredRole(role);
-
-    const deckInputToSend = deckOverride ?? { type: deckType };
-    const result = await createRoom(name.trim(), role, deckInputToSend);
-    setPendingAction(null);
-
-    if (result.ok) {
-      navigate(`/r/${result.data.roomId}`, { state: { role } });
-    }
-  }
-
-  async function handleJoin(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canSubmitIdentity || !joinRoomId.trim()) {
-      return;
-    }
-
-    const normalizedRoomId = joinRoomId.trim().toUpperCase();
-
-    setPendingAction("join");
-    setStoredDisplayName(name.trim());
-    setStoredRole(role);
-
-    const result = await joinRoom(normalizedRoomId, name.trim(), role);
-    setPendingAction(null);
-
-    if (result.ok) {
-      navigate(`/r/${normalizedRoomId}`, { state: { role } });
+  async function submitEntry() {
+    if (!canSubmit) return;
+    setPending(true);
+    try {
+      const displayName = name.trim();
+      setStoredDisplayName(displayName);
+      setStoredRole(role);
+      if (creating) {
+        const result = await createRoom(displayName, role, deckOverride ?? { type: deckType });
+        if (result.ok) await navigate(`/r/${result.data.roomId}`, { state: { role } });
+      } else {
+        const roomId = joinRoomId.trim().toUpperCase();
+        const result = await joinRoom(roomId, displayName, role);
+        if (result.ok) await navigate(`/r/${roomId}`, { state: { role } });
+      }
+    } finally {
+      setPending(false);
     }
   }
 
@@ -166,22 +147,46 @@ export function LandingPage() {
 
         {error && (
           <Banner tone="error" title={t("landing.errorTitle")}>
-            {error.message}
+            {roomErrorMessage(t, error.code)}
           </Banner>
         )}
 
-        <section className="app-panel identity-panel">
-          <div className="section-header">
-            <div>
-              <h2>{t("landing.identityTitle")}</h2>
-            </div>
-          </div>
-
+        <form
+          className="app-panel identity-panel"
+          aria-labelledby="entry-title"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submitEntry();
+          }}
+        >
+          <fieldset className="segmented landing-page__mode" disabled={pending}>
+            <legend className="sr-only" id="entry-title">
+              {t("landing.identityTitle")}
+            </legend>
+            {(["create", "join"] as const).map((value) => (
+              <label
+                key={value}
+                className={`segmented__option ${mode === value ? "segmented__option--active" : ""}`}
+              >
+                <input
+                  className="sr-only"
+                  name="room-entry"
+                  type="radio"
+                  checked={mode === value}
+                  value={value}
+                  onChange={() => setMode(value)}
+                />
+                <span>{value === "create" ? t("landing.createRoom") : t("landing.joinRoom")}</span>
+              </label>
+            ))}
+          </fieldset>
           <label className="field">
             <span className="field__label">{t("landing.displayNameLabel")}</span>
             <input
               className="input"
               type="text"
+              disabled={pending}
+              autoComplete="nickname"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t("landing.displayNamePlaceholder")}
@@ -189,53 +194,14 @@ export function LandingPage() {
             />
           </label>
 
-          <div className="field">
-            <span className="field__label" id="role-label">
-              {t("landing.roleLabel")}
-            </span>
-            <div className="segmented" role="radiogroup" aria-labelledby="role-label">
-              {roleOptions.map(({ value, label, helper }) => (
-                <button
-                  key={value}
-                  ref={(element) => {
-                    roleOptionRefs.current[value] = element;
-                  }}
-                  type="button"
-                  role="radio"
-                  aria-checked={role === value}
-                  tabIndex={role === value ? 0 : -1}
-                  className={["segmented__option", role === value ? "segmented__option--active" : ""]
-                    .filter(Boolean)
-                    .join(" ")}
-                  onClick={() => setRole(value)}
-                  onKeyDown={(event) => handleRoleKeyDown(event, value)}
-                >
-                  <span>{label}</span>
-                  <small>{helper}</small>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <div className="landing-page__actions">
-          <form
-            className="app-panel action-card"
-            onSubmit={handleCreate}
-            aria-label={t("landing.createRoom")}
-          >
-            <div className="section-header">
-              <div>
-                <h2>{t("landing.createRoom")}</h2>
-              </div>
-            </div>
-
+          {creating ? (
             <div className="field">
               <div className="landing-page__deck-head">
                 <label className="field__label" htmlFor="deck-select">
                   {t("landing.deckLabel")}
                 </label>
                 <button
+                  disabled={pending}
                   ref={customizeButtonRef}
                   className="landing-page__customize-trigger"
                   type="button"
@@ -248,6 +214,7 @@ export function LandingPage() {
                 </button>
               </div>
               <select
+                disabled={pending}
                 id="deck-select"
                 className="input"
                 value={deckType}
@@ -264,48 +231,61 @@ export function LandingPage() {
               </select>
               {deckOverrideSummary && <p className="landing-page__deck-note">{deckOverrideSummary}</p>}
             </div>
-
-            <button
-              className="button button--primary button--full"
-              type="submit"
-              disabled={!canSubmitIdentity || pendingAction !== null}
-            >
-              {pendingAction === "create" ? t("landing.creating") : t("landing.createRoom")}
-            </button>
-          </form>
-
-          <form
-            className="app-panel action-card action-card--secondary"
-            onSubmit={handleJoin}
-            aria-label={t("landing.joinRoom")}
-          >
-            <div className="section-header">
-              <div>
-                <h2>{t("landing.joinRoom")}</h2>
-              </div>
-            </div>
-
+          ) : (
             <label className="field">
               <span className="field__label">{t("landing.roomCodeLabel")}</span>
               <input
                 className="input input--code"
                 type="text"
+                disabled={pending}
+                autoCapitalize="characters"
+                spellCheck={false}
                 value={joinRoomId}
                 onChange={(event) => setJoinRoomId(event.target.value.toUpperCase())}
                 placeholder={t("landing.roomCodePlaceholder")}
                 maxLength={10}
               />
             </label>
+          )}
+          <div className="field">
+            <span className="field__label" id="role-label">
+              {t("landing.roleLabel")}
+            </span>
+            <div className="segmented" role="radiogroup" aria-labelledby="role-label">
+              {roleOptions.map(({ value, label, helper }) => (
+                <button
+                  key={value}
+                  ref={(element) => {
+                    roleOptionRefs.current[value] = element;
+                  }}
+                  type="button"
+                  disabled={pending}
+                  role="radio"
+                  aria-checked={role === value}
+                  tabIndex={role === value ? 0 : -1}
+                  className={["segmented__option", role === value ? "segmented__option--active" : ""]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => setRole(value)}
+                  onKeyDown={(event) => handleRoleKeyDown(event, value)}
+                >
+                  <span>{label}</span>
+                  <small>{helper}</small>
+                </button>
+              ))}
+            </div>
+          </div>
 
-            <button
-              className="button button--secondary button--full"
-              type="submit"
-              disabled={!canSubmitIdentity || !joinRoomId.trim() || pendingAction !== null}
-            >
-              {pendingAction === "join" ? t("landing.joining") : t("landing.joinRoom")}
-            </button>
-          </form>
-        </div>
+          <button type="submit" className="button button--primary button--full" disabled={!canSubmit}>
+            {creating
+              ? pending
+                ? t("landing.creating")
+                : t("landing.createRoom")
+              : pending
+                ? t("landing.joining")
+                : t("landing.joinRoom")}
+          </button>
+        </form>
 
         <p className="landing-page__note">{t("landing.roomNote")}</p>
         <a

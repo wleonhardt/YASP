@@ -11,6 +11,15 @@ import {
 } from "../arcade/games/types";
 
 const STEP_MS = 1000 / STEPS_PER_SECOND;
+const IDLE_INPUT: GameInput = {
+  left: false,
+  right: false,
+  up: false,
+  down: false,
+  fire: false,
+  firePressed: false,
+  pointer: null,
+};
 
 /** Number keys are left alone on purpose: they cast votes. */
 const KEYS: Record<string, "left" | "right" | "up" | "down" | "fire"> = {
@@ -51,15 +60,7 @@ type GameCanvasProps = {
 export function GameCanvas({ game, label, describedBy, soundEffects, onScore, onEnd }: GameCanvasProps) {
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const input = useRef<GameInput>({
-    left: false,
-    right: false,
-    up: false,
-    down: false,
-    fire: false,
-    firePressed: false,
-    pointer: null,
-  });
+  const input = useRef<GameInput>({ ...IDLE_INPUT });
   /** Let go of since the last step. Cleared after a step, so a press shorter than one still counts. */
   const released = useRef(new Set<"left" | "right" | "up" | "down" | "fire">());
   const callbacks = useRef({ soundEffects, onScore, onEnd });
@@ -79,13 +80,13 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
 
     canvas.focus();
     const palette = readPalette(canvas);
-    let frame = 0;
+    let frame: number | undefined;
     let last: number | undefined;
     let owed = 0;
     let shown = 0;
 
     const tick = (now: number) => {
-      owed = document.activeElement === canvas ? owed + Math.min(now - (last ?? now), 250) : 0;
+      owed += Math.min(now - (last ?? now), 250);
       last = now;
       while (owed >= STEP_MS && !game.over()) {
         const sounds = game.step(input.current);
@@ -115,9 +116,42 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
       }
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
 
-    return () => cancelAnimationFrame(frame);
+    const pause = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      setPaused(true);
+    };
+    const resume = () => {
+      if (document.hidden || document.activeElement !== canvas || !document.hasFocus()) {
+        pause();
+        return;
+      }
+      if (frame !== undefined) return;
+      // Ignore time, pointer movement and keys carried over from the pause.
+      last = undefined;
+      owed = 0;
+      input.current = { ...IDLE_INPUT };
+      released.current.clear();
+      setPaused(false);
+      frame = requestAnimationFrame(tick);
+    };
+
+    canvas.addEventListener("blur", pause);
+    canvas.addEventListener("focus", resume);
+    window.addEventListener("blur", pause);
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", resume);
+    resume();
+
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      canvas.removeEventListener("blur", pause);
+      canvas.removeEventListener("focus", resume);
+      window.removeEventListener("blur", pause);
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [game]);
 
   const handleKey = (event: KeyboardEvent<HTMLCanvasElement>, down: boolean) => {
@@ -132,6 +166,7 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
     }
     event.preventDefault();
     if (down) {
+      if (event.repeat && !input.current[control]) return;
       released.current.delete(control);
       input.current[control] = true;
     } else {
@@ -180,11 +215,6 @@ export function GameCanvas({ game, label, describedBy, soundEffects, onScore, on
         onPointerMove={movePointer}
         onPointerUp={releasePointer}
         onPointerCancel={releasePointer}
-        onFocus={() => setPaused(false)}
-        onBlur={() => {
-          Object.assign(input.current, { left: false, right: false, up: false, down: false, fire: false });
-          setPaused(true);
-        }}
       />
       <p className="arcade-game__status">
         <span>{t("arcadeGame.score", { score })}</span>

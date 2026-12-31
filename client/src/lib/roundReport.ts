@@ -1,11 +1,6 @@
-import type {
-  PublicRoomState,
-  PublicParticipant,
-  RevealStats,
-  SessionRoundSnapshot,
-  VoteValue,
-} from "@yasp/shared";
-import { getMedian, getNumericVotes, getSpread } from "./room";
+import { isNumericCard } from "@yasp/shared";
+import type { PublicRoomState, RevealStats, SessionRoundSnapshot, VoteValue } from "@yasp/shared";
+import { getMedian, getNumericVotes, getSpread, getRevealedRound, getResultParticipants } from "./room";
 
 export type RoundReportVoter = {
   participantId: string;
@@ -23,6 +18,7 @@ export type RoundReportDistributionEntry = {
 export type RoundReport = {
   roomId: string;
   roundNumber: number;
+  attemptNumber: number;
   storyLabel: string | null;
   revealedAt: number;
   deckLabel: string;
@@ -31,6 +27,7 @@ export type RoundReport = {
   stats: {
     totalVotes: number;
     numericAverage: number | null;
+    arithmeticMean: number | null;
     median: number | null;
     spread: number | null;
     mostCommon: string | null;
@@ -52,9 +49,19 @@ export type RoundReportPlainTextSummary = {
   votes: string[];
 };
 
-function isNumericVote(value: VoteValue): boolean {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && String(parsed) === value;
+export function formatReportNumber(value: number | null, fallback: string, locale: string): string {
+  return value === null
+    ? fallback
+    : value.toLocaleString(locale, { maximumSignificantDigits: 6, useGrouping: false });
+}
+
+export function snapshotMedian(snap: SessionRoundSnapshot): number | null {
+  return getMedian(
+    snap.participants
+      .map((p) => p.vote)
+      .filter(isNumericCard)
+      .map(Number)
+  );
 }
 
 export function formatRoundReportTime(timestamp: number, locale: string): string {
@@ -112,13 +119,14 @@ export function buildRoundReport(state: PublicRoomState, revealedAt: number): Ro
     return null;
   }
 
-  const stats: RevealStats = state.stats;
+  const snapshot = getRevealedRound(state);
+  const stats: RevealStats = snapshot?.stats ?? state.stats;
   const votes = state.votes ?? {};
   const numericVotes = getNumericVotes(state);
 
-  const voters: RoundReportVoter[] = state.participants
+  const voters: RoundReportVoter[] = getResultParticipants(state)
     .filter((participant) => participant.role === "voter" || votes[participant.id] !== undefined)
-    .map((participant: PublicParticipant) => {
+    .map((participant) => {
       const rawVote = votes[participant.id];
       const vote = rawVote ?? null;
       return {
@@ -126,7 +134,7 @@ export function buildRoundReport(state: PublicRoomState, revealedAt: number): Ro
         name: participant.name,
         role: participant.role,
         vote,
-        voteIsNumeric: vote !== null ? isNumericVote(vote) : false,
+        voteIsNumeric: vote !== null ? isNumericCard(vote) : false,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -138,14 +146,16 @@ export function buildRoundReport(state: PublicRoomState, revealedAt: number): Ro
   return {
     roomId: state.id,
     roundNumber: state.roundNumber,
-    storyLabel: state.currentStoryLabel,
-    revealedAt,
-    deckLabel: state.deck.label,
-    deckType: state.deck.type,
+    attemptNumber: snapshot?.attemptNumber ?? 1,
+    storyLabel: snapshot ? snapshot.storyLabel : state.currentStoryLabel,
+    revealedAt: snapshot?.revealedAt ?? revealedAt,
+    deckLabel: (snapshot?.deck ?? state.deck).label,
+    deckType: (snapshot?.deck ?? state.deck).type,
     voters,
     stats: {
       totalVotes: stats.totalVotes,
       numericAverage: stats.numericAverage,
+      arithmeticMean: stats.arithmeticMean,
       median: getMedian(numericVotes),
       spread: getSpread(numericVotes),
       mostCommon: stats.mostCommon,
@@ -163,9 +173,19 @@ function csvEscape(value: string): string {
 }
 
 export function toCsv(report: RoundReport): string {
-  const header = ["Story", "Participant", "Role", "Vote"];
+  const header = ["Story", "Participant", "Role", "Vote", "Arithmetic Mean", "Nearest Card", "Attempt"];
   const rows = report.voters.map((voter) =>
-    [report.storyLabel ?? "", voter.name, voter.role, voter.vote ?? ""].map(csvEscape).join(",")
+    [
+      report.storyLabel ?? "",
+      voter.name,
+      voter.role,
+      voter.vote ?? "",
+      String(report.stats.arithmeticMean ?? ""),
+      String(report.stats.numericAverage ?? ""),
+      String(report.attemptNumber),
+    ]
+      .map(csvEscape)
+      .join(",")
   );
   return [header.join(","), ...rows].join("\r\n") + "\r\n";
 }
@@ -183,24 +203,14 @@ export function formatExportFilename(report: RoundReport, extension: "csv" | "js
         .replace("T", "_")
         .replace(/-\d{3}Z$/, "Z")
     : "snapshot";
-  return `yasp-round-${report.roomId}-r${report.roundNumber}-${iso}.${extension}`;
+  return `yasp-round-${report.roomId}-r${report.roundNumber}-a${report.attemptNumber}-${iso}.${extension}`;
 }
 
 // ---------------------------------------------------------------------------
 // Session-level export helpers
 // ---------------------------------------------------------------------------
 
-function isNumericVoteStr(value: string): boolean {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && String(parsed) === value;
-}
-
-/**
- * Build a flat CSV covering all completed rounds in a session.
- * Columns: round_number, revealed_at, deck_label, participant_name,
- *          participant_role, vote, is_numeric_vote, numeric_vote_value,
- *          average, median, most_common, consensus, tie
- */
+/** Append new fields so the positions and meaning of existing columns stay stable. */
 export function sessionToCsv(snapshots: SessionRoundSnapshot[], locale: string): string {
   const header = [
     "round_number",
@@ -217,17 +227,15 @@ export function sessionToCsv(snapshots: SessionRoundSnapshot[], locale: string):
     "most_common",
     "consensus",
     "tie",
+    "arithmetic_mean",
+    "attempt_number",
   ];
 
   const rows: string[] = [];
 
   for (const snap of snapshots) {
     const revealedAtLabel = formatRoundReportTime(snap.revealedAt, locale);
-    const numericVotes = snap.participants
-      .map((p) => p.vote)
-      .filter((v): v is string => v !== null && isNumericVoteStr(v))
-      .map(Number);
-    const median = numericVotes.length > 0 ? computeMedian(numericVotes) : null;
+    const median = snapshotMedian(snap);
     const avg = snap.stats.numericAverage !== null ? String(snap.stats.numericAverage) : "";
     const medianStr = median !== null ? String(median) : "";
     const mostCommon = snap.stats.mostCommon ?? "";
@@ -236,8 +244,8 @@ export function sessionToCsv(snapshots: SessionRoundSnapshot[], locale: string):
 
     for (const p of snap.participants) {
       const voteStr = p.vote ?? "";
-      const isNumeric = p.vote !== null && isNumericVoteStr(p.vote) ? "true" : "false";
-      const numericVal = p.vote !== null && isNumericVoteStr(p.vote) ? p.vote : "";
+      const isNumeric = p.vote !== null && isNumericCard(p.vote) ? "true" : "false";
+      const numericVal = p.vote !== null && isNumericCard(p.vote) ? p.vote : "";
 
       rows.push(
         [
@@ -255,6 +263,8 @@ export function sessionToCsv(snapshots: SessionRoundSnapshot[], locale: string):
           mostCommon,
           consensus,
           tie,
+          String(snap.stats.arithmeticMean ?? ""),
+          String(snap.attemptNumber),
         ]
           .map(csvEscape)
           .join(",")
@@ -263,13 +273,6 @@ export function sessionToCsv(snapshots: SessionRoundSnapshot[], locale: string):
   }
 
   return [header.join(","), ...rows].join("\r\n") + "\r\n";
-}
-
-function computeMedian(sorted: number[]): number | null {
-  const nums = [...sorted].sort((a, b) => a - b);
-  if (nums.length === 0) return null;
-  const mid = Math.floor(nums.length / 2);
-  return nums.length % 2 === 0 ? ((nums[mid - 1] ?? 0) + (nums[mid] ?? 0)) / 2 : (nums[mid] ?? null);
 }
 
 export function sessionToJson(snapshots: SessionRoundSnapshot[]): string {
@@ -298,23 +301,27 @@ export function sessionToPlainText(
 
   for (const snap of snapshots) {
     const revealedAtLabel = formatRoundReportTime(snap.revealedAt, locale);
-    const numericVotes = snap.participants
-      .map((p) => p.vote)
-      .filter((v): v is string => v !== null && isNumericVoteStr(v))
-      .map(Number);
-    const median = computeMedian(numericVotes);
-
-    lines.push(t("room.roundReport.meta", { round: snap.roundNumber, time: revealedAtLabel }));
+    const median = snapshotMedian(snap);
+    lines.push(
+      t("room.roundReport.meta", {
+        round: snap.roundNumber,
+        time: revealedAtLabel,
+        attempt: snap.attemptNumber,
+      })
+    );
     if (snap.storyLabel) {
       lines.push(t("room.roundReport.story", { story: snap.storyLabel }));
     }
     lines.push(t("room.roundReport.deck", { deck: snap.deck.label }));
 
+    if (snap.stats.arithmeticMean !== null) {
+      lines.push(`${t("room.average")}: ${formatReportNumber(snap.stats.arithmeticMean, "", locale)}`);
+    }
     if (snap.stats.numericAverage !== null) {
-      lines.push(`${t("room.average")}: ${snap.stats.numericAverage}`);
+      lines.push(`${t("room.nearestCard")}: ${snap.stats.numericAverage}`);
     }
     if (median !== null) {
-      lines.push(`${t("room.median")}: ${median}`);
+      lines.push(`${t("room.median")}: ${formatReportNumber(median, "", locale)}`);
     }
     if (snap.stats.mostCommon !== null) {
       lines.push(`${t("room.mostCommon")}: ${snap.stats.mostCommon}`);

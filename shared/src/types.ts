@@ -46,7 +46,9 @@ export type RoomTimerState = {
 
 export type RevealStats = {
   totalVotes: number;
+  /** Nearest numeric deck card. Retained under this name for existing exports. */
   numericAverage: number | null;
+  arithmeticMean: number | null;
   distribution: Record<string, number>;
   consensus: boolean;
   mostCommon: string | null;
@@ -67,6 +69,8 @@ export type StoryAgendaItem = {
 
 export type SessionRoundSnapshot = {
   roundNumber: number;
+  /** One-based within the round. Reset retains attempts, re-open replaces the latest. */
+  attemptNumber: number;
   storyLabel: string | null;
   revealedAt: number;
   deck: Deck;
@@ -91,6 +95,7 @@ export type PublicRoomState = {
   id: RoomId;
   title?: string;
   roundNumber: number;
+  roundRevision: number;
   revealed: boolean;
   currentStoryLabel: string | null;
   storyQueue: StoryAgendaItem[];
@@ -100,6 +105,8 @@ export type PublicRoomState = {
   participants: PublicParticipant[];
   votes: Record<ParticipantId, VoteValue> | null;
   stats: RevealStats | null;
+  /** Advances on an append or removal, independently of roundRevision. */
+  sessionRevision: number;
   sessionRounds: SessionRoundSnapshot[];
   arcade: ArcadeScores;
   me: {
@@ -123,6 +130,8 @@ export type ErrorCode =
   | "NAME_CHANGE_DISABLED"
   | "ROLE_CHANGE_DISABLED"
   | "NOT_ALLOWED"
+  | "ACK_TIMEOUT"
+  | "STALE_ROUND"
   | "ALREADY_REVEALED"
   | "NOT_REVEALED"
   | "PARTICIPANT_NOT_FOUND"
@@ -183,6 +192,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   autoRevealDelayMs: 1500,
 };
 
+export const DEFAULT_TIMER_DURATION_SECONDS = 10;
 export const ROOM_TIMER_MIN_SECONDS = 5;
 export const ROOM_TIMER_MAX_SECONDS = 1800;
 export const ROOM_TIMER_HONK_COOLDOWN_MS = 5000;

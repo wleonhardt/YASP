@@ -150,6 +150,15 @@ describe("arcade sound controls", () => {
     expect(getArcadeSound()?.musicVolume).toBe(0.7);
   });
 
+  it("releases music when the app unmounts", () => {
+    const syncMusic = vi.spyOn(music, "syncMusic").mockImplementation(() => {});
+    setArcadeSound(ARCADE_SOUND_ON);
+    const { unmount } = renderHook(() => useArcadeMusic());
+    expect(syncMusic).toHaveBeenLastCalledWith(expect.any(String), 0.4);
+    unmount();
+    expect(syncMusic).toHaveBeenLastCalledWith(null, 0);
+  });
+
   it("pauses the music at zero volume, so a silent song costs nothing", () => {
     const syncMusic = vi.spyOn(music, "syncMusic").mockImplementation(() => {});
     setArcadeSound(ARCADE_SOUND_ON);

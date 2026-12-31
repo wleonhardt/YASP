@@ -1,6 +1,6 @@
 export type RoomShortcutAction = { type: "vote"; value: string } | { type: "clear" } | null;
 
-function isEditableTarget(target: EventTarget | null): boolean {
+function ownsKeyboardInput(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
@@ -9,7 +9,11 @@ function isEditableTarget(target: EventTarget | null): boolean {
     return true;
   }
 
-  return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
+  return Boolean(
+    target.closest(
+      "input, textarea, select, [contenteditable='true'], dialog, [role='dialog'], [role='application'], [data-room-shortcuts='off']"
+    )
+  );
 }
 
 export function getRoomShortcutAction(
@@ -28,7 +32,7 @@ export function getRoomShortcutAction(
     return null;
   }
 
-  if (isEditableTarget(event.target)) {
+  if (ownsKeyboardInput(event.target)) {
     return null;
   }
 

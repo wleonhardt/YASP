@@ -14,6 +14,7 @@ const consensus = makePublicRoomState({
   stats: {
     totalVotes: 1,
     numericAverage: 5,
+    arithmeticMean: 5,
     distribution: { "5": 1 },
     consensus: true,
     mostCommon: "5",

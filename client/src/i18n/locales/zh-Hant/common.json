@@ -7,6 +7,33 @@
     "anonymous": "匿名",
     "skipToContent": "跳至內容"
   },
+  "roomErrors": {
+    "name": "請輸入 1 到 30 個字元的名稱。",
+    "code": "請輸入由 6 到 10 個字母或數字組成的房間代碼。",
+    "role": "請選擇有效的角色。",
+    "deck": "請選擇有效的牌組。",
+    "vote": "請從目前的牌組中選擇一張牌。",
+    "story": "請檢查故事後再試一次。",
+    "spectators": "此房間不允許旁觀。",
+    "rename": "此房間不允許變更名稱。",
+    "switchRole": "此房間不允許切換角色。",
+    "denied": "你無權在此房間執行此操作。",
+    "revealed": "投票已揭曉。",
+    "unrevealed": "請先揭曉投票。",
+    "participant": "此參與者已離開房間。",
+    "limit": "已達房間數量上限，請稍後再試。",
+    "busy": "伺服器忙碌中，請稍後再試。",
+    "fallback": "發生錯誤，請再試一次。"
+  },
+  "roomChanges": {
+    "title": "你的房間選項",
+    "rename": "儲存名稱",
+    "switchRole": "切換角色",
+    "changeDeck": "更換牌組",
+    "removeVote": "切換為旁觀者將刪除你的投票。",
+    "reset": "更換牌組將清除所有人的投票並重設計時器。",
+    "saved": "已儲存變更。"
+  },
   "language": {
     "label": "語言",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "幾秒內一起完成估算",
       "一個連結，一個房間，零摩擦。",
-      "不需帳號，沒有歷史，只做撲克估算。",
+      "無需帳號即可進行撲克估算",
       "估算、投票、繼續前進。"
     ],
     "description": "建立房間並一起估算。無需註冊。",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "輸入房間代碼",
     "creating": "建立中…",
     "joining": "加入中…",
-    "roomNote": "房間會在一段時間無活動後過期。不會儲存資料。",
+    "roomNote": "房間長時間無人使用後會過期。瀏覽器可能會儲存你的顯示名稱、角色、工作階段 ID 和偏好設定。",
     "customDeckSummary": "正在使用自訂牌組：{{label}}",
     "settingOn": "開",
     "settingOff": "關"
@@ -386,9 +413,9 @@
       "anyone": "任何人"
     },
     "transferHost": "移交主持權限",
-    "onlyModeratorReveal": "只有主持人可以揭示本輪結果。",
+    "onlyModeratorReveal": "等待主持人揭曉投票。",
     "onlyModeratorAdvanceReset": "只有主持人可以推進、重新開放投票或重設本輪。",
-    "onlyModeratorAdvanceReopen": "只有主持人可以推進或重新開放本輪投票。",
+    "onlyModeratorAdvanceReopen": "等待主持人操作。",
     "confirmTransfer": "確認轉移",
     "transferPrompt": "選擇一位參與者作為新的主持人。",
     "transferConfirmMessage": "要將主持人控制權轉移給 {{name}} 嗎？你將失去主持權限。",
@@ -406,11 +433,14 @@
     "noConsensus": "尚未達成共識",
     "keyStats": "關鍵指標",
     "average": "平均值",
+    "nearestCard": "最接近的牌",
+    "attemptCount": "嘗試次數",
     "median": "中位數",
     "mostCommon": "最常見",
     "mode": "眾數",
     "spread": "範圍",
     "distribution": "分佈",
+    "scrollDistribution": "橫向捲動以查看所有牌",
     "plurality": "相對多數",
     "consensus": "共識",
     "tie": "平手",
@@ -432,6 +462,11 @@
     "roomUnavailable": "房間不可用",
     "roomMissing": "房間是暫時的。此房間已不存在。",
     "roomExpiredMessage": "此房間因長時間無活動而過期。",
+    "roomFull": "房間已滿",
+    "roomFullMessage": "請在有人離開後重試，或返回並加入其他房間。",
+    "noReply": "伺服器未回應。請檢查網路連線後重試。",
+    "staleRound": "輪次或議程已變更。請確認目前的故事後重試。",
+    "inviteDescription": "請輸入姓名並選擇角色以加入房間。",
     "roomMissingMessage": "它可能已被關閉或重新啟動。",
     "createNewRoom": "建立新房間",
     "roomHeading": "房間 {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "僅適用於目前已揭曉的輪次。",
       "close": "關閉本輪報告",
       "closeSummary": "關閉本輪摘要",
-      "meta": "第 {{round}} 輪 • 公開於 {{time}}",
+      "meta": "第 {{round}} 輪 • 公開於 {{time}} · 第 {{attempt}} 次嘗試",
       "story": "故事：{{story}}",
       "deck": "牌組：{{deck}}",
       "totalVotes": "已統計 {{count}} 張投票",
@@ -511,7 +546,7 @@
       "meta": "{{count}} 個已完成回合",
       "meta_other": "{{count}} 個已完成回合",
       "summaryHeading": "工作階段摘要 — 房間 {{roomId}}",
-      "ephemeralNote": "此報告僅涵蓋當前工作階段，不會儲存於任何地方。"
+      "ephemeralNote": "房間過期後，估算結果會被刪除。如需保留副本，請匯出報告。"
     }
   },
   "documentTitle": {

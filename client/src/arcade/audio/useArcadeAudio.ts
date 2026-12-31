@@ -17,6 +17,8 @@ export function useArcadeMusic() {
   useEffect(() => {
     syncMusic(song, volume);
   }, [song, volume]);
+
+  useEffect(() => () => syncMusic(null, 0), []);
 }
 
 /** Plays a sound effect for each thing that happens in the room. */

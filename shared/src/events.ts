@@ -23,6 +23,8 @@ export type CreateRoomInput = {
   sessionId: SessionId;
   displayName: string;
   requestedRole: ParticipantRole;
+  /** Opt into room updates that omit unchanged completed estimates. */
+  compactRoomState?: true;
   deck?: DeckInput;
 };
 
@@ -36,6 +38,8 @@ export type JoinRoomInput = {
   sessionId: SessionId;
   displayName: string;
   requestedRole: ParticipantRole;
+  /** Opt into room updates that omit unchanged completed estimates. */
+  compactRoomState?: true;
 };
 
 export type JoinRoomOutput = {
@@ -46,33 +50,27 @@ export type LeaveRoomInput = {
   roomId: RoomId;
 };
 
-export type CastVoteInput = {
+/** Echo the revision displayed when the action was chosen, including after a same-number reset. */
+export type RoundInput = {
   roomId: RoomId;
+  roundRevision: number;
+};
+
+export type CastVoteInput = RoundInput & {
   value: VoteValue;
 };
 
-export type ClearVoteInput = {
-  roomId: RoomId;
-};
+export type ClearVoteInput = RoundInput;
 
-export type RevealVotesInput = {
-  roomId: RoomId;
-};
+export type RevealVotesInput = RoundInput;
 
-export type ResetRoundInput = {
-  roomId: RoomId;
-};
+export type ResetRoundInput = RoundInput;
 
-export type ReopenVotingInput = {
-  roomId: RoomId;
-};
+export type ReopenVotingInput = RoundInput;
 
-export type NextRoundInput = {
-  roomId: RoomId;
-};
+export type NextRoundInput = RoundInput;
 
-export type UpdateStoryLabelInput = {
-  roomId: RoomId;
+export type UpdateStoryLabelInput = RoundInput & {
   label: string;
 };
 
@@ -92,8 +90,8 @@ export type MoveStoryAgendaItemInput = {
   direction: "up" | "down";
 };
 
-export type StartNextStoryInput = {
-  roomId: RoomId;
+export type StartNextStoryInput = RoundInput & {
+  itemId: string;
 };
 
 export type TransferModeratorInput = {
@@ -101,26 +99,17 @@ export type TransferModeratorInput = {
   targetParticipantId: ParticipantId;
 };
 
-export type SetTimerDurationInput = {
-  roomId: RoomId;
+export type SetTimerDurationInput = RoundInput & {
   durationSeconds: number;
 };
 
-export type StartTimerInput = {
-  roomId: RoomId;
-};
+export type StartTimerInput = RoundInput;
 
-export type PauseTimerInput = {
-  roomId: RoomId;
-};
+export type PauseTimerInput = RoundInput;
 
-export type ResetTimerInput = {
-  roomId: RoomId;
-};
+export type ResetTimerInput = RoundInput;
 
-export type HonkTimerInput = {
-  roomId: RoomId;
-};
+export type HonkTimerInput = RoundInput;
 
 export type SubmitArcadeScoreInput = {
   roomId: RoomId;
@@ -139,14 +128,30 @@ export type ChangeRoleInput = {
   role: ParticipantRole;
 };
 
-export type ChangeDeckInput = {
-  roomId: RoomId;
+export type ChangeDeckInput = RoundInput & {
   deck: DeckInput;
 };
 
 export type UpdateSettingsInput = {
   roomId: RoomId;
   settings: Partial<RoomSettings>;
+};
+
+export type RoundCommands = {
+  cast_vote: CastVoteInput;
+  clear_vote: ClearVoteInput;
+  reveal_votes: RevealVotesInput;
+  reset_round: ResetRoundInput;
+  reopen_voting: ReopenVotingInput;
+  next_round: NextRoundInput;
+  update_story_label: UpdateStoryLabelInput;
+  start_next_story: StartNextStoryInput;
+  set_timer_duration: SetTimerDurationInput;
+  start_timer: StartTimerInput;
+  pause_timer: PauseTimerInput;
+  reset_timer: ResetTimerInput;
+  honk_timer: HonkTimerInput;
+  change_deck: ChangeDeckInput;
 };
 
 export type PingInput = {
@@ -156,7 +161,11 @@ export type PingInput = {
 
 // --- Server to client ---
 
-export type RoomStateEvent = PublicRoomState;
+/** Without sessionRounds, reuse only the same room, participant and sessionRevision.
+ * An explicit empty list replaces earlier estimates. Entry acknowledgements are always full. */
+export type RoomStateEvent = Omit<PublicRoomState, "sessionRounds"> & {
+  sessionRounds?: PublicRoomState["sessionRounds"];
+};
 
 export type PongEvent = {
   clientTs: number;

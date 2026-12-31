@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { PublicParticipant } from "@yasp/shared";
+import { DEFAULT_TIMER_DURATION_SECONDS, type PublicParticipant } from "@yasp/shared";
 import { makePublicRoomState } from "../test/roomState";
 import {
-  DEFAULT_TIMER_DURATION_SECONDS,
   getAlmostConsensusCallout,
   getLastWaitingVoter,
   getOutlierCallout,
@@ -173,7 +172,7 @@ describe("isTimerStripRelevant", () => {
         makePublicRoomState({
           timer: {
             durationSeconds: DEFAULT_TIMER_DURATION_SECONDS,
-            remainingSeconds: 42,
+            remainingSeconds: 8,
             running: false,
             endsAt: null,
             completedAt: null,
@@ -303,6 +302,7 @@ describe("getOutlierCallout", () => {
       stats: {
         totalVotes: 3,
         numericAverage: 10.3,
+        arithmeticMean: 10.3,
         distribution: { "5": 2, "21": 1 },
         consensus: false,
         mostCommon: "5",
@@ -329,6 +329,7 @@ describe("getOutlierCallout", () => {
       stats: {
         totalVotes: 4,
         numericAverage: 8,
+        arithmeticMean: 8,
         distribution: { "1": 1, "5": 2, "21": 1 },
         consensus: false,
         mostCommon: "5",
@@ -342,6 +343,7 @@ describe("getOutlierCallout", () => {
       stats: {
         totalVotes: 5,
         numericAverage: 10.6,
+        arithmeticMean: 10.6,
         distribution: { "1": 1, "5": 2, "21": 2 },
         consensus: false,
         mostCommon: "5",
@@ -367,6 +369,7 @@ describe("getOutlierCallout", () => {
       stats: {
         totalVotes: 2,
         numericAverage: 13,
+        arithmeticMean: 13,
         distribution: { "5": 1, "21": 1 },
         consensus: false,
         mostCommon: "5",
@@ -403,6 +406,7 @@ describe("getAlmostConsensusCallout", () => {
       stats: {
         totalVotes: 4,
         numericAverage: 5.75,
+        arithmeticMean: 5.75,
         distribution: { "5": 3, "8": 1 },
         consensus: false,
         mostCommon: "5",
@@ -427,6 +431,7 @@ describe("getAlmostConsensusCallout", () => {
       stats: {
         totalVotes: 2,
         numericAverage: 6.5,
+        arithmeticMean: 6.5,
         distribution: { "5": 1, "8": 1 },
         consensus: false,
         mostCommon: "5",
@@ -444,6 +449,7 @@ describe("getAlmostConsensusCallout", () => {
       stats: {
         totalVotes: 4,
         numericAverage: 7.75,
+        arithmeticMean: 7.75,
         distribution: { "5": 2, "8": 1, "13": 1 },
         consensus: false,
         mostCommon: "5",
@@ -466,6 +472,7 @@ describe("getAlmostConsensusCallout", () => {
       stats: {
         totalVotes: 3,
         numericAverage: 6,
+        arithmeticMean: 6,
         distribution: { "5": 2, "8": 1 },
         consensus: false,
         mostCommon: "5",

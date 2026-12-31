@@ -19,9 +19,6 @@
   4. Run the manual moderator and voter smoke pass with arcade mode on, in
      Chrome, Firefox, and Safari, and work through the unverified items in
      the accessibility audit's arcade section.
-- No active UI implementation phase is queued. The Phase 10 subtraction pass
-  is implemented through P10.17; the next UI work should start from a fresh
-  manual moderator/voter smoke pass rather than another additive slice.
 - No near-term Redis/CDK work is queued. Revisit Phase 4 only if operator
   needs justify it:
   - rolling deploys without losing active rooms
@@ -33,6 +30,36 @@
   or Redis-backed deployment profile work.
 
 ## Done
+
+- Phase 5 closes [all 40 review findings](review-remediation.md#phase-5-verification)
+  on `fix/review-rounds-and-sessions`. Leave and expiry clear game scores,
+  asynchronous room snapshots are isolated and inactive games stop drawing.
+  Music handles an initially hidden tab. All nine locales describe browser
+  storage and temporary rooms. Local checks are separate from PR review
+  and deployment.
+
+- Phase 4 of [review remediation](review-remediation.md#phase-4-verification)
+  stops tests on setup failure, discovers all script tests and
+  reuses one connection across room entry. Votes omit unchanged reports
+  for clients that opt in. [ADR 0009](decisions/0009-session-report-delivery.md)
+  records compatibility, recovery and the limits of this change.
+
+- Phase 3 of [review remediation](review-remediation.md) covers room entry,
+  mobile settings and the moderator launcher, in-room permissions, translated
+  errors, round transitions and shared timer sounds. The branch is
+  `fix/review-rounds-and-sessions`. Phase 1 already covered
+  invitation copy (24).
+
+- Phase 2 of [review remediation](review-remediation.md) is complete on
+  `fix/review-rounds-and-sessions`. Nine additional findings cover report
+  focus, arithmetic means and attempts, timer behavior, spectator admission,
+  queued disconnects and mobile results. [ADR 0008](decisions/0008-estimate-attempts-and-export-compatibility.md)
+  records the reporting and export decisions.
+
+- On `fix/review-rounds-and-sessions`, all 12 high-priority review findings
+  and four related medium findings (16, 24, 32, 33) passed local checks.
+  [ADR 0007](decisions/0007-round-revisions-and-reveal-snapshots.md) records
+  the protocol change. Deploy both sides together and reload older tabs.
 
 - 2026-12-27: The music button has a volume slider next to it while music is
   on. In the room bar on phones there is no space for it, so there the slider

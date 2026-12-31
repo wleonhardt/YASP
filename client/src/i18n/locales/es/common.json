@@ -7,6 +7,33 @@
     "anonymous": "Anónimo",
     "skipToContent": "Saltar al contenido"
   },
+  "roomErrors": {
+    "name": "Introduce un nombre de 1 a 30 caracteres.",
+    "code": "Introduce un código de sala de 6 a 10 letras o dígitos.",
+    "role": "Elige un rol válido.",
+    "deck": "Elige un mazo válido.",
+    "vote": "Elige una carta del mazo actual.",
+    "story": "Revisa la historia y vuelve a intentarlo.",
+    "spectators": "Esta sala no admite espectadores.",
+    "rename": "Los cambios de nombre están desactivados en esta sala.",
+    "switchRole": "Los cambios de rol están desactivados en esta sala.",
+    "denied": "No tienes permiso para hacer eso en esta sala.",
+    "revealed": "Los votos ya se han revelado.",
+    "unrevealed": "Revela los votos primero.",
+    "participant": "Este participante ya no está en la sala.",
+    "limit": "Se ha alcanzado el límite de salas. Inténtalo más tarde.",
+    "busy": "El servidor está ocupado. Inténtalo en unos instantes.",
+    "fallback": "Algo ha salido mal. Vuelve a intentarlo."
+  },
+  "roomChanges": {
+    "title": "Tus opciones de sala",
+    "rename": "Guardar nombre",
+    "switchRole": "Cambiar rol",
+    "changeDeck": "Cambiar mazo",
+    "removeVote": "Pasar a espectador elimina tu voto.",
+    "reset": "Cambiar el mazo borra todos los votos y reinicia el temporizador.",
+    "saved": "Cambio guardado."
+  },
   "language": {
     "label": "Idioma",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "Estimen juntos en segundos",
       "Un enlace. Una sala. Cero fricción.",
-      "Sin cuentas. Sin historial. Solo poker.",
+      "Planning poker sin necesidad de una cuenta",
       "Estima, vota y sigue."
     ],
     "description": "Crea una sala y estima en equipo. No hace falta registrarse.",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "Escribe el código de la sala",
     "creating": "Creando…",
     "joining": "Uniéndose…",
-    "roomNote": "Las salas caducan tras un periodo de inactividad. No se guardan datos.",
+    "roomNote": "Las salas caducan tras un periodo de inactividad. Tu navegador puede guardar tu nombre visible, rol, ID de sesión y preferencias.",
     "customDeckSummary": "Usando mazo personalizado: {{label}}",
     "settingOn": "activo",
     "settingOff": "desactivado"
@@ -386,9 +413,9 @@
       "anyone": "Cualquiera"
     },
     "transferHost": "Transferir moderación",
-    "onlyModeratorReveal": "Solo el moderador puede revelar esta ronda.",
+    "onlyModeratorReveal": "Esperando a que el moderador revele los votos.",
     "onlyModeratorAdvanceReset": "Solo el moderador puede avanzar, reabrir o reiniciar esta ronda.",
-    "onlyModeratorAdvanceReopen": "Solo el moderador puede avanzar o reabrir esta ronda.",
+    "onlyModeratorAdvanceReopen": "Esperando al moderador.",
     "confirmTransfer": "Confirmar transferencia",
     "transferPrompt": "Elige al participante que debe convertirse en el nuevo moderador.",
     "transferConfirmMessage": "¿Transferir los controles del moderador a {{name}}? Perderás los privilegios de moderación.",
@@ -406,11 +433,14 @@
     "noConsensus": "Sin consenso",
     "keyStats": "Estadísticas clave",
     "average": "Promedio",
+    "nearestCard": "Carta más cercana",
+    "attemptCount": "Intentos",
     "median": "Mediana",
     "mostCommon": "Más común",
     "mode": "Moda",
     "spread": "Amplitud",
     "distribution": "Distribución",
+    "scrollDistribution": "Desplázate horizontalmente para ver todas las cartas",
     "plurality": "Mayoría relativa",
     "consensus": "Consenso",
     "tie": "Empate",
@@ -432,6 +462,11 @@
     "roomUnavailable": "Sala no disponible",
     "roomMissing": "Las salas son temporales. Esta sala ya no existe.",
     "roomExpiredMessage": "La sala caducó tras un periodo de inactividad.",
+    "roomFull": "La sala está llena",
+    "roomFullMessage": "Inténtalo de nuevo cuando alguien salga o vuelve atrás para unirte a otra sala.",
+    "noReply": "El servidor no responde. Comprueba tu conexión e inténtalo de nuevo.",
+    "staleRound": "La ronda o la agenda ha cambiado. Revisa la historia actual antes de volver a intentarlo.",
+    "inviteDescription": "Introduce tu nombre y elige un rol para unirte.",
     "roomMissingMessage": "Puede que se haya cerrado o reiniciado.",
     "createNewRoom": "Crear una nueva sala",
     "roomHeading": "Sala {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "Disponible solo para esta ronda revelada.",
       "close": "Cerrar informe de la ronda",
       "closeSummary": "Cerrar resumen de la ronda",
-      "meta": "Ronda {{round}} • Revelado {{time}}",
+      "meta": "Ronda {{round}} • Revelado {{time}} · Intento {{attempt}}",
       "story": "Historia: {{story}}",
       "deck": "Mazo: {{deck}}",
       "totalVotes": "{{count}} votos contabilizados",
@@ -511,7 +546,7 @@
       "meta": "{{count}} ronda completada",
       "meta_other": "{{count}} rondas completadas",
       "summaryHeading": "Resumen de sesión — Sala {{roomId}}",
-      "ephemeralNote": "Este informe cubre solo la sesión actual y no se almacena en ningún lugar."
+      "ephemeralNote": "Cuando caduque la sala, se eliminarán sus estimaciones. Exporta el informe para guardar una copia."
     }
   },
   "documentTitle": {

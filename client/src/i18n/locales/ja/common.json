@@ -7,6 +7,33 @@
     "anonymous": "匿名",
     "skipToContent": "コンテンツへスキップ"
   },
+  "roomErrors": {
+    "name": "名前は1～30文字で入力してください。",
+    "code": "ルームコードは6～10文字の英数字で入力してください。",
+    "role": "有効な役割を選んでください。",
+    "deck": "有効なデッキを選んでください。",
+    "vote": "現在のデッキからカードを選んでください。",
+    "story": "ストーリーを確認して、もう一度お試しください。",
+    "spectators": "このルームでは観戦できません。",
+    "rename": "このルームでは名前を変更できません。",
+    "switchRole": "このルームでは役割を変更できません。",
+    "denied": "このルームでこの操作を行う権限がありません。",
+    "revealed": "投票はすでに公開されています。",
+    "unrevealed": "先に投票を公開してください。",
+    "participant": "この参加者はすでに退室しています。",
+    "limit": "ルーム数の上限に達しました。後でもう一度お試しください。",
+    "busy": "サーバーが混み合っています。しばらくしてからお試しください。",
+    "fallback": "エラーが発生しました。もう一度お試しください。"
+  },
+  "roomChanges": {
+    "title": "ルーム内の設定",
+    "rename": "名前を保存",
+    "switchRole": "役割を変更",
+    "changeDeck": "デッキを変更",
+    "removeVote": "観戦者になると自分の投票が削除されます。",
+    "reset": "デッキを変更すると全員の投票が削除され、タイマーがリセットされます。",
+    "saved": "変更を保存しました。"
+  },
   "language": {
     "label": "言語",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "数秒で一緒に見積もる",
       "リンクひとつ、ルームひとつ、手間はゼロ。",
-      "アカウント不要。履歴なし。ポーカーだけ。",
+      "アカウント不要のプランニングポーカー",
       "見積もって、投票して、前に進む。"
     ],
     "description": "ルームを作成して一緒に見積もりましょう。登録は不要です。",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "ルームコードを入力",
     "creating": "作成中…",
     "joining": "参加中…",
-    "roomNote": "ルームは一定時間操作がないと期限切れになります。データは保存されません。",
+    "roomNote": "ルームは一定期間使われないと期限切れになります。表示名、役割、セッション ID、設定はブラウザーに保存されることがあります。",
     "customDeckSummary": "カスタムデッキを使用中: {{label}}",
     "settingOn": "オン",
     "settingOff": "オフ"
@@ -386,9 +413,9 @@
       "anyone": "全員"
     },
     "transferHost": "モデレーターを引き継ぐ",
-    "onlyModeratorReveal": "このラウンドを公開できるのはモデレーターだけです。",
+    "onlyModeratorReveal": "モデレーターが投票を公開するのを待っています。",
     "onlyModeratorAdvanceReset": "このラウンドを進める、投票を再開する、またはリセットできるのはモデレーターだけです。",
-    "onlyModeratorAdvanceReopen": "このラウンドを進める、または投票を再開できるのはモデレーターだけです。",
+    "onlyModeratorAdvanceReopen": "モデレーターの操作を待っています。",
     "confirmTransfer": "引き継ぎを確認",
     "transferPrompt": "新しいモデレーターにする参加者を選んでください。",
     "transferConfirmMessage": "{{name}} にモデレーター権限を引き継ぎますか？ あなたのモデレーター権限は失われます。",
@@ -406,11 +433,14 @@
     "noConsensus": "合意なし",
     "keyStats": "主要な指標",
     "average": "平均",
+    "nearestCard": "最も近いカード",
+    "attemptCount": "試行回数",
     "median": "中央値",
     "mostCommon": "最多値",
     "mode": "最頻値",
     "spread": "範囲",
     "distribution": "分布",
+    "scrollDistribution": "横にスクロールしてすべてのカードを表示",
     "plurality": "最多",
     "consensus": "一致",
     "tie": "同数",
@@ -432,6 +462,11 @@
     "roomUnavailable": "ルームを利用できません",
     "roomMissing": "ルームは一時的なものです。このルームはもう存在しません。",
     "roomExpiredMessage": "このルームは無操作のため期限切れになりました。",
+    "roomFull": "このルームは満員です",
+    "roomFullMessage": "空きができてから再試行するか、戻って別のルームに参加してください。",
+    "noReply": "サーバーから応答がありません。接続を確認して再試行してください。",
+    "staleRound": "ラウンドまたは議題が変更されました。現在のストーリーを確認して再試行してください。",
+    "inviteDescription": "名前を入力し、役割を選択して参加してください。",
     "roomMissingMessage": "閉じられたか、再起動された可能性があります。",
     "createNewRoom": "新しいルームを作成",
     "roomHeading": "ルーム {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "この公開済みラウンドでのみ利用できます。",
       "close": "ラウンドレポートを閉じる",
       "closeSummary": "ラウンド概要を閉じる",
-      "meta": "ラウンド {{round}} • 公開時刻 {{time}}",
+      "meta": "ラウンド {{round}} • 公開時刻 {{time}} · {{attempt}}回目",
       "story": "ストーリー: {{story}}",
       "deck": "デッキ: {{deck}}",
       "totalVotes": "集計票数: {{count}}",
@@ -511,7 +546,7 @@
       "meta": "{{count}} ラウンド完了",
       "meta_other": "{{count}} ラウンド完了",
       "summaryHeading": "セッションサマリー — ルーム {{roomId}}",
-      "ephemeralNote": "このレポートは現在のセッションのみをカバーし、保存されません。"
+      "ephemeralNote": "ルームの有効期限が切れると、見積もりは削除されます。手元に残すには、レポートをエクスポートしてください。"
     }
   },
   "documentTitle": {

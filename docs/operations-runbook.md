@@ -43,6 +43,19 @@ Anything beyond this list is product work, not ops work.
 
 ---
 
+## Deploying round revisions
+
+Deploy the client and server in the same release. Older open tabs must reload
+to send the current `roundRevision` with votes, round changes and timer
+commands. A `STALE_ROUND` response rejects the action. Check the displayed
+story and current vote before trying again. Avoid deployments during active
+meetings because a restart in memory mode clears rooms.
+
+To verify the rollout, create a test room, invite a second browser profile,
+vote in both, start a timer and reveal early. Advance the round. The next
+round must start with no votes and a stopped timer. See
+[ADR 0007](../plans/decisions/0007-round-revisions-and-reveal-snapshots.md).
+
 ## ❤️ Health Endpoint
 
 ```

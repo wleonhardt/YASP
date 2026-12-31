@@ -46,6 +46,7 @@ function makeRevealedState({
     stats: {
       totalVotes: 2,
       numericAverage: 4,
+      arithmeticMean: 4,
       distribution: { "3": 1, "5": 1 },
       consensus: false,
       mostCommon: null,
@@ -234,6 +235,7 @@ describe("RoundReportModal participant mode", () => {
             stats: {
               totalVotes: 2,
               numericAverage: 5,
+              arithmeticMean: 5,
               distribution: { "?": 1, "5": 1 },
               consensus: false,
               mostCommon: null,
@@ -279,6 +281,7 @@ describe("RoundReportModal participant mode", () => {
             stats: {
               totalVotes: 2,
               numericAverage: 3,
+              arithmeticMean: 3,
               distribution: { "3": 2 },
               consensus: true,
               mostCommon: "3",

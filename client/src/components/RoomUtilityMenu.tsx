@@ -21,9 +21,30 @@ import { ArcadeEffectsSetting, ArcadeSoundSettings } from "./ArcadeSoundControls
 import { ThemePicker } from "./ThemePicker";
 import { ThemeToggle } from "./ThemeToggle";
 
+function GearIcon() {
+  return (
+    <svg
+      className="room-utility__preferences-icon"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
+}
+
 type Props = {
   status: ConnectionStatus;
   compatibilityMode?: boolean;
+  roomChanges?: ReactNode;
   moderatorControls?: ReactNode;
   moderatorControlsDisabled?: boolean;
   moderatorDrawerOpen?: boolean;
@@ -33,6 +54,7 @@ type Props = {
 export function RoomUtilityMenu({
   status,
   compatibilityMode = false,
+  roomChanges,
   moderatorControls = null,
   moderatorControlsDisabled = false,
   moderatorDrawerOpen: controlledDrawerOpen,
@@ -86,9 +108,9 @@ export function RoomUtilityMenu({
       return;
     }
 
-    const updateSurfaceStyle = () => {
+    const updateSurfaceStyle = (event?: Event) => {
       const trigger = triggerRef.current;
-      if (!trigger) {
+      if (!trigger || event?.target === surfaceRef.current) {
         return;
       }
 
@@ -100,10 +122,12 @@ export function RoomUtilityMenu({
       const rect = trigger.getBoundingClientRect();
       const width = Math.min(320, window.innerWidth - 32);
       const left = Math.min(window.innerWidth - width - 16, Math.max(16, rect.right - width));
+      const top = rect.bottom + 8;
       setSurfaceStyle({
-        top: rect.bottom + 8,
+        top,
         left,
         width,
+        maxHeight: `calc(100dvh - ${top}px - var(--space-4) - env(safe-area-inset-bottom))`,
       });
     };
 
@@ -193,6 +217,7 @@ export function RoomUtilityMenu({
         title={t("room.preferences")}
         onClick={() => setOpen((current) => !current)}
       >
+        <GearIcon />
         <span className="room-utility__dot" aria-hidden="true" />
         <span className="room-utility__trigger-label room-utility__trigger-label--full" aria-hidden="true">
           {labels.full}
@@ -205,25 +230,6 @@ export function RoomUtilityMenu({
             {t("connection.compatibilityShort")}
           </span>
         )}
-        <svg
-          className="room-utility__preferences-icon"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <line x1="4" y1="6" x2="20" y2="6" />
-          <line x1="4" y1="12" x2="20" y2="12" />
-          <line x1="4" y1="18" x2="20" y2="18" />
-          <circle cx="9" cy="6" r="2" fill="currentColor" stroke="none" />
-          <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" />
-          <circle cx="12" cy="18" r="2" fill="currentColor" stroke="none" />
-        </svg>
         <svg
           className={["room-utility__chevron", open ? "room-utility__chevron--open" : ""].join(" ")}
           width="14"
@@ -275,24 +281,8 @@ export function RoomUtilityMenu({
                 </button>
               </div>
 
-              <div className="room-utility__section">
-                <div className="section-label">{t("room.sessionStatus")}</div>
-                <ConnectionBadge
-                  status={status}
-                  labelMode="full"
-                  announce={false}
-                  compatibilityMode={compatibilityMode}
-                />
-                {compatibilityMode && (
-                  <p className="room-utility__hint">{t("connection.compatibilityModeActive")}</p>
-                )}
-              </div>
-
-              <div className="room-utility__section">
-                <div className="section-label">{t("theme.appearance")}</div>
-                <ThemeToggle showLabel className="room-utility__theme-toggle" />
-                <ThemePicker />
-              </div>
+              {roomChanges}
+              <ArcadeSoundSettings />
 
               {moderatorControls ? (
                 <div className="room-utility__section">
@@ -350,8 +340,26 @@ export function RoomUtilityMenu({
                 </button>
               </div>
 
-              <ArcadeSoundSettings />
               <ArcadeEffectsSetting />
+
+              <div className="room-utility__section">
+                <div className="section-label">{t("room.sessionStatus")}</div>
+                <ConnectionBadge
+                  status={status}
+                  labelMode="full"
+                  announce={false}
+                  compatibilityMode={compatibilityMode}
+                />
+                {compatibilityMode && (
+                  <p className="room-utility__hint">{t("connection.compatibilityModeActive")}</p>
+                )}
+              </div>
+
+              <div className="room-utility__section">
+                <div className="section-label">{t("theme.appearance")}</div>
+                <ThemeToggle showLabel className="room-utility__theme-toggle" />
+                <ThemePicker />
+              </div>
 
               <div className="room-utility__section room-utility__section--language">
                 <div className="section-label">{t("language.label")}</div>

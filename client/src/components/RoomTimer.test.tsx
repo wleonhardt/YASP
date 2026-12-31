@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDisplayRemainingSeconds, RoomTimer } from "./RoomTimer";
+import { TimerStrip } from "./TimerStrip";
 import { makePublicRoomState } from "../test/roomState";
 import * as storage from "../lib/storage";
 
@@ -40,7 +41,7 @@ describe("RoomTimer", () => {
   it("renders moderator timer controls", () => {
     render(<RoomTimer state={makePublicRoomState()} {...handlers()} />);
 
-    expect(screen.getByRole("heading", { name: "01:00" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "00:10" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /start/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /reset/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /beep/i })).toBeInTheDocument();
@@ -272,31 +273,94 @@ describe("RoomTimer", () => {
     });
   });
 
-  it("plays a local start cue immediately after a successful start action when sound is on", async () => {
+  it("does not duplicate a broadcast cue when a local action succeeds", async () => {
     const user = userEvent.setup();
     const props = handlers();
-
-    render(<RoomTimer state={makePublicRoomState()} {...props} />);
-
-    await user.click(screen.getByRole("button", { name: /start/i }));
-
-    expect(audioMocks.primeRoomAudio).toHaveBeenCalled();
+    storage.setStoredTimerSoundEnabled(true);
+    audioMocks.isRoomAudioPrimed.mockReturnValue(true);
+    const initial = makePublicRoomState();
+    function controls(state: typeof initial) {
+      return (
+        <>
+          <TimerStrip state={state} />
+          <RoomTimer state={state} {...props} />
+        </>
+      );
+    }
+    const { rerender } = render(controls(initial));
+    await user.click(screen.getByRole("button", { name: /^start$/i }));
+    await user.click(screen.getByRole("button", { name: /beep/i }));
     expect(props.onStart).toHaveBeenCalledTimes(1);
-    await waitFor(() => {
-      expect(audioMocks.playTimerStart).toHaveBeenCalledTimes(1);
-    });
+    expect(props.onHonk).toHaveBeenCalledTimes(1);
+    rerender(
+      controls({
+        ...initial,
+        timer: { ...initial.timer, running: true, endsAt: Date.now() + 10_000, lastHonkAt: 123 },
+      })
+    );
+    expect(audioMocks.playTimerStart).toHaveBeenCalledTimes(1);
+    expect(audioMocks.playTimerHonk).toHaveBeenCalledTimes(1);
   });
 
-  it("plays a start cue when the timer begins and sound is enabled", async () => {
+  it("sends a muted Beep even if local audio cannot start and stays quiet on rejection", async () => {
+    const user = userEvent.setup();
+    const props = handlers();
+    storage.setStoredTimerSoundEnabled(false);
+    audioMocks.primeRoomAudio.mockResolvedValueOnce(false);
+    render(<RoomTimer state={makePublicRoomState()} {...props} />);
+    const beep = screen.getByRole("button", { name: /beep/i });
+    await user.click(beep);
+    props.onHonk.mockResolvedValueOnce(false);
+    await user.click(beep);
+    expect(props.onHonk).toHaveBeenCalledTimes(2);
+    expect(audioMocks.playTimerHonk).not.toHaveBeenCalled();
+  });
+
+  it("plays a remote Beep once with the drawer closed or open even without a visible strip", () => {
+    audioMocks.isRoomAudioPrimed.mockReturnValue(true);
+    const initial = makePublicRoomState();
+    function room(lastHonkAt: number, drawerOpen: boolean, joined = true) {
+      const state = { ...initial, timer: { ...initial.timer, lastHonkAt } };
+      return (
+        <>
+          <TimerStrip state={state} visible={false} joined={joined} />
+          {drawerOpen && <RoomTimer state={state} {...handlers()} />}
+        </>
+      );
+    }
+    const { rerender } = render(room(1, false));
+    expect(audioMocks.playTimerHonk).not.toHaveBeenCalled();
+    rerender(room(2, false));
+    rerender(room(2, true));
+    expect(audioMocks.playTimerHonk).toHaveBeenCalledTimes(1);
+    rerender(room(3, true));
+    rerender(room(3, false));
+    rerender(room(4, false, false));
+    rerender(room(5, false, true));
+    expect(audioMocks.playTimerHonk).toHaveBeenCalledTimes(2);
+    storage.setStoredTimerSoundEnabled(false);
+    act(() => {
+      window.dispatchEvent(new Event("storage"));
+    });
+    rerender(room(6, false));
+    storage.setStoredTimerSoundEnabled(true);
+    act(() => {
+      window.dispatchEvent(new Event("storage"));
+    });
+    expect(audioMocks.playTimerHonk).toHaveBeenCalledTimes(2);
+    rerender(room(7, false));
+    expect(audioMocks.playTimerHonk).toHaveBeenCalledTimes(3);
+  });
+
+  it("plays a start cue when the timer begins and sound is enabled", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(0));
     audioMocks.isRoomAudioPrimed.mockReturnValue(true);
 
-    const props = handlers();
-    const { rerender } = render(<RoomTimer state={makePublicRoomState()} {...props} />);
+    const { rerender } = render(<TimerStrip state={makePublicRoomState()} />);
 
     rerender(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 60,
@@ -308,20 +372,19 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...props}
       />
     );
 
     expect(audioMocks.playTimerStart).toHaveBeenCalledTimes(1);
   });
 
-  it("plays a slower tick in the last ten seconds when sound is enabled", async () => {
+  it("plays a slower tick in the last ten seconds when sound is enabled", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(0));
     audioMocks.isRoomAudioPrimed.mockReturnValue(true);
 
     render(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 10,
@@ -333,7 +396,6 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...handlers()}
       />
     );
 
@@ -344,13 +406,13 @@ describe("RoomTimer", () => {
     expect(audioMocks.playTimerTick).toHaveBeenCalledWith("slow");
   });
 
-  it("plays a faster tick in the last five seconds when sound is enabled", async () => {
+  it("plays a faster tick in the last five seconds when sound is enabled", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(0));
     audioMocks.isRoomAudioPrimed.mockReturnValue(true);
 
     render(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 5,
@@ -362,7 +424,6 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...handlers()}
       />
     );
 
@@ -373,13 +434,12 @@ describe("RoomTimer", () => {
     expect(audioMocks.playTimerTick).toHaveBeenCalledWith("fast");
   });
 
-  it("plays the completion ring when the timer finishes and sound is enabled", async () => {
+  it("plays the completion ring when the timer finishes and sound is enabled", () => {
     audioMocks.isRoomAudioPrimed.mockReturnValue(true);
-    const props = handlers();
-    const { rerender } = render(<RoomTimer state={makePublicRoomState()} {...props} />);
+    const { rerender } = render(<TimerStrip state={makePublicRoomState()} />);
 
     rerender(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 60,
@@ -391,7 +451,6 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...props}
       />
     );
 
@@ -403,9 +462,8 @@ describe("RoomTimer", () => {
     vi.setSystemTime(new Date(0));
     storage.setStoredTimerSoundEnabled(false);
 
-    const props = handlers();
     const { rerender } = render(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 10,
@@ -417,7 +475,6 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...props}
       />
     );
 
@@ -426,7 +483,7 @@ describe("RoomTimer", () => {
     });
 
     rerender(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 10,
@@ -438,7 +495,6 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...props}
       />
     );
 
@@ -450,9 +506,8 @@ describe("RoomTimer", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(0));
 
-    const props = handlers();
     const { rerender } = render(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 10,
@@ -464,7 +519,6 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...props}
       />
     );
 
@@ -473,7 +527,7 @@ describe("RoomTimer", () => {
     });
 
     rerender(
-      <RoomTimer
+      <TimerStrip
         state={makePublicRoomState({
           timer: {
             durationSeconds: 10,
@@ -485,24 +539,10 @@ describe("RoomTimer", () => {
             honkAvailableAt: null,
           },
         })}
-        {...props}
       />
     );
 
     expect(audioMocks.playTimerTick).not.toHaveBeenCalled();
     expect(audioMocks.playTimerComplete).not.toHaveBeenCalled();
-  });
-
-  it("does not assume audio is ready when priming fails, but still starts the timer", async () => {
-    const user = userEvent.setup();
-    const props = handlers();
-    audioMocks.primeRoomAudio.mockResolvedValueOnce(false);
-
-    render(<RoomTimer state={makePublicRoomState()} {...props} />);
-
-    await user.click(screen.getByRole("button", { name: /start/i }));
-
-    expect(props.onStart).toHaveBeenCalledTimes(1);
-    expect(audioMocks.playTimerStart).not.toHaveBeenCalled();
   });
 });

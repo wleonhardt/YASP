@@ -1,6 +1,7 @@
-import { useId, type ReactNode, type Ref } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import type { PublicRoomState } from "@yasp/shared";
+import { formatReportNumber } from "../lib/roundReport";
+import { isNumericCard, type PublicRoomState } from "@yasp/shared";
 import { DeckToken } from "./DeckToken";
 import { RoundSpotlight } from "./RoundSpotlight";
 import {
@@ -14,6 +15,7 @@ import {
 
 type Props = {
   state: PublicRoomState;
+  roundActions?: ReactNode;
   onOpenRoundReport?: () => void;
   onCopyRoundSummary?: () => void | Promise<void>;
   roundReportButtonRef?: Ref<HTMLButtonElement>;
@@ -28,18 +30,6 @@ type DistributionEntry = {
   kind: "numeric" | "nonNumeric";
   token: string;
 };
-
-function formatOptionalStat(value: number | null, fallback: string): string {
-  if (value === null) {
-    return fallback;
-  }
-
-  return value.toFixed(1).replace(/\.0$/, "");
-}
-
-function isNumericToken(token: string): boolean {
-  return token.trim() !== "" && Number.isFinite(Number(token));
-}
 
 function buildDistributionEntries({
   deckCards,
@@ -57,7 +47,7 @@ function buildDistributionEntries({
     token,
     count: distribution[token] ?? 0,
     isMode: mostCommon !== null && token === mostCommon,
-    kind: isNumericToken(token) ? ("numeric" as const) : ("nonNumeric" as const),
+    kind: isNumericCard(token) ? ("numeric" as const) : ("nonNumeric" as const),
   }));
 
   return [
@@ -68,6 +58,7 @@ function buildDistributionEntries({
 
 export function ResultsPanel({
   state,
+  roundActions,
   onCopyRoundSummary,
   onOpenRoundReport,
   roundReportButtonRef,
@@ -75,7 +66,7 @@ export function ResultsPanel({
   onCopySessionSummary,
   sessionReportButtonRef,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   const keyStatsId = useId();
   const distributionId = useId();
@@ -89,6 +80,7 @@ export function ResultsPanel({
             <h2 id={headingId}>{t("room.noVotesYet")}</h2>
           </div>
         </div>
+        {roundActions}
       </section>
     );
   }
@@ -110,10 +102,10 @@ export function ResultsPanel({
   const mostCommonLabel = t("room.mode");
   const spreadLabel = t("room.spread");
   const consensusStateLabel = stats.consensus ? t("room.consensusReached") : t("room.noConsensus");
-  const averageValue = stats.numericAverage !== null ? String(stats.numericAverage) : notAvailableLabel;
-  const medianValue = formatOptionalStat(median, notAvailableLabel);
+  const averageValue = formatReportNumber(stats.arithmeticMean, notAvailableLabel, i18n.language);
+  const medianValue = formatReportNumber(median, notAvailableLabel, i18n.language);
   const mostCommonValue = stats.mostCommon !== null ? <DeckToken token={stats.mostCommon} /> : t("room.tie");
-  const spreadValue = formatOptionalStat(spread, notAvailableLabel);
+  const spreadValue = formatReportNumber(spread, notAvailableLabel, i18n.language);
   const roundSpotlight = getOutlierCallout(state) ?? getAlmostConsensusCallout(state);
   const isModerator = isMeModerator(state);
   const reportMode = isModerator ? "moderator" : "participant";
@@ -144,16 +136,22 @@ export function ResultsPanel({
       <StatsStrip
         sectionId={keyStatsId}
         average={averageValue}
+        nearestCard={
+          stats.numericAverage === null ? undefined : `${t("room.nearestCard")} · ${stats.numericAverage}`
+        }
         averageLabel={averageLabel}
         keyStatsLabel={keyStatsLabel}
         median={medianValue}
         medianLabel={medianLabel}
         mostCommon={mostCommonValue}
         mostCommonLabel={mostCommonLabel}
-        mostCommonMeta={stats.consensus ? t("room.consensus") : t("room.plurality")}
+        mostCommonMeta={
+          stats.mostCommon === null ? undefined : stats.consensus ? t("room.consensus") : t("room.plurality")
+        }
         spread={spreadValue}
         spreadLabel={spreadLabel}
       />
+      {roundActions}
       {roundSpotlight && <RoundSpotlight callout={roundSpotlight} />}
       <DistributionSection
         sectionId={distributionId}
@@ -265,6 +263,7 @@ function ResultsHeader({
 function StatsStrip({
   average,
   averageLabel,
+  nearestCard,
   keyStatsLabel,
   median,
   medianLabel,
@@ -277,12 +276,13 @@ function StatsStrip({
 }: {
   average: string;
   averageLabel: string;
+  nearestCard?: string;
   keyStatsLabel: string;
   median: string;
   medianLabel: string;
   mostCommon: ReactNode;
   mostCommonLabel: string;
-  mostCommonMeta: string;
+  mostCommonMeta?: string;
   sectionId: string;
   spread: string;
   spreadLabel: string;
@@ -297,7 +297,7 @@ function StatsStrip({
       </div>
 
       <div className="results-panel__stat-strip">
-        <StatFigure label={averageLabel} value={average} />
+        <StatFigure label={averageLabel} value={average} meta={nearestCard} />
         <StatFigure label={medianLabel} value={median} />
         <StatFigure label={mostCommonLabel} value={mostCommon} meta={mostCommonMeta} />
         <StatFigure label={spreadLabel} value={spread} />
@@ -317,6 +317,21 @@ function DistributionSection({
   distribution: DistributionEntry[];
   highestCount: number;
 }) {
+  const { t } = useTranslation();
+  const chartRef = useRef<HTMLDivElement>(null);
+  const scrollHintId = useId();
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const measure = () => setOverflows(chart.scrollWidth > chart.clientWidth + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(chart);
+    return () => observer.disconnect();
+  }, [distribution.length]);
+
   const firstNonNumericIndex = distribution.findIndex((entry) => entry.kind === "nonNumeric");
   const hasNumericRegion = distribution.some((entry) => entry.kind === "numeric");
   const hasNonNumericRegion = firstNonNumericIndex !== -1;
@@ -330,8 +345,36 @@ function DistributionSection({
         </h3>
       </div>
 
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Overflow charts need keyboard focus for horizontal scrolling. */}
-      <div className="distribution-chart-scroll" tabIndex={0} aria-labelledby={sectionId}>
+      <dl className="distribution-summary">
+        {distribution
+          .filter((entry) => entry.count > 0)
+          .map(({ token, count }) => (
+            <div key={token}>
+              <dt>
+                <DeckToken token={token} />
+              </dt>
+              <dd>
+                <span aria-hidden="true">× </span>
+                {count}
+              </dd>
+            </div>
+          ))}
+      </dl>
+      {overflows && (
+        <p id={scrollHintId} className="distribution-scroll-hint">
+          <span aria-hidden="true">↔ </span>
+          {t("room.scrollDistribution")}
+        </p>
+      )}
+      <div
+        ref={chartRef}
+        role="group"
+        className="distribution-chart-scroll"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need focus to scroll an overflowing chart.
+        tabIndex={overflows ? 0 : undefined}
+        aria-labelledby={sectionId}
+        aria-describedby={overflows ? scrollHintId : undefined}
+      >
         <div className="distribution-chart" role="list">
           {distribution.map((entry, index) => {
             const barHeight = entry.count === 0 ? 0 : Math.max(12, (entry.count / highestCount) * 100);

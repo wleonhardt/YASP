@@ -1,4 +1,4 @@
-import { reassignModeratorIfNeeded, hasConnectedParticipants } from "../domain/room.js";
+import { removeStaleParticipants, hasConnectedParticipants } from "../domain/room.js";
 import { now } from "../utils/time.js";
 import { CLEANUP_INTERVAL_MS, DISCONNECTED_PARTICIPANT_GRACE_MS } from "../config.js";
 import type { RoomTimerScheduler } from "./timer-service.js";
@@ -42,23 +42,9 @@ export class AsyncCleanupService {
       const t = now();
 
       for (const room of await this.store.list()) {
-        let changed = false;
+        const changed = removeStaleParticipants(room, t - DISCONNECTED_PARTICIPANT_GRACE_MS);
 
-        for (const [sessionId, participant] of room.participants.entries()) {
-          if (!participant.connected && t - participant.lastSeenAt > DISCONNECTED_PARTICIPANT_GRACE_MS) {
-            if (room.previousModeratorId === participant.id) {
-              room.previousModeratorId = null;
-            }
-            room.participants.delete(sessionId);
-            room.votes.delete(participant.id);
-            changed = true;
-          }
-        }
-
-        if (changed) {
-          reassignModeratorIfNeeded(room);
-        }
-
+        // Delete expired rooms with no connected participants
         if (room.expiresAt <= t && !hasConnectedParticipants(room)) {
           this.timerScheduler.cancelRoom(room.id);
           await this.store.delete(room.id);

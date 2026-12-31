@@ -22,21 +22,29 @@ export function serializeRoom(room: Room, selfSessionId: SessionId): PublicRoomS
     isModerator: p.id === room.moderatorId,
   }));
 
+  // Presence changes after reveal must never rewrite a completed estimate.
+  const last = room.sessionRounds.at(-1);
+  const snapshot = room.revealed && last?.roundNumber === room.roundNumber ? last : undefined;
   let votes: Record<ParticipantId, VoteValue> | null = null;
   if (room.revealed) {
     votes = {};
-    for (const [pid, val] of room.votes) {
-      votes[pid] = val;
+    if (snapshot) {
+      for (const participant of snapshot.participants) {
+        if (participant.vote !== null) votes[participant.participantId] = participant.vote;
+      }
+    } else {
+      votes = Object.fromEntries(room.votes);
     }
   }
 
-  const stats = room.revealed ? computeStats(room.votes, room.deck.cards) : null;
+  const stats = room.revealed ? (snapshot?.stats ?? computeStats(room.votes, room.deck.cards)) : null;
   const currentTime = now();
 
   return {
     id: room.id,
     title: room.title,
     roundNumber: room.roundNumber,
+    roundRevision: room.roundRevision,
     revealed: room.revealed,
     currentStoryLabel: room.currentStoryLabel ?? null,
     storyQueue: room.storyQueue ?? [],
@@ -49,6 +57,7 @@ export function serializeRoom(room: Room, selfSessionId: SessionId): PublicRoomS
     participants,
     votes,
     stats,
+    sessionRevision: room.sessionRevision,
     sessionRounds: room.sessionRounds,
     arcade: room.arcade,
     me: {

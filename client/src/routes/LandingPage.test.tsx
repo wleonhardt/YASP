@@ -62,22 +62,15 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => mocks.navigate,
 }));
 
-vi.mock("../hooks/useSocket", () => ({
-  useSocket: () => mocks.connection,
-}));
-
-vi.mock("../hooks/useSession", () => ({
-  useSession: () => ({
-    sessionId: "session-1",
+vi.mock("./RoomSession", () => ({
+  useRoomSession: () => ({
+    connection: mocks.connection,
     storedName: "",
-  }),
-}));
-
-vi.mock("../hooks/useRoom", () => ({
-  useRoom: () => ({
-    createRoom: mocks.createRoom,
-    joinRoom: mocks.joinRoom,
-    error: null,
+    room: {
+      createRoom: mocks.createRoom,
+      joinRoom: mocks.joinRoom,
+      error: null,
+    },
   }),
 }));
 
@@ -198,6 +191,25 @@ describe("LandingPage create room deck behavior", () => {
     });
   });
 
+  it("switches entry with the keyboard, keeps the identity, and submits only the normalized code", async () => {
+    const user = userEvent.setup();
+    mocks.joinRoom.mockResolvedValue({ ok: true, data: { state: {} } });
+    render(<LandingPage />);
+    await user.type(screen.getByLabelText("Display name"), "Ada");
+    screen.getByRole("radio", { name: "Create room" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: "Join room" })).toBeChecked();
+    expect(screen.queryByLabelText("Deck")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Room code"), "abc123");
+    await user.click(screen.getByRole("radio", { name: "Create room" }));
+    expect(screen.queryByLabelText("Room code")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Join room" }));
+    expect(screen.getByLabelText("Room code")).toHaveValue("ABC123");
+    await user.click(screen.getByRole("button", { name: "Join room" }));
+    expect(mocks.joinRoom).toHaveBeenCalledWith("ABC123", "Ada", "voter");
+    expect(mocks.createRoom).not.toHaveBeenCalled();
+  });
+
   it("supports arrow-key navigation for the role picker", async () => {
     const user = userEvent.setup();
     render(<LandingPage />);
@@ -231,7 +243,7 @@ describe("LandingPage create room deck behavior", () => {
       render(<LandingPage />);
 
       expect(screen.getByRole("button", { name: createLabel })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: joinLabel })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: joinLabel })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: customizeLabel })).toBeInTheDocument();
       expect(screen.getByText(identityTitle)).toBeInTheDocument();
     }

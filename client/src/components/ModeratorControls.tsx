@@ -342,7 +342,10 @@ export function ModeratorControls({
   const { voted, total } = getConnectedVoterCounts(state);
   const allVoted = total > 0 && voted === total;
   const transferCandidates = useMemo(
-    () => state.participants.filter((participant) => participant.id !== state.me.participantId),
+    () =>
+      state.participants.filter(
+        (participant) => participant.connected && participant.id !== state.me.participantId
+      ),
     [state.me.participantId, state.participants]
   );
   const [transferOpen, setTransferOpen] = useState(false);
@@ -376,6 +379,7 @@ export function ModeratorControls({
 
   useEffect(() => {
     if (!transferCandidates.some((participant) => participant.id === targetParticipantId)) {
+      setConfirming(false);
       setTargetParticipantId(transferCandidates[0]?.id ?? "");
     }
   }, [targetParticipantId, transferCandidates]);

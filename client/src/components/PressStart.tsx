@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useCallback, useId, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ARCADE_SOUND_OFF,
@@ -6,6 +6,7 @@ import {
   setArcadeSound,
   useArcadeSound,
 } from "../arcade/audio/preferences";
+import { useTimerSoundPreference } from "../hooks/useTimerSoundPreference";
 import { useTheme } from "../hooks/useTheme";
 import { primeRoomAudio } from "../lib/audio";
 
@@ -18,11 +19,22 @@ export function PressStart() {
   const { t } = useTranslation();
   const { isCalm } = useTheme();
   const sound = useArcadeSound();
+  const [timerEnabled, setTimerEnabled] = useTimerSoundPreference();
   const open = !isCalm && sound === null;
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const quietButtonRef = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
+
+  const chooseSound = useCallback(
+    (enabled: boolean) => {
+      if (enabled) void primeRoomAudio();
+      // Keep an existing timer opt-out independent from later arcade changes.
+      setTimerEnabled(enabled && timerEnabled);
+      setArcadeSound(enabled ? ARCADE_SOUND_ON : ARCADE_SOUND_OFF);
+    },
+    [setTimerEnabled, timerEnabled]
+  );
 
   useLayoutEffect(() => {
     if (!open) {
@@ -35,7 +47,7 @@ export function PressStart() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        setArcadeSound(ARCADE_SOUND_OFF);
+        chooseSound(false);
         return;
       }
       if (event.key !== "Tab" || !dialogRef.current) {
@@ -59,7 +71,7 @@ export function PressStart() {
       window.removeEventListener("keydown", handleKeyDown);
       previousActive?.focus();
     };
-  }, [open]);
+  }, [open, chooseSound]);
 
   if (!open) {
     return null;
@@ -82,21 +94,14 @@ export function PressStart() {
           {t("pressStart.description")}
         </p>
         <div className="press-start__actions">
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => {
-              void primeRoomAudio();
-              setArcadeSound(ARCADE_SOUND_ON);
-            }}
-          >
+          <button type="button" className="button button--primary" onClick={() => chooseSound(true)}>
             {t("pressStart.withSound")}
           </button>
           <button
             ref={quietButtonRef}
             type="button"
             className="button button--secondary"
-            onClick={() => setArcadeSound(ARCADE_SOUND_OFF)}
+            onClick={() => chooseSound(false)}
           >
             {t("pressStart.quiet")}
           </button>

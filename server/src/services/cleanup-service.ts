@@ -1,5 +1,5 @@
 import type { RoomStore } from "./room-store.js";
-import { reassignModeratorIfNeeded, hasConnectedParticipants } from "../domain/room.js";
+import { removeStaleParticipants, hasConnectedParticipants } from "../domain/room.js";
 import { now } from "../utils/time.js";
 import { CLEANUP_INTERVAL_MS, DISCONNECTED_PARTICIPANT_GRACE_MS } from "../config.js";
 import type { RoomTimerScheduler } from "./timer-service.js";
@@ -30,25 +30,7 @@ export class CleanupService {
     const t = now();
 
     for (const room of this.store.list()) {
-      let changed = false;
-
-      // Remove stale disconnected participants
-      for (const [sessionId, p] of room.participants.entries()) {
-        if (!p.connected && t - p.lastSeenAt > DISCONNECTED_PARTICIPANT_GRACE_MS) {
-          // Clear auto-restore if the previous moderator is being cleaned up
-          if (room.previousModeratorId === p.id) {
-            room.previousModeratorId = null;
-          }
-          room.participants.delete(sessionId);
-          room.votes.delete(p.id);
-          changed = true;
-        }
-      }
-
-      // Reassign moderator if needed
-      if (changed) {
-        reassignModeratorIfNeeded(room);
-      }
+      const changed = removeStaleParticipants(room, t - DISCONNECTED_PARTICIPANT_GRACE_MS);
 
       // Delete expired rooms with no connected participants
       if (room.expiresAt <= t && !hasConnectedParticipants(room)) {

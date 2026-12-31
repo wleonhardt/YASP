@@ -1,10 +1,9 @@
-import type { RoomTimerState } from "@yasp/shared";
+import { DEFAULT_TIMER_DURATION_SECONDS, type RoomTimerState } from "@yasp/shared";
 
 export function createRoomTimerState(): RoomTimerState {
-  const defaultDurationSeconds = 10;
   return {
-    durationSeconds: defaultDurationSeconds,
-    remainingSeconds: defaultDurationSeconds,
+    durationSeconds: DEFAULT_TIMER_DURATION_SECONDS,
+    remainingSeconds: DEFAULT_TIMER_DURATION_SECONDS,
     running: false,
     endsAt: null,
     completedAt: null,

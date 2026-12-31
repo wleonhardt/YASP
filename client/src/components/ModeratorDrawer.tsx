@@ -51,8 +51,11 @@ export function ModeratorDrawer({
     [onOpenChange, open]
   );
 
+  const openerRef = useRef<HTMLButtonElement | null>(null);
   const focusReturnTarget = useCallback(() => {
-    (returnFocusRef?.current ?? triggerRef.current)?.focus();
+    const opener = openerRef.current;
+    // The preferences menu unmounts its launcher when it opens the drawer.
+    (opener?.isConnected ? opener : (returnFocusRef?.current ?? triggerRef.current))?.focus();
   }, [returnFocusRef]);
 
   useLayoutEffect(() => {
@@ -60,6 +63,7 @@ export function ModeratorDrawer({
       return;
     }
 
+    openerRef.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
     dialogRef.current?.focus();
   }, [drawerOpen]);
 

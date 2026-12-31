@@ -7,6 +7,33 @@
     "anonymous": "Anónimo",
     "skipToContent": "Saltar para o conteúdo"
   },
+  "roomErrors": {
+    "name": "Digite um nome com 1 a 30 caracteres.",
+    "code": "Digite um código de sala com 6 a 10 letras ou números.",
+    "role": "Escolha uma função válida.",
+    "deck": "Escolha um baralho válido.",
+    "vote": "Escolha uma carta do baralho atual.",
+    "story": "Verifique a história e tente novamente.",
+    "spectators": "Esta sala não permite espectadores.",
+    "rename": "As alterações de nome estão desativadas nesta sala.",
+    "switchRole": "As trocas de função estão desativadas nesta sala.",
+    "denied": "Você não tem permissão para fazer isso nesta sala.",
+    "revealed": "Os votos já foram revelados.",
+    "unrevealed": "Revele os votos primeiro.",
+    "participant": "Esse participante não está mais na sala.",
+    "limit": "O limite de salas foi atingido. Tente novamente mais tarde.",
+    "busy": "O servidor está ocupado. Tente novamente em instantes.",
+    "fallback": "Algo deu errado. Tente novamente."
+  },
+  "roomChanges": {
+    "title": "Suas opções da sala",
+    "rename": "Salvar nome",
+    "switchRole": "Trocar função",
+    "changeDeck": "Trocar baralho",
+    "removeVote": "Ao se tornar espectador, seu voto será removido.",
+    "reset": "Trocar o baralho apaga todos os votos e redefine o temporizador.",
+    "saved": "Alteração salva."
+  },
   "language": {
     "label": "Idioma",
     "option": {
@@ -201,7 +228,7 @@
     "headlines": [
       "Estimem em conjunto em segundos",
       "Um link. Uma sala. Zero fricção.",
-      "Sem contas. Sem histórico. Só poker.",
+      "Planning poker sem conta",
       "Estimar, votar, seguir."
     ],
     "description": "Cria uma sala para estimarem em conjunto. Não é necessário registo.",
@@ -220,7 +247,7 @@
     "roomCodePlaceholder": "Introduz o código da sala",
     "creating": "A criar…",
     "joining": "A entrar…",
-    "roomNote": "As salas expiram após um período de inatividade. Nenhum dado é guardado.",
+    "roomNote": "As salas expiram após um período de inatividade. O teu navegador pode guardar o teu nome visível, a tua função, o ID de sessão e as tuas preferências.",
     "customDeckSummary": "A usar baralho personalizado: {{label}}",
     "settingOn": "ligado",
     "settingOff": "desligado"
@@ -386,9 +413,9 @@
       "anyone": "Qualquer pessoa"
     },
     "transferHost": "Transferir moderação",
-    "onlyModeratorReveal": "Só o moderador pode revelar esta ronda.",
+    "onlyModeratorReveal": "Aguardando o moderador revelar os votos.",
     "onlyModeratorAdvanceReset": "Só o moderador pode avançar, reabrir ou repor esta ronda.",
-    "onlyModeratorAdvanceReopen": "Só o moderador pode avançar ou reabrir esta ronda.",
+    "onlyModeratorAdvanceReopen": "Aguardando o moderador.",
     "confirmTransfer": "Confirmar transferência",
     "transferPrompt": "Escolhe a pessoa que deve passar a ser o novo moderador.",
     "transferConfirmMessage": "Transferir os controlos do moderador para {{name}}? Vais perder os privilégios de moderação.",
@@ -406,11 +433,14 @@
     "noConsensus": "Sem consenso",
     "keyStats": "Estatísticas principais",
     "average": "Média",
+    "nearestCard": "Carta mais próxima",
+    "attemptCount": "Tentativas",
     "median": "Mediana",
     "mostCommon": "Mais comum",
     "mode": "Moda",
     "spread": "Amplitude",
     "distribution": "Distribuição",
+    "scrollDistribution": "Role para os lados para ver todas as cartas",
     "plurality": "Maioria relativa",
     "consensus": "Consenso",
     "tie": "Empate",
@@ -432,6 +462,11 @@
     "roomUnavailable": "Sala indisponível",
     "roomMissing": "As salas são temporárias. Esta sala já não existe.",
     "roomExpiredMessage": "A sala expirou após um período de inatividade.",
+    "roomFull": "Esta sala está cheia",
+    "roomFullMessage": "Tente novamente quando alguém sair ou volte para entrar em outra sala.",
+    "noReply": "O servidor não respondeu. Verifique sua conexão e tente novamente.",
+    "staleRound": "A rodada ou a pauta mudou. Confira a história atual antes de tentar novamente.",
+    "inviteDescription": "Digite seu nome e escolha uma função para entrar.",
     "roomMissingMessage": "Pode ter sido fechada ou reiniciada.",
     "createNewRoom": "Criar nova sala",
     "roomHeading": "Sala {{roomId}}",
@@ -486,7 +521,7 @@
       "footerNoteParticipant": "Disponível apenas para esta ronda revelada.",
       "close": "Fechar relatório da ronda",
       "closeSummary": "Fechar resumo da ronda",
-      "meta": "Ronda {{round}} • Revelada às {{time}}",
+      "meta": "Ronda {{round}} • Revelada às {{time}} · Tentativa {{attempt}}",
       "story": "História: {{story}}",
       "deck": "Baralho: {{deck}}",
       "totalVotes": "{{count}} votos contabilizados",
@@ -511,7 +546,7 @@
       "meta": "{{count}} ronda concluída",
       "meta_other": "{{count}} rondas concluídas",
       "summaryHeading": "Resumo de sessão — Sala {{roomId}}",
-      "ephemeralNote": "Este relatório cobre apenas a sessão atual e não é armazenado em nenhum lugar."
+      "ephemeralNote": "Quando a sala expirar, as estimativas serão eliminadas. Exporta o relatório para guardares uma cópia."
     }
   },
   "documentTitle": {

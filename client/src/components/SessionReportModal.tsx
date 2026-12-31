@@ -1,10 +1,13 @@
 import type { ReactNode, RefObject } from "react";
-import { useCallback, useId, useLayoutEffect, useRef } from "react";
+import { useCallback, useId } from "react";
+import { useReportDialog } from "../hooks/useReportDialog";
 import { useTranslation } from "react-i18next";
 import type { SessionRoundSnapshot } from "@yasp/shared";
 import { DeckToken } from "./DeckToken";
 import {
   downloadBlob,
+  formatReportNumber,
+  snapshotMedian,
   formatRoundReportTime,
   formatSessionExportFilename,
   sessionToCsv,
@@ -22,117 +25,17 @@ type Props = {
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
-const FOCUSABLE_SELECTOR = [
-  "button:not([disabled])",
-  "[href]",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "[tabindex]:not([tabindex='-1'])",
-].join(", ");
-
 const PRINTING_BODY_CLASS = "round-report-printing";
-
-function resolveReturnFocusTarget(
-  returnFocusRef: RefObject<HTMLElement | null> | undefined,
-  previousActive: HTMLElement | null
-) {
-  if (returnFocusRef?.current && returnFocusRef.current.isConnected) {
-    return returnFocusRef.current;
-  }
-  if (previousActive?.isConnected) {
-    return previousActive;
-  }
-  return null;
-}
-
-function formatNumber(value: number | null, fallback: string): string {
-  if (value === null) return fallback;
-  return value.toFixed(1).replace(/\.0$/, "");
-}
-
-function isNumericVoteStr(value: string): boolean {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && String(parsed) === value;
-}
-
-function computeMedian(values: number[]): number | null {
-  const nums = [...values].sort((a, b) => a - b);
-  if (nums.length === 0) return null;
-  const mid = Math.floor(nums.length / 2);
-  return nums.length % 2 === 0 ? ((nums[mid - 1] ?? 0) + (nums[mid] ?? 0)) / 2 : (nums[mid] ?? null);
-}
 
 export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose, returnFocusRef }: Props) {
   const { t, i18n } = useTranslation();
-  const modalRef = useRef<HTMLDivElement | null>(null);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const { modalRef, closeButtonRef } = useReportDialog(open, onClose, returnFocusRef);
   const titleId = useId();
   const subtitleId = useId();
 
   const isModeratorMode = mode === "moderator";
   const modalTitle = isModeratorMode ? t("room.sessionReport.title") : t("room.sessionReport.summaryTitle");
   const closeLabel = isModeratorMode ? t("room.sessionReport.close") : t("room.sessionReport.closeSummary");
-
-  useLayoutEffect(() => {
-    if (!open) return;
-
-    const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (event.key !== "Tab" || !modalRef.current) return;
-
-      const focusable = Array.from(modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute("disabled")
-      );
-
-      if (focusable.length === 0) return;
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-      window.requestAnimationFrame(() => {
-        resolveReturnFocusTarget(returnFocusRef, previousActive)?.focus();
-      });
-    };
-  }, [onClose, open, returnFocusRef]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (modalRef.current?.contains(target)) return;
-      onClose();
-    };
-
-    window.addEventListener("mousedown", handlePointerDown);
-    return () => window.removeEventListener("mousedown", handlePointerDown);
-  }, [onClose, open]);
 
   const handleExportCsv = useCallback(() => {
     const csv = sessionToCsv(sessionRounds, i18n.language);
@@ -157,6 +60,7 @@ export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose,
   if (!open || sessionRounds.length === 0) return null;
 
   const notAvailable = t("room.notAvailable");
+  const roundCount = new Set(sessionRounds.map((snap) => snap.roundNumber)).size;
 
   return (
     <div className="modal-backdrop">
@@ -172,7 +76,8 @@ export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose,
           <div className="deck-modal__title-group">
             <h2 id={titleId}>{modalTitle}</h2>
             <p id={subtitleId} className="deck-modal__subtitle">
-              {t("room.sessionReport.meta", { count: sessionRounds.length })}
+              {t("room.sessionReport.meta", { count: roundCount })}
+              {sessionRounds.length > roundCount && ` · ${t("room.attemptCount")} ${sessionRounds.length}`}
             </p>
           </div>
 
@@ -190,7 +95,7 @@ export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose,
         <div className="deck-modal__body round-report-modal__body">
           {sessionRounds.map((snap) => (
             <SessionRoundSection
-              key={snap.roundNumber}
+              key={`${snap.roundNumber}-${snap.attemptNumber}`}
               snap={snap}
               locale={i18n.language}
               notAvailable={notAvailable}
@@ -242,15 +147,15 @@ function SessionRoundSection({
   const statsId = useId();
   const votesId = useId();
 
-  const numericVotes = snap.participants
-    .map((p) => p.vote)
-    .filter((v): v is string => v !== null && isNumericVoteStr(v))
-    .map(Number);
-  const median = computeMedian(numericVotes);
-
+  const median = snapshotMedian(snap);
   const revealedAtLabel = formatRoundReportTime(snap.revealedAt, locale);
   const consensusStateLabel = snap.stats.consensus ? t("room.consensusReached") : t("room.noConsensus");
-  const mostCommonMeta = snap.stats.consensus ? t("room.consensus") : t("room.plurality");
+  const mostCommonMeta =
+    snap.stats.mostCommon === null
+      ? undefined
+      : snap.stats.consensus
+        ? t("room.consensus")
+        : t("room.plurality");
   const distribution = Object.entries(snap.stats.distribution).sort(([, a], [, b]) => b - a);
   const distributionMax = distribution[0]?.[1] ?? 1;
 
@@ -262,7 +167,11 @@ function SessionRoundSection({
     <section className="session-report-modal__round" aria-labelledby={statsId}>
       <div className="session-report-modal__round-header">
         <h3 id={statsId} className="session-report-modal__round-title">
-          {t("room.roundReport.meta", { round: snap.roundNumber, time: revealedAtLabel })}
+          {t("room.roundReport.meta", {
+            round: snap.roundNumber,
+            time: revealedAtLabel,
+            attempt: snap.attemptNumber,
+          })}
         </h3>
         <span className="round-report-modal__deck-meta">
           {t("room.roundReport.deck", { deck: snap.deck.label })}
@@ -277,9 +186,14 @@ function SessionRoundSection({
       <div className="round-report-modal__stat-grid">
         <StatTile
           label={t("room.average")}
-          value={snap.stats.numericAverage !== null ? String(snap.stats.numericAverage) : notAvailable}
+          value={formatReportNumber(snap.stats.arithmeticMean, notAvailable, locale)}
+          meta={
+            snap.stats.numericAverage === null
+              ? undefined
+              : `${t("room.nearestCard")} · ${snap.stats.numericAverage}`
+          }
         />
-        <StatTile label={t("room.median")} value={formatNumber(median, notAvailable)} />
+        <StatTile label={t("room.median")} value={formatReportNumber(median, notAvailable, locale)} />
         <StatTile
           label={t("room.mostCommon")}
           value={snap.stats.mostCommon !== null ? <DeckToken token={snap.stats.mostCommon} /> : t("room.tie")}

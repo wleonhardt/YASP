@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { ParticipantRole, RoomSettings } from "@yasp/shared";
@@ -22,9 +22,9 @@ import { VoteDeck } from "../components/VoteDeck";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useServerClockOffset } from "../hooks/useServerClockOffset";
 import { getNextRovingValue } from "../lib/rovingFocus";
-import { useRoom } from "../hooks/useRoom";
-import { useSession } from "../hooks/useSession";
-import { useSocket } from "../hooks/useSocket";
+import { roomErrorMessage } from "../i18n/roomErrors";
+import { RoomChanges } from "../components/RoomChanges";
+import { useRoomSession } from "./RoomSession";
 import { useRoomTheme } from "../hooks/useTheme";
 import { useRoomSoundEffects } from "../arcade/audio/useArcadeAudio";
 import { ArcadeEffects } from "../components/ArcadeEffects";
@@ -33,6 +33,7 @@ import { ArcadeScoreboard } from "../components/ArcadeScoreboard";
 import { RoundCard } from "../components/RoundCard";
 import {
   buildRoundReport,
+  formatReportNumber,
   formatRoundReportTime,
   sessionToPlainText,
   toPlainTextSummary,
@@ -40,6 +41,7 @@ import {
 } from "../lib/roundReport";
 import {
   getConnectedVoterCounts,
+  getRevealedRound,
   getSelf,
   isMeModerator,
   isTimerStripRelevant,
@@ -51,27 +53,23 @@ import { getStoredDisplayName, getStoredRole, setStoredDisplayName, setStoredRol
 type RoomUnavailableReason = "ROOM_NOT_FOUND" | "ROOM_EXPIRED";
 const JOIN_ROLE_OPTIONS = ["voter", "spectator"] as const satisfies readonly ParticipantRole[];
 
-function formatOptionalSummaryNumber(value: number | null, fallback: string): string {
-  if (value === null) {
-    return fallback;
-  }
-
-  return value.toFixed(1).replace(/\.0$/, "");
-}
-
 export function RoomPage() {
   const { t, i18n } = useTranslation();
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const connection = useSocket();
-  const { sessionId, storedName } = useSession();
+  const { connection, storedName, room } = useRoomSession();
   const {
     roomState,
     error,
     sessionReplaced,
+    joined,
+    joining,
     joinRoom,
     leaveRoom,
+    changeName,
+    changeRole,
+    changeDeck,
     castVote,
     clearVote,
     revealVotes,
@@ -91,41 +89,54 @@ export function RoomPage() {
     honkTimer,
     submitArcadeScore,
     updateSettings,
-  } = useRoom(connection.socket, sessionId);
+  } = room;
 
-  const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const selectedCard = roomState?.me.ownVote ?? null;
   const [needsManualJoin, setNeedsManualJoin] = useState(false);
   const [joinName, setJoinName] = useState(storedName || "");
   const [joinRole, setJoinRole] = useState<ParticipantRole>("voter");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState<RoomUnavailableReason | null>(null);
   const [roundReportOpen, setRoundReportOpen] = useState(false);
-  const [revealedAt, setRevealedAt] = useState<number | null>(null);
+  const closeRoundReport = useCallback(() => setRoundReportOpen(false), []);
+  const revealedAt = roomState ? (getRevealedRound(roomState)?.revealedAt ?? null) : null;
   const roundReportButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sessionReportOpen, setSessionReportOpen] = useState(false);
+  const closeSessionReport = useCallback(() => setSessionReportOpen(false), []);
   const sessionReportButtonRef = useRef<HTMLButtonElement | null>(null);
   const [trackStories, setTrackStories] = useState(false);
-  const [timerStripActivated, setTimerStripActivated] = useState(false);
+  const [timerRevision, setTimerRevision] = useState<number>();
   const [moderatorDrawerOpen, setModeratorDrawerOpen] = useState(false);
 
-  const roomTitle = roomUnavailable
-    ? t("documentTitle.roomUnavailable")
-    : roomState
-      ? t("documentTitle.roomRound", {
-          roomId,
-          roundNumber: roomState.roundNumber,
-          revealedSuffix: roomState.revealed ? t("documentTitle.revealedSuffix") : "",
-        })
-      : needsManualJoin
-        ? t("documentTitle.join", { roomId })
-        : t("documentTitle.joining", { roomId });
+  const joinFailure =
+    !joined && !sessionReplaced && (error?.code === "ROOM_FULL" || error?.code === "ACK_TIMEOUT")
+      ? error.code
+      : null;
+  const roomTitle =
+    roomUnavailable || joinFailure
+      ? t("documentTitle.roomUnavailable")
+      : roomState
+        ? t("documentTitle.roomRound", {
+            roomId,
+            roundNumber: roomState.roundNumber,
+            revealedSuffix: roomState.revealed ? t("documentTitle.revealedSuffix") : "",
+          })
+        : needsManualJoin
+          ? t("documentTitle.join", { roomId })
+          : t("documentTitle.joining", { roomId });
   useDocumentTitle(roomTitle);
+
+  // The entry form may have scrolled the room heading off a phone screen.
+  // Keep the current position on subsequent updates and reconnects.
+  useLayoutEffect(() => {
+    if (roomState?.id && window.scrollY) window.scrollTo(0, 0);
+  }, [roomState?.id]);
+
   useRoomTheme(roomId ?? "", roomState?.roundNumber ?? 1);
   useRoomSoundEffects(roomState);
   const serverClockOffsetMs = useServerClockOffset(connection.socket, Boolean(roomState));
 
-  const autoJoinAttempted = useRef(false);
-  const lastConnectedStatus = useRef(connection.status);
+  const attemptedSocketId = useRef<string>();
   const lastErrorKey = useRef<string | null>(null);
   const toastTimeout = useRef<number | null>(null);
   const announcementTimeout = useRef<number | null>(null);
@@ -160,7 +171,7 @@ export function RoomPage() {
       prevModeratorRef.current = null;
       prevTimerCompletedRef.current = null;
       setTrackStories(false);
-      setTimerStripActivated(false);
+      setTimerRevision(undefined);
       return;
     }
 
@@ -213,36 +224,15 @@ export function RoomPage() {
     }
 
     if (isTimerStripRelevant(roomState)) {
-      setTimerStripActivated(true);
+      setTimerRevision(roomState.roundRevision);
     }
   }, [roomState]);
 
-  // Capture a client-side `revealedAt` when the room transitions into
-  // the revealed phase. The server does not expose this on
-  // PublicRoomState — the modal is current-round-only and ephemeral, so a
-  // local stamp is fine.
   useEffect(() => {
-    if (!roomState) {
-      setRevealedAt(null);
-      setRoundReportOpen(false);
-      return;
-    }
-
-    if (roomState.revealed && revealedAt === null) {
-      setRevealedAt(Date.now());
-    } else if (!roomState.revealed && revealedAt !== null) {
-      setRevealedAt(null);
-      setRoundReportOpen(false);
-    }
-  }, [revealedAt, roomState]);
+    if (!roomState?.revealed) setRoundReportOpen(false);
+  }, [roomState?.revealed]);
 
   const navState = location.state as { role?: ParticipantRole } | null;
-
-  const checkRoomUnavailable = useCallback((result: { ok: false; error: { code: string } }): void => {
-    if (result.error.code === "ROOM_NOT_FOUND" || result.error.code === "ROOM_EXPIRED") {
-      setRoomUnavailable(result.error.code as RoomUnavailableReason);
-    }
-  }, []);
 
   const showToast = useCallback((intent: ToastState["intent"], message: string) => {
     if (toastTimeout.current !== null) {
@@ -275,6 +265,7 @@ export function RoomPage() {
       heading: t("room.roundReport.summaryTitle"),
       meta: t("room.roundReport.meta", {
         round: report.roundNumber,
+        attempt: report.attemptNumber,
         time: revealedAtLabel,
       }),
       story: report.storyLabel ? t("room.roundReport.story", { story: report.storyLabel }) : undefined,
@@ -282,11 +273,15 @@ export function RoomPage() {
       stats: [
         {
           label: t("room.average"),
-          value: formatOptionalSummaryNumber(report.stats.numericAverage, notAvailable),
+          value: formatReportNumber(report.stats.arithmeticMean, notAvailable, i18n.language),
+        },
+        {
+          label: t("room.nearestCard"),
+          value: report.stats.numericAverage === null ? notAvailable : String(report.stats.numericAverage),
         },
         {
           label: t("room.median"),
-          value: formatOptionalSummaryNumber(report.stats.median, notAvailable),
+          value: formatReportNumber(report.stats.median, notAvailable, i18n.language),
         },
         {
           label: t("room.mostCommon"),
@@ -348,80 +343,58 @@ export function RoomPage() {
     return getStoredRole() ?? "voter";
   }, [navState]);
 
+  const socketId = connection.socket.id;
   const attemptJoinRoom = useCallback(
-    async (name: string, role: ParticipantRole, showManualJoinOnFailure = false) => {
-      if (!roomId) {
-        return null;
-      }
-
+    async (name: string, role: ParticipantRole) => {
+      if (!roomId || !socketId || joining || connection.status !== "connected") return;
+      attemptedSocketId.current = socketId;
       const result = await joinRoom(roomId, name, role);
-      if (!result.ok) {
-        checkRoomUnavailable(result);
-        if (showManualJoinOnFailure && !result.error.code.startsWith("ROOM_")) {
-          setNeedsManualJoin(true);
-        }
-      }
-
-      return result;
+      if (connection.socket.id !== socketId) return;
+      setNeedsManualJoin(!result.ok);
     },
-    [checkRoomUnavailable, joinRoom, roomId]
+    [connection.socket, connection.status, joinRoom, joining, roomId, socketId]
   );
 
+  // Socket.IO gives each connection a fresh id. Even an interrupted first
+  // join should retry once on a new connection, unless another tab took over.
   useEffect(() => {
-    if (connection.status !== "connected" || !roomId) {
+    if (
+      connection.status !== "connected" ||
+      !socketId ||
+      !roomId ||
+      sessionReplaced ||
+      joining ||
+      joined ||
+      attemptedSocketId.current === socketId ||
+      roomUnavailable
+    )
       return;
+    attemptedSocketId.current = socketId;
+    const self = roomState ? getSelf(roomState) : null;
+    const name = getStoredDisplayName() || self?.name;
+    if (name) {
+      void attemptJoinRoom(name, self?.role ?? getIntendedRole());
+    } else {
+      setNeedsManualJoin(true);
     }
-
-    const wasDisconnected = lastConnectedStatus.current !== "connected";
-    lastConnectedStatus.current = connection.status;
-
-    if (roomState && wasDisconnected) {
-      const self = getSelf(roomState);
-      const name = getStoredDisplayName() || self?.name || t("common.anonymous");
-      const role = self?.role ?? getIntendedRole();
-      void attemptJoinRoom(name, role);
-
-      return;
-    }
-
-    if (!autoJoinAttempted.current) {
-      autoJoinAttempted.current = true;
-      const name = getStoredDisplayName();
-
-      if (name) {
-        const role = getIntendedRole();
-        void attemptJoinRoom(name, role, true);
-      } else {
-        setNeedsManualJoin(true);
-      }
-    }
-  }, [attemptJoinRoom, connection.status, getIntendedRole, roomId, roomState, t]);
-
-  useEffect(() => {
-    if (connection.status !== "connected") {
-      lastConnectedStatus.current = connection.status;
-    }
-  }, [connection.status]);
-
-  useEffect(() => {
-    if (!roomState) {
-      return;
-    }
-
-    const self = getSelf(roomState);
-    if (!self) {
-      return;
-    }
-
-    if (roomState.revealed && roomState.votes) {
-      setSelectedCard(roomState.votes[self.id] ?? null);
-    } else if (!roomState.revealed) {
-      setSelectedCard(roomState.me.ownVote);
-    }
-  }, [roomState]);
+  }, [
+    attemptJoinRoom,
+    connection.status,
+    getIntendedRole,
+    joined,
+    joining,
+    roomId,
+    roomState,
+    roomUnavailable,
+    sessionReplaced,
+    socketId,
+  ]);
 
   useEffect(() => {
-    if (!error) return;
+    if (!error || joinFailure) {
+      lastErrorKey.current = null;
+      return;
+    }
 
     if (error.code === "ROOM_NOT_FOUND" || error.code === "ROOM_EXPIRED") {
       setRoomUnavailable(error.code);
@@ -432,26 +405,24 @@ export function RoomPage() {
       return;
     }
 
-    const errorKey = `${error.code}:${error.message}`;
+    const errorKey = `${error.code}:${roomErrorMessage(t, error.code)}`;
     if (lastErrorKey.current === errorKey) {
       return;
     }
 
     lastErrorKey.current = errorKey;
-    showToast("error", error.message);
-  }, [error, showToast]);
+    showToast("error", roomErrorMessage(t, error.code));
+  }, [error, joinFailure, showToast, t]);
 
-  const actionsDisabled = sessionReplaced;
+  const [advancing, setAdvancing] = useState(false);
+  const actionsDisabled =
+    connection.status !== "connected" || !joined || joining || sessionReplaced || advancing;
 
-  const handleRejoin = useCallback(async () => {
-    if (!roomId || connection.status !== "connected") {
-      return;
-    }
-
-    const name = getStoredDisplayName() || storedName || t("common.anonymous");
-    const role = getIntendedRole();
-    await joinRoom(roomId, name, role);
-  }, [connection.status, getIntendedRole, joinRoom, roomId, storedName, t]);
+  const handleRejoin = () => {
+    const self = roomState ? getSelf(roomState) : null;
+    const name = self?.name || getStoredDisplayName() || storedName || t("common.anonymous");
+    void attemptJoinRoom(name, self?.role ?? getIntendedRole());
+  };
 
   const handleCloseTab = () => {
     window.close();
@@ -476,19 +447,15 @@ export function RoomPage() {
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
 
-      if (!roomId || !joinName.trim() || connection.status !== "connected") {
+      if (!roomId || !joinName.trim() || joining || connection.status !== "connected") {
         return;
       }
 
       setStoredDisplayName(joinName.trim());
       setStoredRole(joinRole);
-      const result = await attemptJoinRoom(joinName.trim(), joinRole);
-
-      if (result?.ok) {
-        setNeedsManualJoin(false);
-      }
+      await attemptJoinRoom(joinName.trim(), joinRole);
     },
-    [attemptJoinRoom, connection.status, joinName, joinRole, roomId]
+    [attemptJoinRoom, connection.status, joining, joinName, joinRole, roomId]
   );
 
   const handleVote = useCallback(
@@ -497,11 +464,7 @@ export function RoomPage() {
         return;
       }
 
-      setSelectedCard(value);
-      const result = await castVote(roomId, value);
-      if (!result.ok) {
-        setSelectedCard(null);
-      }
+      await castVote(roomId, value);
     },
     [actionsDisabled, castVote, roomId]
   );
@@ -511,7 +474,6 @@ export function RoomPage() {
       return;
     }
 
-    setSelectedCard(null);
     await clearVote(roomId);
   }, [actionsDisabled, clearVote, roomId]);
 
@@ -528,10 +490,7 @@ export function RoomPage() {
       return;
     }
 
-    const result = await resetRound(roomId);
-    if (result.ok) {
-      setSelectedCard(null);
-    }
+    await resetRound(roomId);
   }, [actionsDisabled, resetRound, roomId]);
 
   const handleReopenVoting = useCallback(async () => {
@@ -539,20 +498,19 @@ export function RoomPage() {
       return;
     }
 
-    const result = await reopenVoting(roomId);
-    if (result.ok) {
-      setSelectedCard(roomState?.me.ownVote ?? null);
-    }
-  }, [actionsDisabled, reopenVoting, roomId, roomState?.me.ownVote]);
+    await reopenVoting(roomId);
+  }, [actionsDisabled, reopenVoting, roomId]);
 
   const handleNextRound = useCallback(async () => {
     if (!roomId || actionsDisabled) {
       return;
     }
 
-    const result = await nextRound(roomId);
-    if (result.ok) {
-      setSelectedCard(null);
+    setAdvancing(true);
+    try {
+      await nextRound(roomId);
+    } finally {
+      setAdvancing(false);
     }
   }, [actionsDisabled, nextRound, roomId]);
 
@@ -604,17 +562,17 @@ export function RoomPage() {
     [actionsDisabled, moveStoryAgendaItem, roomId]
   );
 
+  const nextStoryId = roomState?.storyQueue[0]?.id;
   const handleStartNextStory = useCallback(async () => {
-    if (!roomId || actionsDisabled) {
-      return false;
+    if (!roomId || actionsDisabled || !nextStoryId) return false;
+    setAdvancing(true);
+    try {
+      const result = await startNextStory(roomId, nextStoryId);
+      return result.ok;
+    } finally {
+      setAdvancing(false);
     }
-
-    const result = await startNextStory(roomId);
-    if (result.ok) {
-      setSelectedCard(null);
-    }
-    return result.ok;
-  }, [actionsDisabled, roomId, startNextStory]);
+  }, [actionsDisabled, roomId, startNextStory, nextStoryId]);
 
   const handleTransferModerator = useCallback(
     async (targetParticipantId: string) => {
@@ -733,7 +691,7 @@ export function RoomPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [actionsDisabled, connection.status, handleClearVote, handleVote, roomState, selectedCard]);
 
-  if (roomUnavailable) {
+  if (roomUnavailable || joinFailure) {
     return (
       <div className="page-shell page-shell--centered">
         <a className="skip-link" href="#main">
@@ -748,19 +706,41 @@ export function RoomPage() {
 
         <main id="main" className="app-panel empty-state">
           <div className="section-label">{t("room.roomUnavailable")}</div>
-          <h1>{t("room.roomMissing")}</h1>
-          <p>
-            {roomUnavailable === "ROOM_EXPIRED" ? t("room.roomExpiredMessage") : t("room.roomMissingMessage")}
-          </p>
-          <button className="button button--primary" type="button" onClick={() => navigate("/")}>
-            {t("room.createNewRoom")}
-          </button>
+          {joinFailure ? (
+            <>
+              <h1>{joinFailure === "ROOM_FULL" ? t("room.roomFull") : t("room.noReply")}</h1>
+              {joinFailure === "ROOM_FULL" && <p>{t("room.roomFullMessage")}</p>}
+              <button
+                className="button button--primary"
+                type="button"
+                onClick={handleRejoin}
+                disabled={joining || connection.status !== "connected"}
+              >
+                {t("connection.retry")}
+              </button>
+              <button className="button button--ghost" type="button" onClick={() => void navigate("/")}>
+                {t("room.back")}
+              </button>
+            </>
+          ) : (
+            <>
+              <h1>{t("room.roomMissing")}</h1>
+              <p>
+                {roomUnavailable === "ROOM_EXPIRED"
+                  ? t("room.roomExpiredMessage")
+                  : t("room.roomMissingMessage")}
+              </p>
+              <button className="button button--primary" type="button" onClick={() => void navigate("/")}>
+                {t("room.createNewRoom")}
+              </button>
+            </>
+          )}
         </main>
       </div>
     );
   }
 
-  if (needsManualJoin && !roomState) {
+  if (needsManualJoin && !joined && !sessionReplaced) {
     return (
       <div className="page-shell page-shell--centered">
         <a className="skip-link" href="#main">
@@ -777,7 +757,7 @@ export function RoomPage() {
           <form className="empty-state__form-body" onSubmit={handleManualJoin}>
             <div className="section-label">{t("room.manualJoin")}</div>
             <h1>{t("room.joinRoomTitle", { roomId })}</h1>
-            <p>{t("room.manualJoinDescription")}</p>
+            <p>{error ? t("room.manualJoinDescription") : t("room.inviteDescription")}</p>
 
             <label className="field">
               <span className="field__label">{t("landing.displayNameLabel")}</span>
@@ -825,7 +805,7 @@ export function RoomPage() {
             <button
               className="button button--primary button--full"
               type="submit"
-              disabled={!joinName.trim() || connection.status !== "connected"}
+              disabled={!joinName.trim() || joining || connection.status !== "connected"}
             >
               {t("landing.joinRoom")}
             </button>
@@ -866,10 +846,25 @@ export function RoomPage() {
 
   const state = roomState;
   const inviteHeroVisible = shouldShowInviteHero(state);
-  const localUserHasVoted = Boolean(getSelf(state)?.hasVoted || state.me.ownVote !== null || selectedCard);
+  const localUserHasVoted = selectedCard !== null;
   const inviteHeroCompact = inviteHeroVisible && localUserHasVoted;
-  const timerStripVisible = timerStripActivated || isTimerStripRelevant(state);
+  const timerStripVisible = timerRevision === state.roundRevision || isTimerStripRelevant(state);
   const roomMainHeading = state.currentStoryLabel?.trim() || t("room.round", { count: state.roundNumber });
+
+  const roundActions = (
+    <RoundActionBar
+      state={state}
+      onReveal={handleReveal}
+      onReopenVoting={handleReopenVoting}
+      onNextRound={handleNextRound}
+      onSetTimerDuration={handleSetTimerDuration}
+      onStartTimer={handleStartTimer}
+      onPauseTimer={handlePauseTimer}
+      onHonkTimer={handleHonkTimer}
+      serverClockOffsetMs={serverClockOffsetMs}
+      disabled={actionsDisabled}
+    />
+  );
 
   return (
     <div className="page-shell room-page">
@@ -885,6 +880,15 @@ export function RoomPage() {
         roomCodeCopyEnabled={!inviteHeroVisible}
         moderatorDrawerOpen={moderatorDrawerOpen}
         onModeratorDrawerOpenChange={setModeratorDrawerOpen}
+        roomChanges={
+          <RoomChanges
+            state={state}
+            disabled={actionsDisabled}
+            changeName={changeName}
+            changeRole={changeRole}
+            changeDeck={changeDeck}
+          />
+        }
         moderatorControls={
           <ModeratorControls
             compact
@@ -914,7 +918,24 @@ export function RoomPage() {
       />
 
       <main id="main">
-        <h1 className="room-main-heading">{roomMainHeading}</h1>
+        <div className="room-heading-row">
+          <h1 className="room-main-heading">{roomMainHeading}</h1>
+          {isMeModerator(state) && (
+            <button
+              type="button"
+              className="button button--ghost room-heading-row__controls"
+              aria-haspopup="dialog"
+              aria-expanded={moderatorDrawerOpen}
+              disabled={actionsDisabled}
+              onClick={(event) => {
+                event.currentTarget.focus();
+                setModeratorDrawerOpen(true);
+              }}
+            >
+              {t("room.moderatorControls")}
+            </button>
+          )}
+        </div>
         {state.storyQueue.length > 0 ? (
           <p className="room-next-story">{t("room.story.nextUp", { label: state.storyQueue[0].label })}</p>
         ) : null}
@@ -922,7 +943,7 @@ export function RoomPage() {
 
         {error?.code === "NOT_ALLOWED" && (
           <Banner tone="warning" title={t("room.actionBlocked")}>
-            {error.message}
+            {roomErrorMessage(t, error.code)}
           </Banner>
         )}
 
@@ -936,7 +957,7 @@ export function RoomPage() {
                 className="button button--primary"
                 type="button"
                 onClick={handleRejoin}
-                disabled={connection.status !== "connected"}
+                disabled={joining || connection.status !== "connected"}
               >
                 {t("room.takeControl")}
               </button>
@@ -951,26 +972,18 @@ export function RoomPage() {
         <ArcadeEffects roomState={state} />
 
         <div className="room-layout">
-          <div className="room-layout__main room-layout__stage">
-            {timerStripVisible ? (
-              <TimerStrip state={state} serverClockOffsetMs={serverClockOffsetMs} />
-            ) : null}
-            <RoundActionBar
+          <div className="room-layout__main room-layout__stage" data-revealed={state.revealed}>
+            <TimerStrip
+              key={state.id}
               state={state}
-              onReveal={handleReveal}
-              onReopenVoting={handleReopenVoting}
-              onNextRound={handleNextRound}
-              onSetTimerDuration={handleSetTimerDuration}
-              onStartTimer={handleStartTimer}
-              onPauseTimer={handlePauseTimer}
-              onHonkTimer={handleHonkTimer}
-              onOpenSettings={isMeModerator(state) ? () => setModeratorDrawerOpen(true) : undefined}
               serverClockOffsetMs={serverClockOffsetMs}
-              disabled={actionsDisabled}
+              visible={timerStripVisible}
+              joined={joined}
             />
             {state.revealed ? (
               <>
                 <ResultsPanel
+                  roundActions={roundActions}
                   state={state}
                   onCopyRoundSummary={isMeModerator(state) ? handleCopyRoundSummary : undefined}
                   onOpenRoundReport={() => setRoundReportOpen(true)}
@@ -989,6 +1002,7 @@ export function RoomPage() {
               </>
             ) : (
               <>
+                {roundActions}
                 <VoteDeck
                   state={state}
                   selectedCard={selectedCard}
@@ -1025,7 +1039,7 @@ export function RoomPage() {
           state={state}
           revealedAt={revealedAt}
           mode={isMeModerator(state) ? "moderator" : "participant"}
-          onClose={() => setRoundReportOpen(false)}
+          onClose={closeRoundReport}
           returnFocusRef={roundReportButtonRef}
         />
       )}
@@ -1036,7 +1050,7 @@ export function RoomPage() {
           roomId={state.id}
           sessionRounds={state.sessionRounds}
           mode={isMeModerator(state) ? "moderator" : "participant"}
-          onClose={() => setSessionReportOpen(false)}
+          onClose={closeSessionReport}
           returnFocusRef={sessionReportButtonRef}
         />
       )}

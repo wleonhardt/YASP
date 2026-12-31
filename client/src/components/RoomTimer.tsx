@@ -1,23 +1,7 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MutableRefObject,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ROOM_TIMER_MIN_SECONDS, ROOM_TIMER_MAX_SECONDS, type PublicRoomState } from "@yasp/shared";
-import {
-  isRoomAudioPrimed,
-  playTimerComplete,
-  playTimerHonk,
-  playTimerStart,
-  playTimerTick,
-  primeRoomAudio,
-} from "../lib/audio";
+import { requestTimerHonk } from "../hooks/useRoomTimerSounds";
 import { useTimerSoundPreference } from "../hooks/useTimerSoundPreference";
 import { isMeModerator } from "../lib/room";
 import { SoundIcon } from "./icons/SoundIcon";
@@ -28,10 +12,10 @@ const COUNTDOWN_DISPLAY_BIAS_MS = 120;
 
 type Props = {
   state: PublicRoomState;
-  onSetDuration: (durationSeconds: number) => Promise<unknown> | unknown;
+  onSetDuration: (durationSeconds: number) => unknown;
   onStart: () => Promise<boolean> | boolean;
-  onPause: () => Promise<unknown> | unknown;
-  onReset: () => Promise<unknown> | unknown;
+  onPause: () => unknown;
+  onReset: () => unknown;
   onHonk: () => Promise<boolean> | boolean;
   disabled?: boolean;
   variant?: "panel" | "embedded";
@@ -42,13 +26,6 @@ type Props = {
   roundActions?: ReactNode;
   compactActions?: boolean;
   serverClockOffsetMs?: number;
-};
-
-type PreviousTimerSnapshotRefs = {
-  completedAt: MutableRefObject<number | null>;
-  honkAt: MutableRefObject<number | null>;
-  remainingSeconds: MutableRefObject<number>;
-  running: MutableRefObject<boolean>;
 };
 
 export function formatCountdown(totalSeconds: number): string {
@@ -113,17 +90,6 @@ export function getCooldownSeconds(
 
   const adjustedNowMs = nowMs + serverClockOffsetMs;
   return targetAtMs > adjustedNowMs ? Math.ceil((targetAtMs - adjustedNowMs) / 1000) : 0;
-}
-
-function syncPreviousTimerSnapshot(
-  refs: PreviousTimerSnapshotRefs,
-  timer: Pick<PublicRoomState["timer"], "completedAt" | "lastHonkAt" | "running">,
-  remainingSeconds: number
-): void {
-  refs.completedAt.current = timer.completedAt;
-  refs.honkAt.current = timer.lastHonkAt;
-  refs.remainingSeconds.current = remainingSeconds;
-  refs.running.current = timer.running;
 }
 
 export function useRoomTimerCountdown(
@@ -240,14 +206,6 @@ export function RoomTimer({
   const HeadingTag = headingLevel;
   const [soundEnabled] = useTimerSoundPreference();
   const headingId = useId();
-  const hasMounted = useRef(false);
-  const previousCompletedAt = useRef<number | null>(state.timer.completedAt);
-  const previousHonkAt = useRef<number | null>(state.timer.lastHonkAt);
-  const previousRemainingSeconds = useRef<number>(state.timer.remainingSeconds);
-  const previousRunning = useRef<boolean>(state.timer.running);
-  const localStartPlayedAt = useRef<number | null>(null);
-  const localHonkPlayedAt = useRef<number | null>(null);
-  const audioReadyRef = useRef<boolean>(isRoomAudioPrimed());
   const { remainingSeconds, honkCooldownSeconds } = useRoomTimerCountdown(state.timer, serverClockOffsetMs);
   const timerStatus = getRoomTimerStatus(state.timer, remainingSeconds);
   const timerStateLabel =
@@ -264,131 +222,6 @@ export function RoomTimer({
   const honkLabel = t("room.timerHonk");
   const soundLabel = soundEnabled ? t("room.timerSoundOn") : t("room.timerSoundOff");
   const honkAccessibleLabel = honkCooldownSeconds > 0 ? `${honkLabel} (${honkCooldownSeconds})` : honkLabel;
-
-  useEffect(() => {
-    audioReadyRef.current = soundEnabled ? isRoomAudioPrimed() : false;
-  }, [soundEnabled]);
-
-  useEffect(() => {
-    if (!hasMounted.current) {
-      hasMounted.current = true;
-      syncPreviousTimerSnapshot(
-        {
-          completedAt: previousCompletedAt,
-          honkAt: previousHonkAt,
-          remainingSeconds: previousRemainingSeconds,
-          running: previousRunning,
-        },
-        {
-          completedAt: state.timer.completedAt,
-          lastHonkAt: state.timer.lastHonkAt,
-          running: state.timer.running,
-        },
-        remainingSeconds
-      );
-      return;
-    }
-
-    if (soundEnabled) {
-      audioReadyRef.current = audioReadyRef.current || isRoomAudioPrimed();
-    }
-
-    if (!soundEnabled || !audioReadyRef.current) {
-      syncPreviousTimerSnapshot(
-        {
-          completedAt: previousCompletedAt,
-          honkAt: previousHonkAt,
-          remainingSeconds: previousRemainingSeconds,
-          running: previousRunning,
-        },
-        {
-          completedAt: state.timer.completedAt,
-          lastHonkAt: state.timer.lastHonkAt,
-          running: state.timer.running,
-        },
-        remainingSeconds
-      );
-      return;
-    }
-
-    if (state.timer.running && !previousRunning.current) {
-      if (localStartPlayedAt.current !== null && Date.now() - localStartPlayedAt.current < 1500) {
-        localStartPlayedAt.current = null;
-      } else {
-        void playTimerStart();
-      }
-    }
-
-    if (
-      state.timer.running &&
-      remainingSeconds > 0 &&
-      remainingSeconds <= 10 &&
-      remainingSeconds < previousRemainingSeconds.current
-    ) {
-      void playTimerTick(remainingSeconds <= 5 ? "fast" : "slow");
-    }
-
-    if (state.timer.completedAt !== null && state.timer.completedAt !== previousCompletedAt.current) {
-      void playTimerComplete();
-    } else if (state.timer.lastHonkAt !== null && state.timer.lastHonkAt !== previousHonkAt.current) {
-      if (localHonkPlayedAt.current !== null && Date.now() - localHonkPlayedAt.current < 1500) {
-        localHonkPlayedAt.current = null;
-      } else {
-        void playTimerHonk();
-      }
-    }
-
-    syncPreviousTimerSnapshot(
-      {
-        completedAt: previousCompletedAt,
-        honkAt: previousHonkAt,
-        remainingSeconds: previousRemainingSeconds,
-        running: previousRunning,
-      },
-      {
-        completedAt: state.timer.completedAt,
-        lastHonkAt: state.timer.lastHonkAt,
-        running: state.timer.running,
-      },
-      remainingSeconds
-    );
-  }, [remainingSeconds, soundEnabled, state.timer.completedAt, state.timer.lastHonkAt, state.timer.running]);
-
-  const prepareAudioAndRun = async <T,>(action: () => Promise<T> | T): Promise<T> => {
-    if (soundEnabled) {
-      audioReadyRef.current = await primeRoomAudio();
-    }
-    return action();
-  };
-
-  const handleHonk = async () => {
-    const audioReady = await primeRoomAudio();
-    audioReadyRef.current = audioReady;
-    const ok = await onHonk();
-    if (!ok) {
-      return;
-    }
-
-    localHonkPlayedAt.current = Date.now();
-    if (audioReady) {
-      void playTimerHonk();
-    }
-  };
-
-  const handleStart = async () => {
-    const audioReady = soundEnabled ? await primeRoomAudio() : false;
-    if (soundEnabled) {
-      audioReadyRef.current = audioReady;
-    }
-
-    const ok = await onStart();
-    if (!ok || !soundEnabled || !audioReady) {
-      return;
-    }
-
-    localStartPlayedAt.current = Date.now();
-    void playTimerStart();
-  };
 
   const summaryContent = (
     <div className="room-timer__summary">
@@ -425,7 +258,7 @@ export function RoomTimer({
 
   const commitDuration = (minutes: number, seconds: number) => {
     const total = Math.max(TIMER_MIN, Math.min(TIMER_MAX, minutes * 60 + seconds));
-    void prepareAudioAndRun(() => onSetDuration(total));
+    if (total !== state.timer.durationSeconds) void onSetDuration(total);
   };
 
   const durationField = (
@@ -486,7 +319,7 @@ export function RoomTimer({
         <button
           className="button button--secondary"
           type="button"
-          onClick={() => void prepareAudioAndRun(onPause)}
+          onClick={() => void onPause()}
           disabled={disabled}
           aria-label={pauseLabel}
         >
@@ -496,7 +329,7 @@ export function RoomTimer({
         <button
           className="button button--primary room-timer__toggle"
           type="button"
-          onClick={() => void handleStart()}
+          onClick={() => void onStart()}
           disabled={disabled}
           aria-label={startLabel}
         >
@@ -507,7 +340,7 @@ export function RoomTimer({
       <button
         className="button button--ghost room-timer__secondary-action"
         type="button"
-        onClick={() => void prepareAudioAndRun(onReset)}
+        onClick={() => void onReset()}
         disabled={disabled}
         aria-label={resetLabel}
       >
@@ -517,7 +350,7 @@ export function RoomTimer({
       <button
         className="button button--ghost room-timer__secondary-action"
         type="button"
-        onClick={() => void handleHonk()}
+        onClick={() => void requestTimerHonk(onHonk, soundEnabled)}
         disabled={disabled || honkCooldownSeconds > 0}
         aria-label={honkAccessibleLabel}
       >

@@ -17,7 +17,8 @@ This spec defines the exact MVP boundary, internal domain model, Socket.IO contr
 ### In scope for v1
 
 - create room
-- join room by URL
+- join room by URL or code, with deck selection confined to room creation on the entry form
+- change display name, role or deck preset in the room when permitted by the moderator
 - choose display name
 - choose role: voter or spectator
 - select deck: Fibonacci, modified Fibonacci, T-shirt, powers of two, custom
@@ -192,6 +193,9 @@ export type Room = {
   expiresAt: number;
   revealed: boolean;
   roundNumber: number;
+  roundRevision: number;
+  sessionRevision: number;
+  sessionRounds: SessionRoundSnapshot[];
   title?: string;
   deck: Deck;
   settings: RoomSettings;
@@ -221,6 +225,7 @@ export type PublicParticipant = {
 export type RevealStats = {
   totalVotes: number;
   numericAverage: number | null;
+  arithmeticMean: number | null;
   distribution: Record<string, number>;
   consensus: boolean;
   mostCommon: string | null;
@@ -236,6 +241,9 @@ export type PublicRoomState = {
   id: RoomId;
   title?: string;
   roundNumber: number;
+  roundRevision: number;
+  sessionRevision: number;
+  sessionRounds: SessionRoundSnapshot[];
   revealed: boolean;
   deck: Deck;
   settings: RoomSettings;
@@ -246,6 +254,7 @@ export type PublicRoomState = {
     participantId: ParticipantId | null;
     sessionId: SessionId;
     connected: boolean;
+    ownVote: VoteValue | null;
   };
 };
 ```
@@ -296,19 +305,20 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
 
 ### Client identity
 
-The browser stores:
-
-- `yasp.sessionId`
-- `yasp.displayName`
-
-`sessionId` must be generated once per browser storage context and reused for future reconnects.
+When storage is available, the browser saves `yasp.sessionId` once per
+browser storage context and reuses it for reconnects. If storage fails,
+an in-memory fallback preserves the ID until reload. See
+[Browser storage](#browser-storage) for the other preferences.
 
 ### Reconnect contract
 
-On every socket connection to a room, the client sends:
+To enter an existing room or resume it after disconnection, the client
+sends `join_room` once per connection when it has a display name. An
+acknowledged creation already joins the room.
 
 ```ts
 export type JoinRoomInput = {
+  compactRoomState?: true;
   roomId: RoomId;
   sessionId: SessionId;
   displayName: string;
@@ -370,6 +380,7 @@ Recommended v1 format:
 Room timers:
 
 - `ROOM_TTL_MS = 12 * 60 * 60 * 1000`
+- `EMPTY_ROOM_TTL_MS = 5 * 60 * 1000`
 - `DISCONNECTED_PARTICIPANT_GRACE_MS = 30 * 60 * 1000`
 - `CLEANUP_INTERVAL_MS = 5 * 60 * 1000`
 
@@ -385,25 +396,42 @@ Cleanup removes:
 
 Connected rooms do not expire in v1.
 
-When a room transitions from one or more connected participants to zero connected participants:
+When the last connected participant leaves or disconnects, reset expiry
+from that moment. The usual interval is 12 hours. If the creator
+disconnects before any meaningful activity, use five minutes instead.
 
-- set `expiresAt = now + ROOM_TTL_MS`
+Explicit leave and cleanup use the same removal rule. Delete the roster
+entry by session ID and remove the participant's live vote, round score,
+session total and any moderator restoration claim by public participant
+ID. Retain completed estimate snapshots. Reassign the moderator after
+all expired participants have been removed.
 
 If moderator was removed, assign the next connected participant by `joinedAt`. If none are connected, assign the next remaining participant by `joinedAt`. If none remain, set `moderatorId = null`.
 
 ## Round Model
 
-The app stores only the current round.
+An active room owns the current round and ephemeral session snapshots.
+The first participant to join without a connected moderator takes interim
+control. A returning moderator can recover control unless it was explicitly
+transferred. Only connected participants can receive a transfer.
 
 Round state:
 
 - `roundNumber`
+- `roundRevision` starts at 1 and identifies the current voting phase
 - `revealed`
 - `votes`
 
 ### Reset round
 
-Reset keeps the current round number and clears current votes:
+Reset keeps the current round number and clears current votes. Already
+revealed attempts remain in the session report. Each snapshot has a one-based
+`attemptNumber` within its `roundNumber`. The next reveal after a reset adds a
+new attempt. Re-open withdraws the latest attempt and the subsequent reveal
+reuses its number. Unrevealed resets never create report entries. Report
+counts distinguish completed rounds from total attempts.
+
+Reset the current ballot as follows.
 
 ```ts
 votes.clear();
@@ -420,7 +448,11 @@ revealed = false;
 roundNumber += 1;
 ```
 
-No prior-round history is kept in v1.
+The server increments the revision on reveal, reset, re-open, a deck
+replacement or a new round or story. Each transition stops the previous
+countdown and auto-reveal schedule. Queued callbacks check the revision
+inside the room mutation. Countdown completion also checks the deadline.
+See [ADR 0007](plans/decisions/0007-round-revisions-and-reveal-snapshots.md).
 
 ## Permission Rules
 
@@ -443,7 +475,8 @@ No prior-round history is kept in v1.
 
 - change own name if `allowNameChange`
 - change own role if `allowSelfRoleSwitch`
-- spectators may exist only if `allowSpectators`
+- new spectators and switches to spectator require `allowSpectators`
+- existing participants rejoin with their current role even when new spectator admission is closed
 
 #### Controlled by policy
 
@@ -472,7 +505,10 @@ Effects:
 - broadcast fresh `room_state`
 
 Before reveal, clients see only `hasVoted`.
-After reveal, clients receive the full `votes` map and computed `stats`.
+At reveal the server freezes the votes, computed statistics, participant
+names, deck, story and reveal time in the room's session snapshot. Presence
+can change without changing the revealed votes, statistics or exports.
+Re-opening withdraws the latest snapshot for that round.
 
 ## Stats Rules
 
@@ -493,6 +529,7 @@ Examples:
 export type RevealStats = {
   totalVotes: number;
   numericAverage: number | null;
+  arithmeticMean: number | null;
   distribution: Record<string, number>;
   consensus: boolean;
   mostCommon: string | null;
@@ -503,7 +540,10 @@ Rules:
 
 - `totalVotes` is count of all revealed votes
 - `distribution` counts each exact vote label
-- `numericAverage` is the arithmetic mean of numeric votes only, else `null`
+- `arithmeticMean` is the mean of numeric votes only, or `null` without numeric votes. Display it as Average.
+- `numericAverage` retains the nearest numeric deck card for compatibility. An exact tie goes to the higher card. Display this as Nearest card. Without a numeric vote or numeric deck card it is `null`.
+- JSON exports contain both fields. Session CSV keeps `average` in its original position and appends `arithmetic_mean`. Round CSV appends `Arithmetic Mean` and `Nearest Card` after the original vote columns. Use empty cells for unavailable numbers.
+- All reports label each attempt. Round CSV appends `Attempt` and session CSV appends `attempt_number`. Both JSON exports include `attemptNumber`. For field definitions see [ADR 0008](plans/decisions/0008-estimate-attempts-and-export-compatibility.md).
 - `consensus` is `true` if all revealed votes are identical and at least one vote exists
 - `mostCommon` is the mode when there is a single winner, else `null`
 
@@ -574,8 +614,8 @@ There is no server-side de-duplication or suffixing of names in v1.
 ## Transport Notes
 
 - Use acknowledgement callbacks for commands that need immediate success or failure semantics.
-- Use `room_state` as the canonical state event after every successful mutation.
-- Optional UX events may be added later, but the client must work correctly from `room_state` alone.
+- Successful entry acknowledgements supply the full public state. Apply subsequent `room_state` events to that baseline.
+- Optional UX events are never required to reconstruct the room.
 
 ### Client to server events
 
@@ -585,6 +625,7 @@ Creates a room and joins it immediately.
 
 ```ts
 export type CreateRoomInput = {
+  compactRoomState?: true;
   sessionId: SessionId;
   displayName: string;
   requestedRole: ParticipantRole;
@@ -601,6 +642,7 @@ export type CreateRoomOutput = {
 
 ```ts
 export type JoinRoomInput = {
+  compactRoomState?: true;
   roomId: RoomId;
   sessionId: SessionId;
   displayName: string;
@@ -622,47 +664,29 @@ export type LeaveRoomInput = {
 };
 ```
 
-#### `cast_vote`
+#### Round commands
+
+Echo the displayed `roundRevision` with each command. The service checks
+the revision and the participant's current socket in the same operation
+as the write. Missing or stale revisions return `STALE_ROUND`. For
+`start_next_story`, the supplied item must still be first in the queue.
+See the full [event types](shared/src/events.ts).
 
 ```ts
-export type CastVoteInput = {
-  roomId: RoomId;
-  value: VoteValue;
-};
-```
-
-#### `clear_vote`
-
-Optional but useful for v1. Lets a voter retract a hidden vote before reveal.
-
-```ts
-export type ClearVoteInput = {
-  roomId: RoomId;
-};
-```
-
-#### `reveal_votes`
-
-```ts
-export type RevealVotesInput = {
-  roomId: RoomId;
-};
-```
-
-#### `reset_round`
-
-```ts
-export type ResetRoundInput = {
-  roomId: RoomId;
-};
-```
-
-#### `next_round`
-
-```ts
-export type NextRoundInput = {
-  roomId: RoomId;
-};
+export type RoundInput = { roomId: RoomId; roundRevision: number };
+export type CastVoteInput = RoundInput & { value: VoteValue };
+export type ClearVoteInput = RoundInput;
+export type RevealVotesInput = RoundInput;
+export type ResetRoundInput = RoundInput;
+export type ReopenVotingInput = RoundInput;
+export type NextRoundInput = RoundInput;
+export type UpdateStoryLabelInput = RoundInput & { label: string };
+export type StartNextStoryInput = RoundInput & { itemId: string };
+export type SetTimerDurationInput = RoundInput & { durationSeconds: number };
+export type StartTimerInput = RoundInput;
+export type PauseTimerInput = RoundInput;
+export type ResetTimerInput = RoundInput;
+export type HonkTimerInput = RoundInput;
 ```
 
 #### `change_name`
@@ -693,8 +717,7 @@ export type DeckInput =
   | { type: "powers_of_two" }
   | { type: "custom"; label: string; cards: string[] };
 
-export type ChangeDeckInput = {
-  roomId: RoomId;
+export type ChangeDeckInput = RoundInput & {
   deck: DeckInput;
 };
 ```
@@ -723,17 +746,24 @@ export type PingInput = {
 
 #### `room_state`
 
-Canonical state event sent:
-
-- after successful `create_room`
-- after successful `join_room`
-- after any successful mutation
-- after reconnect rebinding
-- after relevant cleanup changes
+Each recipient receives a fresh view after join, reconnect, room changes and
+cleanup. Creation already supplies the state in the acknowledgement. Only
+clients using full events also receive it as a separate creation event.
 
 ```ts
-export type RoomStateEvent = PublicRoomState;
+export type RoomStateEvent = Omit<PublicRoomState, "sessionRounds"> & {
+  sessionRounds?: PublicRoomState["sessionRounds"];
+};
 ```
+
+Clients that request `compactRoomState: true` and supply an acknowledgement
+callback can receive events without `sessionRounds`. Reuse the previous list
+only when the room ID, participant ID, session ID and `sessionRevision` all
+match. Rejoin for a fresh baseline if any differ. An explicit list always
+replaces the previous one, including `[]` after re-opening the only attempt.
+A reveal or removal advances the revision. Reset and Next round preserve
+completed attempts. Other clients receive the full list on every event.
+See [ADR 0009](plans/decisions/0009-session-report-delivery.md).
 
 #### `server_error`
 
@@ -741,6 +771,8 @@ export type RoomStateEvent = PublicRoomState;
 export type ErrorCode =
   | "ROOM_NOT_FOUND"
   | "ROOM_EXPIRED"
+  | "ROOM_FULL"
+  | "STALE_ROUND"
   | "INVALID_NAME"
   | "INVALID_ROOM_ID"
   | "INVALID_ROLE"
@@ -840,6 +872,7 @@ Server should serve the Vite-built static assets and return `index.html` for SPA
 │       ├── App.tsx
 │       ├── main.tsx
 │       ├── routes/
+│       │   ├── RoomSession.tsx
 │       │   ├── LandingPage.tsx
 │       │   └── RoomPage.tsx
 │       ├── components/
@@ -930,10 +963,14 @@ API:
 
 ```ts
 get(roomId: RoomId): Room | undefined;
-set(room: Room): void;
+save(room: Room): void;
 delete(roomId: RoomId): void;
 list(): Room[];
 ```
+
+The asynchronous interface isolates nested state on `save`, `get` and
+`list`. Mutating an input after saving it or editing a returned participant,
+deck, timer, score or estimate has no effect until another explicit save.
 
 ### Room service
 
@@ -958,10 +995,15 @@ This service should be the only layer allowed to mutate `Room`.
 Behavior rules:
 
 - `leaveRoom` removes the participant immediately, clears any vote they own, and reassigns moderator immediately if needed
-- `disconnectParticipant` marks the participant disconnected, clears `socketId`, updates `lastSeenAt`, and leaves the participant record in place until cleanup
+- `disconnectParticipant` checks the expected socket ID against the latest participant inside the mutation. A mismatch leaves the replacement socket, moderator and expiry intact. On a match it marks the participant disconnected, clears `socketId`, updates `lastSeenAt` and leaves the record in place until cleanup.
 - if a leave or disconnect causes the room to have zero connected participants, reset `expiresAt` from that moment
 
 ### Timer service
+
+The shared initial duration is 10 seconds. The timer strip stays hidden until
+someone changes the duration or uses the timer. Only a different normalized
+duration should reach the server. Submitting the same duration leaves a paused
+countdown intact. Reset timer is the explicit rewind action.
 
 Owns:
 
@@ -987,10 +1029,13 @@ Helpers for:
 
 ## Client State Model
 
-### Persistent browser storage
+### Browser storage
 
-- `sessionId`
-- `displayName`
+- Local storage can hold the session ID, display name, role, language,
+  theme, effects tier, arcade sound and timer sound settings.
+- Session storage holds the compatibility mode override for the tab.
+- Votes, game scores and reports stay out of both browser stores. The
+  moderator can export a report separately before room expiry.
 
 ### Volatile client state
 
@@ -1000,7 +1045,11 @@ Helpers for:
 - local selected card highlight
 - modal visibility
 
-The client should derive UI from the latest `room_state` snapshot rather than maintaining duplicate room state.
+`RoomSession` owns the connection and confirmed public state across landing
+and room entry. Create and Join each send one command. The room page adopts
+the acknowledgement without a second join. Leave removes the participant
+and disposes of the connection and room state. Browser Back disconnects
+with the usual grace period. Forward and direct links start fresh.
 
 ## Reconnect Behavior
 
@@ -1008,11 +1057,17 @@ The client should derive UI from the latest `room_state` snapshot rather than ma
 
 1. Browser refreshes or network reconnects.
 2. Socket reconnects.
-3. Client re-emits `join_room` with same `roomId`, `sessionId`, and last known `displayName`.
+3. On a new connection to the room, a client with a known name attempts one automatic `join_room` unless another tab took over. It uses the same room, session, name and role, even when the first join was interrupted.
 4. Server rebinds the existing participant if present.
-5. Server sends `room_state`.
+5. The join reply supplies the initial snapshot. Subsequent `room_state` broadcasts keep the displayed vote in sync with `me.ownVote`. Room controls stay disabled while offline or awaiting a join.
 
 ### Failure behavior
+
+The client bounds interactive command acknowledgements at eight seconds.
+On timeout it surfaces a local `ACK_TIMEOUT` and releases pending controls.
+A timeout does not establish whether a write succeeded. Never automatically
+resubmit a creation or replay an offline vote. A full invitation
+(`ROOM_FULL`) or unanswered join offers Retry and Back.
 
 If room no longer exists:
 
@@ -1021,7 +1076,7 @@ If room no longer exists:
 
 If another tab has taken over the same participant identity:
 
-- the older tab should treat itself as inactive for that room
+- the older tab remains read-only through reconnects until the user explicitly takes control and the join succeeds
 - the server may report `SESSION_REPLACED`
 - further room commands from the older tab must fail until it rejoins and becomes the latest socket again
 

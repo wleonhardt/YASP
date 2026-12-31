@@ -1,6 +1,6 @@
 import type { RoomId, SocketId } from "@yasp/shared";
 import type { Server as SocketServer } from "socket.io";
-import { serializeRoom } from "../transport/serializers.js";
+import { publishRoomUpdates } from "../transport/room-updates.js";
 import type { AsyncRoomStore } from "./async-room-store.js";
 
 /**
@@ -17,11 +17,7 @@ export class AsyncSocketRoomStatePublisher {
     const room = await this.rooms.get(roomId);
     if (!room) return;
 
-    for (const participant of room.participants.values()) {
-      if (participant.connected && participant.socketId) {
-        this.io.to(participant.socketId).emit("room_state", serializeRoom(room, participant.sessionId));
-      }
-    }
+    publishRoomUpdates(this.io, room);
   }
 
   async notifySessionReplaced(socketId: SocketId): Promise<void> {

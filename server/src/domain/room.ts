@@ -41,6 +41,29 @@ export function reassignModeratorIfNeeded(room: Room): void {
   room.moderatorId = next?.id ?? null;
 }
 
+/** Drop live state only. Completed estimates retain the original roster. */
+export function removeParticipant(room: Room, participant: Participant): void {
+  const { id, sessionId } = participant;
+  room.participants.delete(sessionId);
+  room.votes.delete(id);
+  delete room.arcade.roundScores[id];
+  delete room.arcade.sessionTotals[id];
+  if (room.previousModeratorId === id) room.previousModeratorId = null;
+}
+
+/** Apply the grace cutoff before choosing a replacement from the survivors. */
+export function removeStaleParticipants(room: Room, cutoff: number): boolean {
+  const before = room.participants.size;
+  for (const participant of room.participants.values()) {
+    if (!participant.connected && participant.lastSeenAt < cutoff) {
+      removeParticipant(room, participant);
+    }
+  }
+  if (room.participants.size === before) return false;
+  reassignModeratorIfNeeded(room);
+  return true;
+}
+
 /**
  * Check if any participant is connected.
  */
