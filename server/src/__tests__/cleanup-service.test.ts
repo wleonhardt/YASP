@@ -18,7 +18,7 @@ beforeEach(() => {
   roomService = new RoomService(store);
   timerScheduler = new InMemoryRoomTimerScheduler();
   emit = vi.fn();
-  const io = { sockets: { sockets: new Map([["sock-1", { emit }]]) } };
+  const io = { sockets: { sockets: new Map([["sock-1", { emit, rooms: { has: () => true } }]]) } };
   const roomStatePublisher = new SocketRoomStatePublisher(io as never, store);
   cleanupService = new CleanupService(store, timerScheduler, roomStatePublisher);
 });

@@ -18,7 +18,7 @@ function setup(size: number) {
     const id = "sock-" + i;
     if (i) assertSuccess(service.joinRoom(room.id, session, id, "Player " + i, "voter"));
     const emit = vi.fn<(event: string, data: RoomStateEvent) => void>();
-    const socket = { emit } as unknown as Socket;
+    const socket = { emit, rooms: new Set([room.id]) } as unknown as Socket;
     sockets.set(id, socket);
     beginRoomUpdates(socket, serializeRoom(room, session), true);
     return { session, socket, emit };
@@ -34,7 +34,7 @@ function setup(size: number) {
       return state;
     });
   }
-  return { clients, room, service, receive };
+  return { clients, room, service, receive, broadcast };
 }
 
 describe("room_state delivery", () => {
@@ -61,6 +61,14 @@ describe("room_state delivery", () => {
       expect(revealed[0].sessionRounds).toHaveLength(completed + 1);
       assertSuccess(service.nextRound(room.id, clients[0].session));
     }
+  });
+
+  it("drops a delayed store read after the socket leaves", () => {
+    const { clients, room, broadcast } = setup(1);
+    const [client] = clients;
+    client.socket.rooms.delete(room.id);
+    broadcast();
+    expect(client.emit).not.toHaveBeenCalled();
   });
 
   it("isolates votes and session identifiers, including mixed-version and reconnecting clients", () => {

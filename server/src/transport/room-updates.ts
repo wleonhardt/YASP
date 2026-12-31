@@ -30,7 +30,8 @@ export function publishRoomUpdates(io: Server, room: Room) {
   for (const participant of room.participants.values()) {
     if (!participant.connected || !participant.socketId) continue;
     const socket = io.sockets.sockets.get(participant.socketId);
-    if (!socket) continue;
+    // An async store read can finish after Leave has unbound this socket.
+    if (!socket?.rooms.has(room.id)) continue;
     const cursor = delivered.get(socket);
     const update: RoomStateEvent = serializeRoom(room, participant.sessionId);
     if (!cursor) {
