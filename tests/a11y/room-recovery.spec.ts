@@ -33,6 +33,20 @@ async function hitTest(target: Locator) {
   ).toBe(true);
 }
 
+async function checkRoomCodeFits(page: Page) {
+  const code = page.locator(".room-code-share__code");
+  await expect(code).toBeVisible();
+  const codeRight = await code.evaluate((el) => el.getBoundingClientRect().right);
+  const actionsLeft = await page
+    .locator(".topbar__actions")
+    .evaluate((el) => el.getBoundingClientRect().left);
+  expect(codeRight).toBeLessThan(actionsLeft);
+  const action = page.locator(".room-code-share__action");
+  if (await action.count()) {
+    expect(await action.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+}
+
 async function checkPreferences(page: Page, phone: boolean) {
   const trigger = preferences(page);
   await trigger.click();
@@ -69,6 +83,7 @@ test("long decks leave actions reachable and preferences fit the viewport", asyn
     ]) {
       for (const user of [page, voter]) {
         await user.setViewportSize({ width, height });
+        await checkRoomCodeFits(user);
         await checkPreferences(user, true);
         const bar = user.locator(user === page ? ".round-action-bar" : ".round-action-bar__hint");
         const deck = user.locator(".vote-deck");
@@ -441,6 +456,7 @@ for (const labels of [
     for (const phase of ["voting", "revealed"]) {
       await expect(settings.locator(".room-utility__preferences-icon")).toBeInViewport();
       await expect(controls).toBeInViewport();
+      await checkRoomCodeFits(page);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await page.screenshot({ path: testInfo.outputPath(phase + ".png") });
       await settings.click();

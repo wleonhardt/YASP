@@ -4356,6 +4356,15 @@ select.input {
 }
 
 @media (max-width: 360px) {
+  .topbar .room-code-share__button:not(.room-code-share__button--static) {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .topbar .room-code-share__code {
+    padding-inline: 0.25rem;
+  }
+
   .controls-panel--compact .room-timer--compact-actions .timerControlsGrid {
     grid-template-columns: 44px;
     justify-content: end;
@@ -4849,6 +4858,12 @@ select.input {
 }
 
 @media (max-width: 420px) {
+  /* Keep the gear and status dot. The button name announces status,
+     with the full description in preferences. Leave room for the code. */
+  .room-utility__trigger-label--short {
+    display: none;
+  }
+
   .results-panel__footer {
     margin-top: var(--space-2);
     align-items: stretch;
