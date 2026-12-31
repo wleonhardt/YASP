@@ -68,7 +68,7 @@ describe("ModeratorControls", () => {
     const panel = screen.getByRole("region", { name: /moderator controls/i });
     const scope = within(panel);
 
-    expect(scope.getByRole("heading", { name: "01:00" })).toBeInTheDocument();
+    expect(scope.getByRole("heading", { name: "00:10" })).toBeInTheDocument();
     expect(scope.getByRole("button", { name: /start/i })).toBeInTheDocument();
     expect(scope.queryByRole("button", { name: /sound on/i })).not.toBeInTheDocument();
     expect(scope.getByTitle(/sound on/i)).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("ModeratorControls", () => {
     expect(panel.querySelectorAll(".controls-panel__status-row .ui-chip")).toHaveLength(1);
     expect(scope.queryByRole("button", { name: /start/i })).not.toBeInTheDocument();
     expect(scope.queryByRole("button", { name: /^reveal votes$/i })).not.toBeInTheDocument();
-    expect(scope.getByText(/^duration 1m$/i)).toBeInTheDocument();
+    expect(scope.getByText(/^duration 10s$/i)).toBeInTheDocument();
     expect(scope.queryByText(/sound on/i)).not.toBeInTheDocument();
 
     await user.click(timerToggle);
@@ -197,7 +197,7 @@ describe("ModeratorControls", () => {
     const panel = screen.getByRole("region", { name: /moderator controls/i });
     const scope = within(panel);
 
-    expect(scope.getByText(/^duration 1m$/i)).toBeInTheDocument();
+    expect(scope.getByText(/^duration 10s$/i)).toBeInTheDocument();
     expect(scope.queryByText(/sound off/i)).not.toBeInTheDocument();
   });
 
