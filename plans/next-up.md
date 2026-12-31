@@ -2,10 +2,9 @@
 
 ## Queue
 
-- [Review remediation](review-remediation.md) has 24 findings left. Start
-  Phase 2 with report focus (13), then settle the report semantics in
-  [open questions](open-questions.md) before changing calculations or exports.
-  The plan lists acceptance checks for the remaining phases.
+- [Review remediation](review-remediation.md) has 15 findings left. Phase 3
+  starts with room entry (23). Check that a returning user can enter a room
+  code without scrolling past deck settings. Invitation copy (24) is done.
 
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
@@ -35,6 +34,12 @@
   or Redis-backed deployment profile work.
 
 ## Done
+
+- Phase 2 of [review remediation](review-remediation.md) is complete on
+  `fix/review-rounds-and-sessions`. Nine additional findings cover report
+  focus, arithmetic means and attempts, timer behavior, spectator admission,
+  queued disconnects and mobile results. [ADR 0008](decisions/0008-estimate-attempts-and-export-compatibility.md)
+  records the reporting and export decisions.
 
 - On `fix/review-rounds-and-sessions`, all 12 high-priority review findings
   and four related medium findings (16, 24, 32, 33) passed local checks.

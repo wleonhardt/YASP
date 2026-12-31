@@ -67,9 +67,17 @@ YASP is a fast, no-fuss collaborative estimation tool. No accounts. No stored hi
                           Next round or call it done
 ```
 
-Reveal freezes the result and report even if someone leaves. A new round
-starts with a fresh timer. Re-opening voting withdraws the current result
-until the next reveal. Export any records you need before the room expires.
+Reveal freezes the result even if someone leaves. **Reset** keeps the
+completed estimate and starts a fresh ballot for the same round. The
+session report labels each attempt separately. **Re-open voting** lets
+the team revise its latest attempt. **Next round** advances the round
+number and starts with a fresh timer.
+
+**Average** is the arithmetic mean of numeric votes. **Nearest card** is
+the closest numeric card in the deck. For example, votes of 3 and 8 on
+the Fibonacci deck give an average of 5.5 and a nearest card of 5.
+Export any records you need before the room expires. Existing exports
+keep their rounded fields. See the [export field guide](plans/decisions/0008-estimate-attempts-and-export-compatibility.md).
 
 ---
 

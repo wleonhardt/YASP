@@ -411,7 +411,14 @@ Round state:
 
 ### Reset round
 
-Reset keeps the current round number and clears current votes:
+Reset keeps the current round number and clears current votes. Already
+revealed attempts remain in the session report. Each snapshot has a one-based
+`attemptNumber` within its `roundNumber`. The next reveal after a reset adds a
+new attempt. Re-open withdraws the latest attempt and the subsequent reveal
+reuses its number. Unrevealed resets never create report entries. Report
+counts distinguish completed rounds from total attempts.
+
+Reset the current ballot as follows.
 
 ```ts
 votes.clear();
@@ -455,7 +462,8 @@ See [ADR 0007](plans/decisions/0007-round-revisions-and-reveal-snapshots.md).
 
 - change own name if `allowNameChange`
 - change own role if `allowSelfRoleSwitch`
-- spectators may exist only if `allowSpectators`
+- new spectators and switches to spectator require `allowSpectators`
+- existing participants rejoin with their current role even when new spectator admission is closed
 
 #### Controlled by policy
 
@@ -522,6 +530,7 @@ Rules:
 - `arithmeticMean` is the mean of numeric votes only, or `null` without numeric votes. Display it as Average.
 - `numericAverage` retains the nearest numeric deck card for compatibility. An exact tie goes to the higher card. Display this as Nearest card. Without a numeric vote or numeric deck card it is `null`.
 - JSON exports contain both fields. Session CSV keeps `average` in its original position and appends `arithmetic_mean`. Round CSV appends `Arithmetic Mean` and `Nearest Card` after the original vote columns. Use empty cells for unavailable numbers.
+- All reports label each attempt. Round CSV appends `Attempt` and session CSV appends `attempt_number`. Both JSON exports include `attemptNumber`. For field definitions see [ADR 0008](plans/decisions/0008-estimate-attempts-and-export-compatibility.md).
 - `consensus` is `true` if all revealed votes are identical and at least one vote exists
 - `mostCommon` is the mode when there is a single winner, else `null`
 
@@ -959,10 +968,15 @@ This service should be the only layer allowed to mutate `Room`.
 Behavior rules:
 
 - `leaveRoom` removes the participant immediately, clears any vote they own, and reassigns moderator immediately if needed
-- `disconnectParticipant` marks the participant disconnected, clears `socketId`, updates `lastSeenAt`, and leaves the participant record in place until cleanup
+- `disconnectParticipant` checks the expected socket ID against the latest participant inside the mutation. A mismatch leaves the replacement socket, moderator and expiry intact. On a match it marks the participant disconnected, clears `socketId`, updates `lastSeenAt` and leaves the record in place until cleanup.
 - if a leave or disconnect causes the room to have zero connected participants, reset `expiresAt` from that moment
 
 ### Timer service
+
+The shared initial duration is 10 seconds. The timer strip stays hidden until
+someone changes the duration or uses the timer. Only a different normalized
+duration should reach the server. Submitting the same duration leaves a paused
+countdown intact. Reset timer is the explicit rewind action.
 
 Owns:
 

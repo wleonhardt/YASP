@@ -7,17 +7,17 @@ TTL-bound room model. A checked item means implemented and tested locally.
 
 ## Progress
 
-**16 of 40 verified locally** on `fix/review-rounds-and-sessions`. The 12 high-priority findings are complete. Phase 1 also addressed four related medium findings (16, 24, 32 and 33). The remaining 19 medium and five lower-priority findings are queued below.
+**25 of 40 verified locally** on `fix/review-rounds-and-sessions`. All 12 high-priority findings and all of Phase 2 are complete. Phase 1 also covered the invitation copy (24), contrast fix (32) and mobile journeys (33). Ten medium and five lower-priority findings remain.
 
 | Phase | Scope | Complete | Exit check |
 | --- | --- | --- | --- |
 | 1 | Estimates, session recovery and mobile reachability | 12/12 | Independent clients agree on the result after tab, connection and roster changes. |
-| 2 | Reports and interactions | 1/10 | Reports, timers and role changes agree across both clients and state backends. |
+| 2 | Reports and interactions | 10/10 | Reports, timers and role changes agree across both clients and state backends. |
 | 3 | Entry, settings and sound | 1/7 | First-time and returning participants can find and use the same controls in two locales. |
 | 4 | Coverage and transport | 2/6 | A failed setup fails CI and a long session has measured, bounded vote traffic. |
 | 5 | Consistency and resource use | 0/5 | Cleanup, storage isolation and background behavior pass lifecycle tests. |
 
-Start Phase 2 with report focus (13). In parallel, settle the two [report questions](open-questions.md) for 14 and 15 before changing exports. Finish the remaining interaction fixes before measuring and changing transport in Phase 4.
+Next, start Phase 3 with room entry (23). Keep the invitation copy from 24. Check discoverability, permission settings, error translations and effects before consolidating timer sounds (29).
 
 ## Phase 1a · High priority · Protect each estimate
 
@@ -49,18 +49,18 @@ Exercise the real room after the session changes. Check phone widths of 320, 375
 
 ## Phase 2 · Medium priority · Reports and interaction
 
-Use the same two-client fixtures as Phase 1. Resolve report semantics before optimizing delivery.
+The [report decisions](decisions/0008-estimate-attempts-and-export-compatibility.md) preserve earlier estimates after Reset and keep rounded export fields compatible.
 
-- [ ] **13** Preserve focus inside both reports during room broadcasts. Return focus once on dismissal.
-- [ ] **14** Separate arithmetic mean and nearest-card suggestion. Align UI, clipboard, exports and spec for numeric and mixed decks.
-- [ ] **15** Decide how Reset treats past attempts. Verify distinct report keys, labels and counts for Reset and Re-open.
+- [x] **13** Preserve focus inside both reports during room broadcasts. Return focus once on dismissal.
+- [x] **14** Separate arithmetic mean and nearest-card suggestion. Align UI, clipboard, exports and spec for numeric and mixed decks.
+- [x] **15** Retain each completed attempt on Reset and revise the latest on Re-open. Verify distinct report keys, labels and counts.
 - [x] **16** Reuse the server reveal timestamp. Late joiners see the same instant in both reports.
-- [ ] **17** Submit duration only when changed. Tabbing through paused controls preserves remaining time.
-- [ ] **18** Apply spectator admission to new arrivals. Reconnect an existing spectator after admission closes.
-- [ ] **19** Check disconnect ownership inside the queued Redis update. A stale disconnect cannot clear a replacement socket.
-- [ ] **20** Lead with the outcome on narrow screens. Show viewers a short waiting state in place of unavailable actions.
-- [ ] **21** Summarize all nonzero buckets before the scrolling chart. A 5–21 split shows both votes at 375 px.
-- [ ] **22** Share the default duration. Hide the untouched timer strip and show it after use.
+- [x] **17** Submit duration only when changed. Tabbing through paused controls preserves remaining time.
+- [x] **18** Apply spectator admission to new arrivals. Reconnect an existing spectator after admission closes.
+- [x] **19** Check disconnect ownership inside the queued Redis update. A stale disconnect cannot clear a replacement socket.
+- [x] **20** Lead with the outcome on narrow screens. Show viewers a short waiting state in place of unavailable actions.
+- [x] **21** Summarize all nonzero buckets before the scrolling chart. A 5–21 split shows both votes at 375 px.
+- [x] **22** Share the default duration. Hide the untouched timer strip and show it after use.
 
 ## Phase 3 · Medium priority · Entry, settings and sound
 
@@ -100,6 +100,14 @@ Run a longer session after the report and reconnect contracts settle. Add regres
 - Chromium checked 320 × 568, 375 × 667, 390 × 844 and 1280 × 720. The responsive checks use Neon Grid. The Axe suite runs across all ten themes, with arcade-only checks skipped in Calm. Physical-device checks remain in [next-up](next-up.md).
 - Build, required lint, formatting, nine-locale validation and 815 script and Vitest checks passed. Playwright passed 84 with four intended skips. Advisory strict lint reported 131 errors against 145 on the base tree.
 - Deploy both sides together and reload older tabs. See [ADR 0007](decisions/0007-round-revisions-and-reveal-snapshots.md) and the [runbook](../docs/operations-runbook.md#deploying-round-revisions).
+
+## Phase 2 verification
+
+- [Browser journeys](../tests/a11y/room-recovery.spec.ts) exercise both report dialogs during another participant's departure, keyboard navigation across paused timer fields, and a 5–21 split on two 375 × 667 screens. Both results panels pass Axe. Widening the viewport removes the scroll hint.
+- The [report tests](../client/src/lib/roundReport.test.ts) cover numeric fields, CSV positions, JSON and clipboard summaries. [Room service tests](../server/src/__tests__/room-service.test.ts) check repeated estimates, spectator continuity and unchanged durations.
+- [State contract tests](../server/src/__tests__/async-room-store.contract.test.ts) verify older active records and disconnect ownership with queued replacement on async memory, mock Redis and live Redis. The [live runtime suite](../server/src/__tests__/redis-runtime.integration.test.ts) checks repeated attempts over Socket.IO.
+- Required lint, formatting, production build, TypeScript checks for browser tests, nine-locale validation and 826 script and Vitest checks passed. Playwright passed 88 checks with four expected arcade-only skips in Calm themes. Advisory strict lint reports 130 errors, down from 131 after Phase 1.
+- Consumers that hardcode CSV column counts must allow the new trailing fields. The [field guide](decisions/0008-estimate-attempts-and-export-compatibility.md) lists the preserved and new names.
 
 ## Completion and handoff
 

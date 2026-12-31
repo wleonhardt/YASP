@@ -23,6 +23,18 @@ All notable changes to YASP are documented in this file.
 
 ### Fixes
 
+- Reports keep keyboard focus during live updates. Reset preserves completed
+  attempts, and Re-open revises only the latest attempt.
+- Average now shows the arithmetic mean. Nearest card shows the deck
+  suggestion. CSV and JSON retain existing rounded fields and add the
+  mean and attempt number.
+- The ten-second timer stays out of the way until used. Tabbing through
+  unchanged fields keeps a paused countdown intact.
+- Existing spectators can reconnect after spectator admission closes. A
+  delayed disconnect cannot remove a newer tab's connection.
+- Revealed results lead with the outcome, including on phones. A summary
+  lists every card that received votes before the scrollable chart.
+
 - Revealed estimates and exports retain the names, votes and timestamp from
   reveal, even after participants leave.
 - Round changes stop old timers. Delayed votes and duplicate story advances
