@@ -405,3 +405,33 @@ for (const [locale, mode, name, code] of [
     }
   });
 }
+
+test("mobile settings expose volume and moderator controls across reveal", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await create(page);
+  const controls = button(page, "Moderator controls");
+  for (const phase of ["voting", "revealed"]) {
+    await expect(preferences(page).locator(".room-utility__preferences-icon")).toBeInViewport();
+    await expect(controls).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.screenshot({ path: testInfo.outputPath(phase + ".png") });
+    await preferences(page).click();
+    const volume = page.getByRole("dialog").getByRole("slider", { name: "Music volume" });
+    await expect(volume).toBeInViewport();
+    await volume.press("Home");
+    await volume.press("ArrowRight");
+    await expect(volume).toHaveValue("0.05");
+    await page.keyboard.press("Escape");
+    await controls.click();
+    const drawer = page.getByRole("dialog", { name: "Moderator controls" });
+    await hitTest(drawer.getByText("Track stories", { exact: true }));
+    await page.keyboard.press("Escape");
+    await expect(controls).toBeFocused();
+    if (phase === "voting") {
+      await button(page, "3").click();
+      await button(page, "Reveal votes").click();
+      await expect(page.locator(".results-panel")).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
+  }
+});

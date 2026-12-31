@@ -852,7 +852,6 @@ export function RoomPage() {
       onStartTimer={handleStartTimer}
       onPauseTimer={handlePauseTimer}
       onHonkTimer={handleHonkTimer}
-      onOpenSettings={isMeModerator(state) ? () => setModeratorDrawerOpen(true) : undefined}
       serverClockOffsetMs={serverClockOffsetMs}
       disabled={actionsDisabled}
     />
@@ -901,7 +900,24 @@ export function RoomPage() {
       />
 
       <main id="main">
-        <h1 className="room-main-heading">{roomMainHeading}</h1>
+        <div className="room-heading-row">
+          <h1 className="room-main-heading">{roomMainHeading}</h1>
+          {isMeModerator(state) && (
+            <button
+              type="button"
+              className="button button--ghost room-heading-row__controls"
+              aria-haspopup="dialog"
+              aria-expanded={moderatorDrawerOpen}
+              disabled={actionsDisabled}
+              onClick={(event) => {
+                event.currentTarget.focus();
+                setModeratorDrawerOpen(true);
+              }}
+            >
+              {t("room.moderatorControls")}
+            </button>
+          )}
+        </div>
         {state.storyQueue.length > 0 ? (
           <p className="room-next-story">{t("room.story.nextUp", { label: state.storyQueue[0].label })}</p>
         ) : null}

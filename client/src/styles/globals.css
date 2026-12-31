@@ -704,8 +704,24 @@ code {
   min-height: 0;
 }
 
+.room-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.room-heading-row__controls {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: var(--text-meta);
+}
+
 .room-main-heading {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   color: var(--color-text);
   font-size: var(--text-section);
   font-weight: 650;
@@ -1826,9 +1842,8 @@ select.input {
 }
 
 .room-utility__preferences-icon {
-  color: var(--color-text-muted);
+  color: var(--color-text);
   flex: 0 0 auto;
-  opacity: 0.82;
 }
 
 .room-utility__chevron {
@@ -4062,7 +4077,7 @@ select.input {
     display: none;
   }
 
-  .room-utility__preferences-icon {
+  .room-utility__chevron {
     display: none;
   }
 
