@@ -301,8 +301,11 @@ export class RoomService {
       room.participants.set(sessionId, participant);
     }
 
-    // Assign moderator if none
-    if (!room.moderatorId) {
+    // The last person to disconnect had nobody to hand off to. The first
+    // arrival can run the room until that moderator returns or control is transferred.
+    const moderator = room.moderatorId && findParticipantByPublicId(room, room.moderatorId);
+    if (!moderator || !moderator.connected) {
+      if (moderator) room.previousModeratorId ??= moderator.id;
       room.moderatorId = participantId;
     }
 
@@ -679,6 +682,9 @@ export class RoomService {
       return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
     }
 
+    if (!targetParticipant.connected) {
+      return fail({ code: "NOT_ALLOWED", message: "Choose a connected participant" });
+    }
     room.moderatorId = targetParticipant.id;
     room.previousModeratorId = null; // Manual transfer clears auto-restore
     touchRoom(room);

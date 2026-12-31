@@ -40,6 +40,21 @@ it("freezes the revealed vote set across departures and arrivals without freezin
   expect(serializeRoom(room, "s3")).toMatchObject({ votes: null, stats: null, sessionRounds: [] });
 });
 
+it("hands an unattended room to the first arrival and restores the returning moderator", () => {
+  const created = service.createRoom("a", "one", "Alice", "voter");
+  if (!created.ok) throw new Error(created.error.message);
+  const { room, participantId } = created.data;
+  expect(service.disconnectParticipant(room.id, "a").ok).toBe(true);
+  const joined = service.joinRoom(room.id, "b", "two", "Bob", "voter");
+  if (!joined.ok) throw new Error(joined.error.message);
+  expect(room.moderatorId).toBe(joined.data.participantId);
+  expect(service.transferModerator(room.id, "b", participantId).ok).toBe(false);
+  expect(service.nextRound(room.id, "b").ok).toBe(true);
+  expect(service.joinRoom(room.id, "a", "three", "Alice", "voter").ok).toBe(true);
+  expect(room.moderatorId).toBe(participantId);
+  expect(room.previousModeratorId).toBeNull();
+});
+
 describe("RoomService.createRoom", () => {
   it("creates a room and assigns moderator", () => {
     const result = service.createRoom("session-1", "sock-1", "Alice", "voter");
@@ -743,19 +758,16 @@ describe("RoomService.transferModerator", () => {
     if (!result.ok) expect(result.error.code).toBe("PARTICIPANT_NOT_FOUND");
   });
 
-  it("allows transfer to a disconnected participant", () => {
+  it("rejects transfer to a disconnected participant and keeps the current moderator", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
-    if (!create.ok) return;
+    if (!create.ok) throw new Error(create.error.message);
     const roomId = create.data.room.id;
     const join = service.joinRoom(roomId, "s2", "sock-2", "Bob", "voter");
-    if (!join.ok) return;
-    service.disconnectParticipant(roomId, "s2");
-
+    if (!join.ok) throw new Error(join.error.message);
+    expect(service.disconnectParticipant(roomId, "s2").ok).toBe(true);
     const result = service.transferModerator(roomId, "s1", join.data.participantId);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-
-    expect(result.data.room.moderatorId).toBe(join.data.participantId);
+    expect(result).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
+    expect(create.data.room.moderatorId).toBe(create.data.participantId);
   });
 
   it("moves moderator-only permissions immediately", () => {
