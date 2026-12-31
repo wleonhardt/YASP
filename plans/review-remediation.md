@@ -7,10 +7,9 @@ TTL-bound room model. A checked item means implemented and tested locally.
 
 ## Progress
 
-**35 of 40 verified locally** on `fix/review-rounds-and-sessions`. Phases 1–4
-are complete, including all high- and medium-priority findings. Phase 1
-also covered the contrast fix (32) and mobile journeys (33). Five
-lower-priority findings remain.
+**40 of 40 verified locally** on `fix/review-rounds-and-sessions`.
+All five phases are complete. Phase 1 also covered contrast (32) and
+mobile journeys (33), counted in the Phase 4 total.
 
 | Phase | Scope | Complete | Exit check |
 | --- | --- | --- | --- |
@@ -18,10 +17,10 @@ lower-priority findings remain.
 | 2 | Reports and interactions | 10/10 | Reports, timers and role changes agree across both clients and state backends. |
 | 3 | Entry, settings and sound | 7/7 | First-time and returning participants can find and use the same controls in two locales. |
 | 4 | Coverage and transport | 6/6 | A failed setup fails CI and a long session has measured, bounded vote traffic. |
-| 5 | Consistency and resource use | 0/5 | Cleanup, storage isolation and background behavior pass lifecycle tests. |
+| 5 | Consistency and resource use | 5/5 | Cleanup, storage isolation and background behavior pass lifecycle tests. |
 
-Next, start Phase 5 with participant removal (36). Check both score maps
-after explicit leave and expiry in each store.
+The remaining release steps are branch review, required CI checks and
+approval. Local verification does not establish deployment status.
 
 ## Phase 1a · High priority · Protect each estimate
 
@@ -91,11 +90,11 @@ Run a longer session after the report and reconnect contracts settle. Add regres
 
 ## Phase 5 · Lower priority · Consistency and resource use
 
-- [ ] **36** Share participant removal across leave and both cleanup paths. Expired players disappear from both score maps.
-- [ ] **37** Isolate nested async memory reads. Unsaved changes cannot alter the next read.
-- [ ] **38** Register music lifecycle handling before first visibility. Activate a background tab and check one permitted resume.
-- [ ] **39** Stop drawing on blur or hide. Resume without elapsed-time jumps or stuck controls.
-- [ ] **40** Explain browser preferences and room expiry accurately. Check all locale variants against observed storage behavior.
+- [x] **36** Share participant removal across leave and both cleanup paths. Expired players disappear from both score maps.
+- [x] **37** Isolate nested async memory reads. Unsaved changes cannot alter the next read.
+- [x] **38** Register music lifecycle handling before first visibility. Activate a background tab and check one permitted resume.
+- [x] **39** Stop drawing on blur or hide. Resume without elapsed-time jumps or stuck controls.
+- [x] **40** Explain browser preferences and room expiry accurately. Check all locale variants against observed storage behavior.
 
 ## Phase 1 verification
 
@@ -188,11 +187,45 @@ Run a longer session after the report and reconnect contracts settle. Add regres
   still flags the main bundle size. Mobile checks used Chromium
   viewports. Physical devices and other browser engines remain unverified.
 
+## Phase 5 verification
+
+- **36.** [Participant removal](../server/src/domain/room.ts) clears both
+  score maps, the live vote and any moderator restoration claim. The sync,
+  async and live Redis cleanup tests reproduced the stale scores before the
+  fix. The tests now preserve scores during grace, the other player's scores
+  after cleanup and the departed player's completed estimate. Rejoining
+  after Leave starts with a fresh participant.
+- **37.** The [store contract](../server/src/__tests__/async-room-store.contract.test.ts)
+  reproduced shared objects on `save`, `get` and `list` in async memory.
+  The adapter now deep-copies each room with `structuredClone`. The same
+  checks pass against memory, mock Redis and isolated live Redis, including
+  nested reports, scores, participant details, decks, agenda and timers.
+- **38.** [Music tests](../client/src/arcade/audio/music.test.ts) cover an
+  initially hidden tab, a theme change before activation, one permitted
+  start and cancellation while hidden. A separate built-app Chromium
+  check observed zero song requests while hidden and one on visibility.
+  The request was intercepted before playback.
+- **39.** [Frame tests](../client/src/components/GameCanvas.test.tsx)
+  cover canvas blur, window blur, hidden tabs, unmount and a one-minute
+  clock jump with held input. In Chromium the game made zero canvas fills
+  during five frame intervals on blur and on simulated hide. Drawing
+  resumed on focus and visibility without moving focus from room controls.
+- **40.** [Mobile checks](../tests/a11y/room-recovery.spec.ts) exercised
+  all nine locales at 320 × 568. The landing notice and report footer
+  were reachable. The browser retained the name, role, session ID and
+  locale. Voting, reveal and opening the report left local and session
+  storage unchanged. The app keeps no archive after room expiry.
+
 ## Completion and handoff
 
-For each phase commit focused changes on the branch and update this checklist
-and next-up. Run the production build, Vitest and script suites, lint with
-zero warnings, locale parity and Playwright for UI changes. Exercise live
-Redis in isolation for adapter changes. Keep CI approval and merge separate.
-Record unresolved product choices in open-questions and structural choices
-in decisions. Never export real rooms as test fixtures.
+The final production build, required lint, formatting, browser test type
+check and locale validation passed. All 873 tests passed, comprising
+44 scripts, 332 server tests including live Redis and 497 client tests.
+Chromium passed 107 checks across ten themes, with four expected Calm
+skips. Advisory strict lint reports 111 errors, down from 115 after Phase 4.
+Vite still flags the 637 kB main bundle. Physical phones, other browser
+engines and listening checks remain outside the automated coverage.
+
+The fixes use the existing room and arcade decisions. No new services,
+storage keys or retention periods were introduced. For manual device
+checks see [next-up](next-up.md). Never export real rooms as test fixtures.

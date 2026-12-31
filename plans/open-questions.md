@@ -161,6 +161,13 @@
 
 ## Resolved
 
+- **Review 36–40.** The existing room and arcade decisions cover these
+  fixes. Explicit Leave clears both score maps immediately. Grace preserves
+  disconnected players until removal or room expiry. Completed estimates
+  retain their original participants. No new storage or settings were
+  introduced. Music still requires opt-in. The game only runs while its
+  canvas and window have focus in a visible tab.
+
 - **Review 30, 31, 34 and 35.** Room entry supplies the complete report
   and keeps one connection through navigation. The server sends a new
   list when completed attempts change. Clients without compact updates

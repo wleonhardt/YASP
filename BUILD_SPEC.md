@@ -305,12 +305,10 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
 
 ### Client identity
 
-The browser stores:
-
-- `yasp.sessionId`
-- `yasp.displayName`
-
-`sessionId` must be generated once per browser storage context and reused for future reconnects.
+When storage is available, the browser saves `yasp.sessionId` once per
+browser storage context and reuses it for reconnects. If storage fails,
+an in-memory fallback preserves the ID until reload. See
+[Browser storage](#browser-storage) for the other preferences.
 
 ### Reconnect contract
 
@@ -382,6 +380,7 @@ Recommended v1 format:
 Room timers:
 
 - `ROOM_TTL_MS = 12 * 60 * 60 * 1000`
+- `EMPTY_ROOM_TTL_MS = 5 * 60 * 1000`
 - `DISCONNECTED_PARTICIPANT_GRACE_MS = 30 * 60 * 1000`
 - `CLEANUP_INTERVAL_MS = 5 * 60 * 1000`
 
@@ -397,9 +396,15 @@ Cleanup removes:
 
 Connected rooms do not expire in v1.
 
-When a room transitions from one or more connected participants to zero connected participants:
+When the last connected participant leaves or disconnects, reset expiry
+from that moment. The usual interval is 12 hours. If the creator
+disconnects before any meaningful activity, use five minutes instead.
 
-- set `expiresAt = now + ROOM_TTL_MS`
+Explicit leave and cleanup use the same removal rule. Delete the roster
+entry by session ID and remove the participant's live vote, round score,
+session total and any moderator restoration claim by public participant
+ID. Retain completed estimate snapshots. Reassign the moderator after
+all expired participants have been removed.
 
 If moderator was removed, assign the next connected participant by `joinedAt`. If none are connected, assign the next remaining participant by `joinedAt`. If none remain, set `moderatorId = null`.
 
@@ -958,10 +963,14 @@ API:
 
 ```ts
 get(roomId: RoomId): Room | undefined;
-set(room: Room): void;
+save(room: Room): void;
 delete(roomId: RoomId): void;
 list(): Room[];
 ```
+
+The asynchronous interface isolates nested state on `save`, `get` and
+`list`. Mutating an input after saving it or editing a returned participant,
+deck, timer, score or estimate has no effect until another explicit save.
 
 ### Room service
 
@@ -1020,10 +1029,13 @@ Helpers for:
 
 ## Client State Model
 
-### Persistent browser storage
+### Browser storage
 
-- `sessionId`
-- `displayName`
+- Local storage can hold the session ID, display name, role, language,
+  theme, effects tier, arcade sound and timer sound settings.
+- Session storage holds the compatibility mode override for the tab.
+- Votes, game scores and reports stay out of both browser stores. The
+  moderator can export a report separately before room expiry.
 
 ### Volatile client state
 

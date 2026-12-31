@@ -2,11 +2,6 @@
 
 ## Queue
 
-- [Review remediation](review-remediation.md) has five lower-priority
-  findings left. Phase 5 starts with shared participant removal (36),
-  then nested memory read isolation (37), music in initially hidden tabs
-  (38), pausing games on blur or hide (39) and accurate storage copy (40).
-
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
   Done: A0 (plan and ADR), A1 (theme engine), the sound work pulled
@@ -35,6 +30,13 @@
   or Redis-backed deployment profile work.
 
 ## Done
+
+- Phase 5 closes [all 40 review findings](review-remediation.md#phase-5-verification)
+  on `fix/review-rounds-and-sessions`. Leave and expiry clear game scores,
+  asynchronous room snapshots are isolated and inactive games stop drawing.
+  Music handles an initially hidden tab. All nine locales describe browser
+  storage and temporary rooms. Local checks are separate from PR review
+  and deployment.
 
 - Phase 4 of [review remediation](review-remediation.md#phase-4-verification)
   stops tests on setup failure, discovers all script tests and

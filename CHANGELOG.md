@@ -28,6 +28,13 @@ All notable changes to YASP are documented in this file.
 
 ### Fixes
 
+- Leave and disconnect cleanup clear both game score columns for removed
+  participants. Completed estimates keep their original roster.
+- The asynchronous memory store isolates nested room data on reads and writes.
+- A background tab waits until it is visible to start enabled music.
+  Mini-games stop drawing on blur or hide and resume without replaying input.
+- The landing page and session report explain what the browser can save
+  and when room estimates expire in all nine languages.
 - Create and Join open the room on the existing connection. On phones,
   the room opens at the top so moderator controls are visible.
 - Vote updates omit unchanged session reports. Reconnecting restores all
