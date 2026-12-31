@@ -636,6 +636,8 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     const bobParticipant = roomBeforeCleanup.participants.get(BOB_SESSION_ID);
     assert.isDefined(bobParticipant);
 
+    roomBeforeCleanup.arcade.roundScores[bobParticipant.id] = 80;
+    roomBeforeCleanup.arcade.sessionTotals[bobParticipant.id] = 120;
     bobParticipant.lastSeenAt = Date.now() - DISCONNECTED_PARTICIPANT_GRACE_MS - 1;
     await runtime?.roomStore.save(roomBeforeCleanup);
     await runtime?.runCleanupOnce();
@@ -643,6 +645,7 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     const roomAfterParticipantCleanup = await runtime?.roomStore.get(roomId);
     expect(roomAfterParticipantCleanup?.participants.has(BOB_SESSION_ID)).toBe(false);
     expect(roomAfterParticipantCleanup?.votes.has(bobParticipant.id)).toBe(false);
+    expect(roomAfterParticipantCleanup?.arcade).toEqual({ roundScores: {}, sessionTotals: {} });
 
     alice.disconnect();
     await waitForCondition(async () => {

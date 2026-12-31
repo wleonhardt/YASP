@@ -21,6 +21,7 @@ import { resolveDeck } from "../domain/deck.js";
 import { computeStats } from "../domain/stats.js";
 import {
   reassignModeratorIfNeeded,
+  removeParticipant,
   findNextModerator,
   hasConnectedParticipants,
   findParticipantBySessionId,
@@ -341,22 +342,8 @@ export class RoomService {
     const participant = findParticipantBySessionId(room, sessionId);
     if (!participant) return fail({ code: "PARTICIPANT_NOT_FOUND", message: "Participant not found" });
 
-    // Remove participant, their vote, and their mini-game scores
-    room.participants.delete(sessionId);
-    room.votes.delete(participant.id);
-    delete room.arcade.roundScores[participant.id];
-    delete room.arcade.sessionTotals[participant.id];
-
-    // Clear auto-restore if the previous moderator is leaving
-    if (room.previousModeratorId === participant.id) {
-      room.previousModeratorId = null;
-    }
-
-    // Reassign moderator if needed
-    if (room.moderatorId === participant.id) {
-      room.moderatorId = null;
-      reassignModeratorIfNeeded(room);
-    }
+    removeParticipant(room, participant);
+    reassignModeratorIfNeeded(room);
 
     touchRoom(room);
     this.saveRoom(room);
