@@ -254,9 +254,9 @@ for (const remembered of [true, false]) {
 
 test("a lost first join retries on the next connection without a snapshot", async ({ page }) => {
   const joins = await interceptFirst(page, "join_room", "drop");
-  await page.goto("/");
-  await page.getByLabel("Display name").fill("Ada");
-  await button(page, "Create room").click();
+  await create(page);
+  // Reload enters through the invitation URL with a remembered name and no snapshot.
+  await page.reload();
   await expect.poll(joins).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await expect(page.getByText("Offline", { exact: true }).first()).toBeVisible();
@@ -623,4 +623,108 @@ test("Effects Off skips the round wipe without a reduced-motion override", async
   await expect(page.getByRole("heading", { name: "Round 2", exact: true })).toBeVisible();
   await expect(page.locator(".round-card")).toHaveCount(0);
   expect(await page.evaluate(() => performance.getEntriesByName("round-wipe").length)).toBe(0);
+});
+
+function observeRoomTraffic(page: Page) {
+  const connections: string[][] = [];
+  const reports: number[] = [];
+  page.on("websocket", (socket) => {
+    if (!socket.url().includes("/socket.io/")) return;
+    const membership: string[] = [];
+    connections.push(membership);
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      const command = /^42\d*\["(create_room|join_room|leave_room)",/.exec(payload)?.[1];
+      if (command) membership.push(command);
+    });
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string" || !payload.startsWith('42["room_state",')) return;
+      const [, update] = JSON.parse(payload.slice(2)) as [string, { sessionRounds?: unknown[] }];
+      if (update.sessionRounds) reports.push(update.sessionRounds.length);
+    });
+  });
+  return { connections, reports };
+}
+
+test("creation, code entry and reload use one socket and one entry command per arrival", async ({
+  page,
+  browser,
+}) => {
+  const guest = await browser.newContext({
+    storageState: await page.context().storageState(),
+    reducedMotion: "reduce",
+  });
+  try {
+    const host = observeRoomTraffic(page);
+    await create(page);
+    const voter = await guest.newPage();
+    const visitor = observeRoomTraffic(voter);
+    await voter.goto("/");
+    await voter.getByText("Join room", { exact: true }).click();
+    await voter.getByLabel("Display name").fill("Bea");
+    await voter.getByLabel("Room code").fill(page.url().split("/r/")[1]);
+    await button(voter, "Join room").click();
+    await button(voter, "3").click();
+    await expect(button(voter, "3")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "8").click();
+    await expect(button(page, "8")).toHaveAttribute("aria-pressed", "true");
+    expect(host.connections).toEqual([["create_room"]]);
+    expect(visitor.connections).toEqual([["join_room"]]);
+    expect(host.reports).toEqual([]);
+    expect(visitor.reports).toEqual([]);
+
+    await button(page, "Reveal votes").click();
+    await expect(voter.locator(".results-panel")).toBeVisible();
+    await button(page, "or re-open voting").click();
+    await expect(button(voter, "3")).toHaveAttribute("aria-pressed", "true");
+    await button(voter, "8").click();
+    await expect(button(voter, "8")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "Reveal votes").click();
+    await expect(voter.locator(".results-panel")).toBeVisible();
+    await button(page, "Next round").click();
+    await expect(button(voter, "3")).toBeEnabled();
+    await button(voter, "3").click();
+    await expect(button(voter, "3")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "Reveal votes").click();
+    await expect(voter.locator(".results-panel")).toBeVisible();
+    await expect(button(page, "View session report")).toBeVisible();
+    await expect.poll(() => host.reports).toEqual([1, 0, 1, 2]);
+    await expect.poll(() => visitor.reports).toEqual([1, 0, 1, 2]);
+    await voter.reload();
+    await button(voter, "View session summary").click();
+    const report = voter.getByRole("dialog");
+    await expect(report).toContainText("2 completed rounds");
+    const rows = report.getByRole("row").filter({ hasText: "Bea" });
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText("8");
+    await expect(rows.last()).toContainText("3");
+    expect(visitor.connections).toEqual([["join_room"], ["join_room"]]);
+    expect(visitor.reports).toEqual([1, 0, 1, 2]);
+    await voter.keyboard.press("Escape");
+    await voter.locator(".topbar__leave-button").click();
+    await expect(voter).toHaveURL(/\/$/);
+    await expect(page.getByText("Bea", { exact: true })).toHaveCount(0);
+    await button(voter, "Create room").click();
+    await expect(button(voter, "3")).toBeEnabled();
+    await expect(button(voter, "Moderator controls")).toBeVisible();
+    await expect(button(voter, "3")).toHaveAttribute("aria-pressed", "false");
+    expect(visitor.connections).toEqual([["join_room"], ["join_room", "leave_room"], ["create_room"]]);
+    expect(host.connections).toEqual([["create_room"]]);
+  } finally {
+    await guest.close();
+  }
+});
+
+test("Back and Forward release the previous socket and restore the confirmed ballot", async ({ page }) => {
+  const traffic = observeRoomTraffic(page);
+  await create(page);
+  await button(page, "3").click();
+  await expect(button(page, "3")).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await expect(page.getByLabel("Display name")).toBeVisible();
+  await expect(button(page, "Create room")).toBeEnabled();
+  await page.goForward();
+  await expect(button(page, "3")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "Moderator controls")).toBeEnabled();
+  expect(traffic.connections).toEqual([["create_room"], [], ["join_room"]]);
 });

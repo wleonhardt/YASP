@@ -62,22 +62,15 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => mocks.navigate,
 }));
 
-vi.mock("../hooks/useSocket", () => ({
-  useSocket: () => mocks.connection,
-}));
-
-vi.mock("../hooks/useSession", () => ({
-  useSession: () => ({
-    sessionId: "session-1",
+vi.mock("./RoomSession", () => ({
+  useRoomSession: () => ({
+    connection: mocks.connection,
     storedName: "",
-  }),
-}));
-
-vi.mock("../hooks/useRoom", () => ({
-  useRoom: () => ({
-    createRoom: mocks.createRoom,
-    joinRoom: mocks.joinRoom,
-    error: null,
+    room: {
+      createRoom: mocks.createRoom,
+      joinRoom: mocks.joinRoom,
+      error: null,
+    },
   }),
 }));
 

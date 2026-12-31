@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { ParticipantRole, RoomSettings } from "@yasp/shared";
@@ -24,9 +24,7 @@ import { useServerClockOffset } from "../hooks/useServerClockOffset";
 import { getNextRovingValue } from "../lib/rovingFocus";
 import { roomErrorMessage } from "../i18n/roomErrors";
 import { RoomChanges } from "../components/RoomChanges";
-import { useRoom } from "../hooks/useRoom";
-import { useSession } from "../hooks/useSession";
-import { useSocket } from "../hooks/useSocket";
+import { useRoomSession } from "./RoomSession";
 import { useRoomTheme } from "../hooks/useTheme";
 import { useRoomSoundEffects } from "../arcade/audio/useArcadeAudio";
 import { ArcadeEffects } from "../components/ArcadeEffects";
@@ -60,8 +58,7 @@ export function RoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const connection = useSocket();
-  const { sessionId, storedName } = useSession();
+  const { connection, storedName, room } = useRoomSession();
   const {
     roomState,
     error,
@@ -92,7 +89,7 @@ export function RoomPage() {
     honkTimer,
     submitArcadeScore,
     updateSettings,
-  } = useRoom(connection.socket, sessionId);
+  } = room;
 
   const selectedCard = roomState?.me.ownVote ?? null;
   const [needsManualJoin, setNeedsManualJoin] = useState(false);
@@ -128,6 +125,13 @@ export function RoomPage() {
           ? t("documentTitle.join", { roomId })
           : t("documentTitle.joining", { roomId });
   useDocumentTitle(roomTitle);
+
+  // The entry form may have scrolled the room heading off a phone screen.
+  // Keep the current position on subsequent updates and reconnects.
+  useLayoutEffect(() => {
+    if (roomState?.id && window.scrollY) window.scrollTo(0, 0);
+  }, [roomState?.id]);
+
   useRoomTheme(roomId ?? "", roomState?.roundNumber ?? 1);
   useRoomSoundEffects(roomState);
   const serverClockOffsetMs = useServerClockOffset(connection.socket, Boolean(roomState));

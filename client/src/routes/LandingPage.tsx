@@ -19,10 +19,8 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBaseDeckLabel } from "../i18n/decks";
 import { getNextRovingValue } from "../lib/rovingFocus";
 import { roomErrorMessage } from "../i18n/roomErrors";
-import { useRoom } from "../hooks/useRoom";
+import { useRoomSession } from "./RoomSession";
 import { COFFEE_CARD_TOKEN, QUESTION_MARK_TOKEN } from "../lib/deckTokens";
-import { useSession } from "../hooks/useSession";
-import { useSocket } from "../hooks/useSocket";
 import { setStoredDisplayName, setStoredRole } from "../lib/storage";
 
 function formatDeckOverrideSummary(deckOverride: DeckInput | null, t: TFunction): ReactNode {
@@ -47,9 +45,8 @@ function formatDeckOverrideSummary(deckOverride: DeckInput | null, t: TFunction)
 export function LandingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const connection = useSocket();
-  const { sessionId, storedName } = useSession();
-  const { createRoom, joinRoom, error } = useRoom(connection.socket, sessionId);
+  const { connection, storedName, room } = useRoomSession();
+  const { createRoom, joinRoom, error } = room;
 
   const [name, setName] = useState(storedName || "");
   const [role, setRole] = useState<ParticipantRole>("voter");
