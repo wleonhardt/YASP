@@ -2,6 +2,8 @@
 
 ## Queue
 
+- [Review remediation](review-remediation.md) starts with the 12 high-priority findings on estimates, sessions and mobile controls. Follow the numbered checklist for all 40 findings.
+
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
   Done: A0 (plan and ADR), A1 (theme engine), the sound work pulled
@@ -19,9 +21,6 @@
   4. Run the manual moderator and voter smoke pass with arcade mode on, in
      Chrome, Firefox, and Safari, and work through the unverified items in
      the accessibility audit's arcade section.
-- No active UI implementation phase is queued. The Phase 10 subtraction pass
-  is implemented through P10.17; the next UI work should start from a fresh
-  manual moderator/voter smoke pass rather than another additive slice.
 - No near-term Redis/CDK work is queued. Revisit Phase 4 only if operator
   needs justify it:
   - rolling deploys without losing active rooms

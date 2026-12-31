@@ -1,0 +1,89 @@
+# YASP review implementation plan
+
+The December review used 65e3373. The tree at main 9e4d831 is identical.
+Keep the original IDs below stable. Each checkbox names the change and the
+behavior that closes it. All work stays within the existing single-instance,
+TTL-bound room model. A checked item means implemented and tested locally.
+
+## Phase 1a · High priority · Protect each estimate
+
+Start with the server contract. Use the existing session snapshot at reveal
+and make stale operations harmless before changing reconnect behavior.
+
+- [ ] **01** Freeze results, votes and exports at reveal. A 3–8 split survives a departure and a late join while the live roster changes.
+- [ ] **02** Stop both reveal schedules at transitions. Fire an obsolete deadline after an early reveal and advance. The next round stays hidden.
+- [ ] **03** Bind votes, transitions and timer actions to the displayed round revision. Reject duplicate story advances, changed queue heads and delayed votes, including after a same-number reset.
+- [ ] **04** Assign an interim moderator when someone joins an unattended room. Check restoration, explicit transfer and offline targets.
+
+## Phase 1b · High priority · Recover sessions without changing votes
+
+Build on the revision checks. Verify with independent browser contexts, network interruptions and controlled acknowledgements.
+
+- [ ] **05** Render the confirmed vote. Disable actions through offline and rejoining states and verify an offline click never reaches the server.
+- [ ] **06** Give overlays and games ownership of their keys. Escape closes Preferences and a second client still sees the vote.
+- [ ] **09** Retain audio choice and identity in memory when storage fails. A first visit can dismiss Press Start and create a room as moderator.
+- [ ] **10** Keep a replaced tab read-only through reconnection. Only successful explicit takeover can reclaim control.
+- [ ] **11** Bound acknowledgement waits and recover interrupted joins on a new connection. Release pending controls after failure and never replay creation automatically.
+- [ ] **12** Give full-room invitations a localized explanation, Retry and Back. Test remembered and manually entered names.
+
+## Phase 1c · High priority · Restore reachability
+
+Exercise the real room after the session changes. Check phone widths of 320, 375 and 390 px plus a short desktop viewport.
+
+- [ ] **07** Keep the voting deck clear of the timer and actions for both roles. Check the button hit target with a long deck.
+- [ ] **08** Fit Preferences to the available height. Reach Close and Language by touch and keyboard with scrolling locked behind the sheet.
+
+## Phase 2 · Medium priority · Reports and interaction
+
+Use the same two-client fixtures as Phase 1. Resolve report semantics before optimizing delivery.
+
+- [ ] **13** Preserve focus inside both reports during room broadcasts. Return focus once on dismissal.
+- [ ] **14** Separate arithmetic mean and nearest-card suggestion. Align UI, clipboard, exports and spec for numeric and mixed decks.
+- [ ] **15** Decide how Reset treats past attempts. Verify distinct report keys, labels and counts for Reset and Re-open.
+- [ ] **16** Reuse the server reveal timestamp. Late joiners see the same instant in both reports.
+- [ ] **17** Submit duration only when changed. Tabbing through paused controls preserves remaining time.
+- [ ] **18** Apply spectator admission to new arrivals. Reconnect an existing spectator after admission closes.
+- [ ] **19** Check disconnect ownership inside the queued Redis update. A stale disconnect cannot clear a replacement socket.
+- [ ] **20** Lead with the outcome on narrow screens. Show viewers a short waiting state in place of unavailable actions.
+- [ ] **21** Summarize all nonzero buckets before the scrolling chart. A 5–21 split shows both votes at 375 px.
+- [ ] **22** Share the default duration. Hide the untouched timer strip and show it after use.
+
+## Phase 3 · Medium priority · Entry, settings and sound
+
+Test first-time and returning visitors in English and a longer translated locale. Include silent and sound-enabled participants.
+
+- [ ] **23** Offer Create and Join beside the name. Enter a code without scrolling past deck configuration.
+- [ ] **24** Welcome first-time invitees. Reserve failed-join wording for a rejected attempt.
+- [ ] **25** Make preferences and moderator controls identifiable before and after reveal. Check volume and agenda discovery on mobile.
+- [ ] **26** Match deck, name and role policies to actual controls. Verify allowed and denied paths or hide unavailable options.
+- [ ] **27** Localize server failures by code and provide a translated fallback. Check invalid input, missing rooms and denied actions in nine locales.
+- [ ] **28** Suppress round wipes on Effects Off and discard transitions skipped during Calm.
+- [ ] **29** Give timer sounds one room-level listener. Verify a single remote Beep per enabled listener with the drawer open and closed.
+
+## Phase 4 · Medium priority · Test coverage and transport
+
+Run a longer session after the report and reconnect contracts settle. Add regression coverage alongside earlier fixes whenever practical.
+
+- [ ] **30** Fail tests on unsuccessful setup. Inject a failed join and verify dependent assertions cannot silently disappear.
+- [ ] **31** Discover script tests automatically. Include the three advisory-summary cases in the normal CI command.
+- [ ] **32** Remove the activation contrast race. Check immediate enabled contrast and all ten settled themes with Axe.
+- [ ] **33** Add narrow-viewport journeys with hit testing, sheet reachability, focus and two-person reveal checks.
+- [ ] **34** Measure and bound vote payload growth. Synchronize completed snapshots on join and changes, including invalidation on re-open, without exposing another participant's private fields.
+- [ ] **35** Reuse the acknowledged connection and room across navigation. Count one join per arrival with explicit cleanup on leave.
+
+## Phase 5 · Lower priority · Consistency and resource use
+
+- [ ] **36** Share participant removal across leave and both cleanup paths. Expired players disappear from both score maps.
+- [ ] **37** Isolate nested async memory reads. Unsaved changes cannot alter the next read.
+- [ ] **38** Register music lifecycle handling before first visibility. Activate a background tab and check one permitted resume.
+- [ ] **39** Stop drawing on blur or hide. Resume without elapsed-time jumps or stuck controls.
+- [ ] **40** Explain browser preferences and room expiry accurately. Check all locale variants against observed storage behavior.
+
+## Completion and handoff
+
+For each phase commit focused changes on the branch and update this checklist
+and next-up. Run the production build, Vitest and script suites, lint with
+zero warnings, locale parity and Playwright for UI changes. Exercise live
+Redis in isolation for adapter changes. Keep CI approval and merge separate.
+Record unresolved product choices in open-questions and structural choices
+in decisions. Never export real rooms as test fixtures.
