@@ -65,6 +65,16 @@ describe("getRoomShortcutAction", () => {
     }
   });
 
+  it("keeps shortcuts inside the game when Play again replaces the canvas", () => {
+    const game = document.createElement("section");
+    game.dataset.roomShortcuts = "off";
+    const target = document.createElement("button");
+    game.appendChild(target);
+    for (const key of ["Escape", "2"]) {
+      expect(getRoomShortcutAction(makeEvent({ target, key }), availableCards, "3")).toBeNull();
+    }
+  });
+
   // --- Browser shortcut conflicts ---
 
   it("ignores Cmd/Meta modifier (macOS browser shortcuts)", () => {

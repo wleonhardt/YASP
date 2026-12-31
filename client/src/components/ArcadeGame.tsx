@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useArcadeSound } from "../arcade/audio/preferences";
 import { loadGame, pickGame } from "../arcade/games";
@@ -49,7 +49,7 @@ export function ArcadeGame({ roomId, roundNumber, bestScore, onSubmitScore }: Ar
   useEffect(() => submit, [submit]);
 
   // The canvas had focus; hand it to the button that replaces it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!game && lastScore !== null) {
       playButtonRef.current?.focus();
     }
@@ -77,7 +77,7 @@ export function ArcadeGame({ roomId, roundNumber, bestScore, onSubmitScore }: Ar
   const name = t(`arcadeGame.games.${gameId}.name`);
 
   return (
-    <section className="app-panel arcade-game" aria-labelledby={titleId}>
+    <section className="app-panel arcade-game" data-room-shortcuts="off" aria-labelledby={titleId}>
       <div className="section-header">
         <div>
           <p className="section-label">{t("arcadeGame.label")}</p>

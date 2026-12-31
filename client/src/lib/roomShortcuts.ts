@@ -11,7 +11,7 @@ function ownsKeyboardInput(target: EventTarget | null): boolean {
 
   return Boolean(
     target.closest(
-      "input, textarea, select, [contenteditable='true'], dialog, [role='dialog'], [role='application']"
+      "input, textarea, select, [contenteditable='true'], dialog, [role='dialog'], [role='application'], [data-room-shortcuts='off']"
     )
   );
 }
