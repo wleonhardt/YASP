@@ -7,20 +7,21 @@ TTL-bound room model. A checked item means implemented and tested locally.
 
 ## Progress
 
-**31 of 40 verified locally** on `fix/review-rounds-and-sessions`. Phases 1–3
-are complete. Phase 1 also covered the contrast fix (32) and mobile journeys
-(33). Four medium and five lower-priority findings remain.
+**35 of 40 verified locally** on `fix/review-rounds-and-sessions`. Phases 1–4
+are complete, including all high- and medium-priority findings. Phase 1
+also covered the contrast fix (32) and mobile journeys (33). Five
+lower-priority findings remain.
 
 | Phase | Scope | Complete | Exit check |
 | --- | --- | --- | --- |
 | 1 | Estimates, session recovery and mobile reachability | 12/12 | Independent clients agree on the result after tab, connection and roster changes. |
 | 2 | Reports and interactions | 10/10 | Reports, timers and role changes agree across both clients and state backends. |
 | 3 | Entry, settings and sound | 7/7 | First-time and returning participants can find and use the same controls in two locales. |
-| 4 | Coverage and transport | 2/6 | A failed setup fails CI and a long session has measured, bounded vote traffic. |
+| 4 | Coverage and transport | 6/6 | A failed setup fails CI and a long session has measured, bounded vote traffic. |
 | 5 | Consistency and resource use | 0/5 | Cleanup, storage isolation and background behavior pass lifecycle tests. |
 
-Next, start Phase 4 with setup failures (30). Preserve the room journeys
-when changing test discovery and the socket lifecycle.
+Next, start Phase 5 with participant removal (36). Check both score maps
+after explicit leave and expiry in each store.
 
 ## Phase 1a · High priority · Protect each estimate
 
@@ -81,12 +82,12 @@ Test first-time and returning visitors in English and a longer translated locale
 
 Run a longer session after the report and reconnect contracts settle. Add regression coverage alongside earlier fixes whenever practical.
 
-- [ ] **30** Fail tests on unsuccessful setup. Inject a failed join and verify dependent assertions cannot silently disappear.
-- [ ] **31** Discover script tests automatically. Include the three advisory-summary cases in the normal CI command.
+- [x] **30** Fail tests on unsuccessful setup. Inject a failed join and verify dependent assertions cannot silently disappear.
+- [x] **31** Discover script tests automatically. Include the three advisory-summary cases in the normal CI command.
 - [x] **32** Remove the activation contrast race. Check immediate enabled contrast and all ten settled themes with Axe.
 - [x] **33** Add narrow-viewport journeys with hit testing, sheet reachability, focus and two-person reveal checks.
-- [ ] **34** Measure and bound vote payload growth. Synchronize completed snapshots on join and changes, including invalidation on re-open, without exposing another participant's private fields.
-- [ ] **35** Reuse the acknowledged connection and room across navigation. Count one join per arrival with explicit cleanup on leave.
+- [x] **34** Measure and bound vote payload growth. Synchronize completed snapshots on join and changes, including invalidation on re-open, without exposing another participant's private fields.
+- [x] **35** Reuse the acknowledged connection and room across navigation. Count one join per arrival with explicit cleanup on leave.
 
 ## Phase 5 · Lower priority · Consistency and resource use
 
@@ -148,6 +149,44 @@ Run a longer session after the report and reconnect contracts settle. Add regres
   reports 117 errors, down from 130 after Phase 2. Vite still flags the
   main bundle size. Physical phones and unaided first-time discovery
   remain outside this automated coverage.
+
+## Phase 4 verification
+
+- Room service and Redis tests now assert successful setup before accessing
+  the result. A temporary join against a missing room made Vitest exit 1
+  with `ROOM_NOT_FOUND`. The normal script command discovers all 44 tests,
+  including the three advisory and output-capture failure cases. Adding
+  a temporary failing script produced 44 passes, one failure and exit 1.
+  Removing the probe restored 44 passes.
+- [The delivery test](../server/src/__tests__/room-updates.test.ts)
+  measures JSON bytes for one of ten voters after all ten select 5.
+  Run `npm test -w server -- room-updates --silent=false --reporter=verbose`
+  to reproduce. These sizes exclude transport framing.
+
+  | Completed rounds | Full state | Vote update |
+  | ---: | ---: | ---: |
+  | 0 | 2,289 | 2,270 |
+  | 20 | 32,222 | 2,273 |
+  | 100 | 151,986 | 2,276 |
+
+- [ADR 0009](decisions/0009-session-report-delivery.md) covers delivery
+  and entry. Full reports still scale with session length on entry,
+  revision changes and legacy connections. Redis continues to write
+  complete active rooms. Mixed-client tests check that votes and session
+  identifiers stay private before reveal.
+- [Chromium journeys](../tests/a11y/room-recovery.spec.ts) count one socket
+  and one command for Create or Join by code. Both tabs received lists of
+  1, 0, 1 and 2 attempts on reveal, re-open, revised reveal and the next
+  reveal. Reload restored both estimates. Leave cleared the previous room.
+  Back and Forward restored the confirmed vote. Entry now resets the
+  phone scroll position without moving the page on later votes.
+- The production build, required lint, formatting, browser test type
+  check and nine-locale validation passed. All 857 tests passed, including
+  44 scripts, 322 server tests with live Redis and 491 client tests.
+  Chromium passed 98 checks across ten themes with four expected Calm
+  skips. Advisory strict lint reports 115 errors, down from 117. Vite
+  still flags the main bundle size. Mobile checks used Chromium
+  viewports. Physical devices and other browser engines remain unverified.
 
 ## Completion and handoff
 

@@ -2,9 +2,10 @@
 
 ## Queue
 
-- [Review remediation](review-remediation.md) has nine findings left. Phase 4
-  starts with failing tests when room setup fails (30), then script test
-  discovery (31), vote payload growth (34) and connection reuse (35).
+- [Review remediation](review-remediation.md) has five lower-priority
+  findings left. Phase 5 starts with shared participant removal (36),
+  then nested memory read isolation (37), music in initially hidden tabs
+  (38), pausing games on blur or hide (39) and accurate storage copy (40).
 
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
@@ -34,6 +35,12 @@
   or Redis-backed deployment profile work.
 
 ## Done
+
+- Phase 4 of [review remediation](review-remediation.md#phase-4-verification)
+  stops tests on setup failure, discovers all script tests and
+  reuses one connection across room entry. Votes omit unchanged reports
+  for clients that opt in. [ADR 0009](decisions/0009-session-report-delivery.md)
+  records compatibility, recovery and the limits of this change.
 
 - Phase 3 of [review remediation](review-remediation.md) covers room entry,
   mobile settings and the moderator launcher, in-room permissions, translated

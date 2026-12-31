@@ -161,6 +161,13 @@
 
 ## Resolved
 
+- **Review 30, 31, 34 and 35.** Room entry supplies the complete report
+  and keeps one connection through navigation. The server sends a new
+  list when completed attempts change. Clients without compact updates
+  keep full events. Back retains reconnect grace and Leave removes the
+  participant immediately. [ADR 0009](decisions/0009-session-report-delivery.md)
+  records the decisions. The test changes require no product decisions.
+
 - **Review 25–29.** The gear opens session preferences. Moderator controls
   remain available through reveal. Participants use existing permissions
   and server commands to change name, role or a deck preset. A single

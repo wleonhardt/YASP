@@ -194,6 +194,8 @@ export type Room = {
   revealed: boolean;
   roundNumber: number;
   roundRevision: number;
+  sessionRevision: number;
+  sessionRounds: SessionRoundSnapshot[];
   title?: string;
   deck: Deck;
   settings: RoomSettings;
@@ -240,6 +242,8 @@ export type PublicRoomState = {
   title?: string;
   roundNumber: number;
   roundRevision: number;
+  sessionRevision: number;
+  sessionRounds: SessionRoundSnapshot[];
   revealed: boolean;
   deck: Deck;
   settings: RoomSettings;
@@ -310,10 +314,13 @@ The browser stores:
 
 ### Reconnect contract
 
-On every socket connection to a room, the client sends:
+To enter an existing room or resume it after disconnection, the client
+sends `join_room` once per connection when it has a display name. An
+acknowledged creation already joins the room.
 
 ```ts
 export type JoinRoomInput = {
+  compactRoomState?: true;
   roomId: RoomId;
   sessionId: SessionId;
   displayName: string;
@@ -602,8 +609,8 @@ There is no server-side de-duplication or suffixing of names in v1.
 ## Transport Notes
 
 - Use acknowledgement callbacks for commands that need immediate success or failure semantics.
-- Use `room_state` as the canonical state event after every successful mutation.
-- Optional UX events may be added later, but the client must work correctly from `room_state` alone.
+- Successful entry acknowledgements supply the full public state. Apply subsequent `room_state` events to that baseline.
+- Optional UX events are never required to reconstruct the room.
 
 ### Client to server events
 
@@ -613,6 +620,7 @@ Creates a room and joins it immediately.
 
 ```ts
 export type CreateRoomInput = {
+  compactRoomState?: true;
   sessionId: SessionId;
   displayName: string;
   requestedRole: ParticipantRole;
@@ -629,6 +637,7 @@ export type CreateRoomOutput = {
 
 ```ts
 export type JoinRoomInput = {
+  compactRoomState?: true;
   roomId: RoomId;
   sessionId: SessionId;
   displayName: string;
@@ -732,17 +741,24 @@ export type PingInput = {
 
 #### `room_state`
 
-Canonical state event sent:
-
-- after successful `create_room`
-- after successful `join_room`
-- after any successful mutation
-- after reconnect rebinding
-- after relevant cleanup changes
+Each recipient receives a fresh view after join, reconnect, room changes and
+cleanup. Creation already supplies the state in the acknowledgement. Only
+clients using full events also receive it as a separate creation event.
 
 ```ts
-export type RoomStateEvent = PublicRoomState;
+export type RoomStateEvent = Omit<PublicRoomState, "sessionRounds"> & {
+  sessionRounds?: PublicRoomState["sessionRounds"];
+};
 ```
+
+Clients that request `compactRoomState: true` and supply an acknowledgement
+callback can receive events without `sessionRounds`. Reuse the previous list
+only when the room ID, participant ID, session ID and `sessionRevision` all
+match. Rejoin for a fresh baseline if any differ. An explicit list always
+replaces the previous one, including `[]` after re-opening the only attempt.
+A reveal or removal advances the revision. Reset and Next round preserve
+completed attempts. Other clients receive the full list on every event.
+See [ADR 0009](plans/decisions/0009-session-report-delivery.md).
 
 #### `server_error`
 
@@ -851,6 +867,7 @@ Server should serve the Vite-built static assets and return `index.html` for SPA
 │       ├── App.tsx
 │       ├── main.tsx
 │       ├── routes/
+│       │   ├── RoomSession.tsx
 │       │   ├── LandingPage.tsx
 │       │   └── RoomPage.tsx
 │       ├── components/
@@ -1016,7 +1033,11 @@ Helpers for:
 - local selected card highlight
 - modal visibility
 
-The client should derive UI from the latest `room_state` snapshot rather than maintaining duplicate room state.
+`RoomSession` owns the connection and confirmed public state across landing
+and room entry. Create and Join each send one command. The room page adopts
+the acknowledgement without a second join. Leave removes the participant
+and disposes of the connection and room state. Browser Back disconnects
+with the usual grace period. Forward and direct links start fresh.
 
 ## Reconnect Behavior
 
@@ -1024,7 +1045,7 @@ The client should derive UI from the latest `room_state` snapshot rather than ma
 
 1. Browser refreshes or network reconnects.
 2. Socket reconnects.
-3. Unless replaced, the client attempts one automatic `join_room` per new connection using the same room, session, name and role. This includes recovery before the first snapshot.
+3. On a new connection to the room, a client with a known name attempts one automatic `join_room` unless another tab took over. It uses the same room, session, name and role, even when the first join was interrupted.
 4. Server rebinds the existing participant if present.
 5. The join reply supplies the initial snapshot. Subsequent `room_state` broadcasts keep the displayed vote in sync with `me.ownVote`. Room controls stay disabled while offline or awaiting a join.
 

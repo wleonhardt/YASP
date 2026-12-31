@@ -28,6 +28,10 @@ All notable changes to YASP are documented in this file.
 
 ### Fixes
 
+- Create and Join open the room on the existing connection. On phones,
+  the room opens at the top so moderator controls are visible.
+- Vote updates omit unchanged session reports. Reconnecting restores all
+  completed attempts, including revisions made after re-opening voting.
 - Pressing Escape or a number on Play again keeps the selected vote.
 - Phones show a settings gear, and moderators can reach the agenda and
   permissions from the round heading before and after reveal.

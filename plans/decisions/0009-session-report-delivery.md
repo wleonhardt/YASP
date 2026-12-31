@@ -31,6 +31,14 @@ settles and reconnects for a full baseline on a mismatch. Routes and
 exports always consume the complete public state. There is no browser
 report storage.
 
+A parent route owns the socket, pending commands and confirmed state.
+A successful Create or Join keeps this owner through navigation to the
+room. Direct entry, reload and reconnect establish a new baseline by
+joining once. Returning to the landing page or changing rooms discards
+the old connection and private state. Leave requests immediate removal.
+Back uses the ordinary disconnect grace period so Forward can recover
+the participant and confirmed vote.
+
 ## Consequences
 
 Routine vote traffic depends on current room size and counter widths.

@@ -213,6 +213,10 @@ The browser uses `sessionId` in `localStorage` for reconnects and tab
 takeover. It provides continuity only. When storage is blocked, the current
 page keeps the session and sound choice in memory until reload.
 
+Create and Join keep the same connection as you enter the room. The app
+receives the full session report on entry, on reconnect and whenever
+the completed estimates change. Ordinary votes skip that history.
+
 While reconnecting, your last confirmed vote stays visible. Room actions
 resume once you rejoin. If another tab took control, use **Take control in
 this tab** to switch back. An invitation to a full room offers **Retry**
