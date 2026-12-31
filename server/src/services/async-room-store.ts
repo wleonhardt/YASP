@@ -52,11 +52,11 @@ export class AsyncInMemoryRoomStore implements AsyncRoomStore {
 
   async get(roomId: RoomId): Promise<Room | undefined> {
     const room = this.inner.get(roomId);
-    return room ? cloneRoom(room) : undefined;
+    return room ? structuredClone(room) : undefined;
   }
 
   async save(room: Room): Promise<void> {
-    this.inner.save(cloneRoom(room));
+    this.inner.save(structuredClone(room));
   }
 
   async delete(roomId: RoomId): Promise<void> {
@@ -64,7 +64,7 @@ export class AsyncInMemoryRoomStore implements AsyncRoomStore {
   }
 
   async list(): Promise<Room[]> {
-    return this.inner.list().map(cloneRoom);
+    return this.inner.list().map((room) => structuredClone(room));
   }
 }
 
@@ -120,12 +120,4 @@ export function deserializeRoom(sr: SerializedRoom): Room {
     participants: new Map(sr.participants),
     votes: new Map(sr.votes),
   };
-}
-
-function cloneRoom(room: Room): Room {
-  // The serialized shape is an exact structural round-trip — the only
-  // non-trivial fields are the two Maps, which serialize/deserialize rebuild.
-  // structuredClone would also work but is slightly more expensive and would
-  // not exercise the same code path the Redis implementation uses.
-  return deserializeRoom(serializeRoom(room));
 }
