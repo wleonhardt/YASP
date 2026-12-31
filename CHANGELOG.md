@@ -6,6 +6,11 @@ All notable changes to YASP are documented in this file.
 
 ### Features
 
+- Choose Create or Join alongside the display name. Switching keeps the
+  draft room code and deck choice.
+- Change your name, role or deck preset from session preferences when
+  permitted. Changing the deck requires confirmation and resets the ballot
+  and timer.
 - Arcade mode is the new default look: eight retro themes that the whole room
   shares and that change every round, with a personal theme lock
 - Calm mode keeps the previous dark and light themes, one click away
@@ -23,6 +28,13 @@ All notable changes to YASP are documented in this file.
 
 ### Fixes
 
+- Pressing Escape or a number on Play again keeps the selected vote.
+- Phones show a settings gear, and moderators can reach the agenda and
+  permissions from the round heading before and after reveal.
+- Room failures use the selected language, including unknown server errors.
+- Effects Off and Calm skip round wipes without replaying them later.
+- Timer cues play once in each enabled tab, even with the timer hidden or
+  the moderator drawer closed. Start quiet also mutes incoming timer sounds.
 - Reports keep keyboard focus during live updates. Reset preserves completed
   attempts, and Re-open revises only the latest attempt.
 - Average now shows the arithmetic mean. Nearest card shows the deck

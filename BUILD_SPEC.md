@@ -17,7 +17,8 @@ This spec defines the exact MVP boundary, internal domain model, Socket.IO contr
 ### In scope for v1
 
 - create room
-- join room by URL
+- join room by URL or code, with deck selection confined to room creation on the entry form
+- change display name, role or deck preset in the room when permitted by the moderator
 - choose display name
 - choose role: voter or spectator
 - select deck: Fibonacci, modified Fibonacci, T-shirt, powers of two, custom

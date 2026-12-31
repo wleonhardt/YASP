@@ -67,6 +67,24 @@ YASP is a fast, no-fuss collaborative estimation tool. No accounts. No stored hi
                           Next round or call it done
 ```
 
+Choose **Join room** on the home page to enter a code, or **Create room**
+to pick a deck. Switching between the two keeps your entries.
+
+In the room, open the gear for **Session preferences**. Under **Your room
+options**, you can change your display name, role or deck when permitted.
+Switching to spectator removes your vote from an open ballot. Applying
+a different preset clears the ballot and resets the countdown for everyone.
+Custom decks are configured at room creation.
+
+**Moderator controls** stays beside the round heading during voting and
+after reveal. Use **Track stories** there to manage the agenda. **Room
+settings** controls which changes participants can make.
+
+**Start quiet** mutes incoming timer sounds as well as music and arcade
+effects. Adjust timer sound and music volume separately in preferences.
+A moderator who presses **Beep** still hears their own successful action.
+The browser may need a click or keypress before it can play sound.
+
 Reveal freezes the result even if someone leaves. **Reset** keeps the
 completed estimate and starts a fresh ballot for the same round. The
 session report labels each attempt separately. **Re-open voting** lets

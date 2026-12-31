@@ -2,9 +2,9 @@
 
 ## Queue
 
-- [Review remediation](review-remediation.md) has 15 findings left. Phase 3
-  starts with room entry (23). Check that a returning user can enter a room
-  code without scrolling past deck settings. Invitation copy (24) is done.
+- [Review remediation](review-remediation.md) has nine findings left. Phase 4
+  starts with failing tests when room setup fails (30), then script test
+  discovery (31), vote payload growth (34) and connection reuse (35).
 
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
@@ -34,6 +34,12 @@
   or Redis-backed deployment profile work.
 
 ## Done
+
+- Phase 3 of [review remediation](review-remediation.md) covers room entry,
+  mobile settings and the moderator launcher, in-room permissions, translated
+  errors, round transitions and shared timer sounds. The branch is
+  `fix/review-rounds-and-sessions`. Phase 1 already covered
+  invitation copy (24).
 
 - Phase 2 of [review remediation](review-remediation.md) is complete on
   `fix/review-rounds-and-sessions`. Nine additional findings cover report

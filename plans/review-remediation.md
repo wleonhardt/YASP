@@ -7,17 +7,20 @@ TTL-bound room model. A checked item means implemented and tested locally.
 
 ## Progress
 
-**25 of 40 verified locally** on `fix/review-rounds-and-sessions`. All 12 high-priority findings and all of Phase 2 are complete. Phase 1 also covered the invitation copy (24), contrast fix (32) and mobile journeys (33). Ten medium and five lower-priority findings remain.
+**31 of 40 verified locally** on `fix/review-rounds-and-sessions`. Phases 1–3
+are complete. Phase 1 also covered the contrast fix (32) and mobile journeys
+(33). Four medium and five lower-priority findings remain.
 
 | Phase | Scope | Complete | Exit check |
 | --- | --- | --- | --- |
 | 1 | Estimates, session recovery and mobile reachability | 12/12 | Independent clients agree on the result after tab, connection and roster changes. |
 | 2 | Reports and interactions | 10/10 | Reports, timers and role changes agree across both clients and state backends. |
-| 3 | Entry, settings and sound | 1/7 | First-time and returning participants can find and use the same controls in two locales. |
+| 3 | Entry, settings and sound | 7/7 | First-time and returning participants can find and use the same controls in two locales. |
 | 4 | Coverage and transport | 2/6 | A failed setup fails CI and a long session has measured, bounded vote traffic. |
 | 5 | Consistency and resource use | 0/5 | Cleanup, storage isolation and background behavior pass lifecycle tests. |
 
-Next, start Phase 3 with room entry (23). Keep the invitation copy from 24. Check discoverability, permission settings, error translations and effects before consolidating timer sounds (29).
+Next, start Phase 4 with setup failures (30). Preserve the room journeys
+when changing test discovery and the socket lifecycle.
 
 ## Phase 1a · High priority · Protect each estimate
 
@@ -66,13 +69,13 @@ The [report decisions](decisions/0008-estimate-attempts-and-export-compatibility
 
 Test first-time and returning visitors in English and a longer translated locale. Include silent and sound-enabled participants.
 
-- [ ] **23** Offer Create and Join beside the name. Enter a code without scrolling past deck configuration.
+- [x] **23** Offer Create and Join beside the name. Enter a code without scrolling past deck configuration.
 - [x] **24** Welcome first-time invitees. Reserve failed-join wording for a rejected attempt.
-- [ ] **25** Make preferences and moderator controls identifiable before and after reveal. Check volume and agenda discovery on mobile.
-- [ ] **26** Match deck, name and role policies to actual controls. Verify allowed and denied paths or hide unavailable options.
-- [ ] **27** Localize server failures by code and provide a translated fallback. Check invalid input, missing rooms and denied actions in nine locales.
-- [ ] **28** Suppress round wipes on Effects Off and discard transitions skipped during Calm.
-- [ ] **29** Give timer sounds one room-level listener. Verify a single remote Beep per enabled listener with the drawer open and closed.
+- [x] **25** Make preferences and moderator controls identifiable before and after reveal. Check volume and agenda discovery on mobile.
+- [x] **26** Match deck, name and role policies to actual controls. Verify allowed and denied paths or hide unavailable options.
+- [x] **27** Localize server failures by code and provide a translated fallback. Check invalid input, missing rooms and denied actions in nine locales.
+- [x] **28** Suppress round wipes on Effects Off and discard transitions skipped during Calm.
+- [x] **29** Give timer sounds one room-level listener. Verify a single remote Beep per enabled listener with the drawer open and closed.
 
 ## Phase 4 · Medium priority · Test coverage and transport
 
@@ -108,6 +111,43 @@ Run a longer session after the report and reconnect contracts settle. Add regres
 - [State contract tests](../server/src/__tests__/async-room-store.contract.test.ts) verify older active records and disconnect ownership with queued replacement on async memory, mock Redis and live Redis. The [live runtime suite](../server/src/__tests__/redis-runtime.integration.test.ts) checks repeated attempts over Socket.IO.
 - Required lint, formatting, production build, TypeScript checks for browser tests, nine-locale validation and 826 script and Vitest checks passed. Playwright passed 88 checks with four expected arcade-only skips in Calm themes. Advisory strict lint reports 130 errors, down from 131 after Phase 1.
 - Consumers that hardcode CSV column counts must allow the new trailing fields. The [field guide](decisions/0008-estimate-attempts-and-export-compatibility.md) lists the preserved and new names.
+
+## Phase 3 verification
+
+- [Browser journeys](../tests/a11y/room-recovery.spec.ts) cover first-time
+  and returning room entry at 390 × 844. At 320 × 568 the English and German
+  checks reach music volume and Track stories before and after reveal,
+  verify focus return, and check that the room code clears the other buttons.
+  A separate Axe pass on the expanded preferences at 375 × 667 found no
+  violations or horizontal overflow with the deck reset warning visible.
+- Two tabs exercise live permission grants and denials, renaming, spectator
+  switching and a deck reset. In-room deck selection uses the built-in
+  presets. The custom deck editor remains on the creation form. All three
+  commands use existing server validation. Changing the round revision
+  invalidates an unconfirmed deck selection.
+- [Error tests](../client/src/i18n/roomErrors.test.ts) cover all nine locales.
+  The German browser case submits a code for a missing room. The client translates
+  error codes at display time and uses a generic fallback for unknown codes.
+- [Round card tests](../client/src/components/RoundCard.test.tsx) cover
+  cancelled and skipped wipes. A browser check uses Effects Off with
+  reduced motion explicitly disabled.
+- [Timer tests](../client/src/components/RoomTimer.test.tsx) cover closed
+  and open drawers, reconnect, muting and repeat broadcasts. A browser
+  test records one scheduled Beep per enabled tab and none in a Start quiet
+  tab. This checks playback scheduling without requiring a microphone.
+  The shared listener in [TimerStrip](../client/src/components/TimerStrip.tsx)
+  stays mounted even when the timer strip is hidden.
+- The theme sweep reproduced an edge case in finding 06. A game could
+  finish while Axe ran, moving focus to Play again before Escape. The
+  entire game panel now owns its keys. [Accessibility checks](../tests/a11y/accessibility.smoke.spec.ts)
+  exercise Escape and a number key on Play again and verify the vote stays selected.
+- The local production build, required lint, formatting, browser test
+  type check and nine-locale check passed. All 845 script and Vitest tests
+  passed, including live Redis. Playwright passed 96 checks across ten
+  themes with four expected Calm skips. Advisory strict lint still
+  reports 117 errors, down from 130 after Phase 2. Vite still flags the
+  main bundle size. Physical phones and unaided first-time discovery
+  remain outside this automated coverage.
 
 ## Completion and handoff
 

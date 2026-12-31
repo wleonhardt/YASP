@@ -46,10 +46,11 @@
   in [`ui-upgrade.md`](ui-upgrade.md) under "Post-implementation QA review."
   Continue folding low-severity visual cleanup into Phase 10 subtraction
   slices.
-- **UI: moderator drawer discoverability.** Beyond the icon swap (Q1),
-  do new moderators find the controls trigger on their own? A brief one-time
-  highlight on first room creation OR a real moderator user-test would
-  inform whether the drawer pattern survives long-term.
+- **UI: first-time moderator discovery.** Review 25 made the launcher a
+  visible text button and verified the path to Track stories on phones.
+  Do new moderators find it unaided? A usability session would answer
+  that question. Automated reachability checks alone cannot.
+
 - 2026-05-05 review: Phase 8 foundation work did not create new open
   questions. The existing discussion-phase and viewport-mix questions remain
   the active UI uncertainties.
@@ -159,6 +160,14 @@
   requirements justify Phase 4.
 
 ## Resolved
+
+- **Review 25–29.** The gear opens session preferences. Moderator controls
+  remain available through reveal. Participants use existing permissions
+  and server commands to change name, role or a deck preset. A single
+  listener handles shared timer cues, including when the strip is hidden.
+  Start quiet mutes incoming cues. Explicit timer settings take precedence
+  over the earlier saved arcade default. These changes use the existing
+  room contract and storage keys.
 
 - **Review 14 and 15.** Preserve the rounded export fields and add the
   arithmetic mean. Keep separate numbered attempts after Reset, and
