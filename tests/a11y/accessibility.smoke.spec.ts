@@ -51,6 +51,9 @@ async function joinRoomAsParticipant(context: BrowserContext, roomId: string, di
 
 test("landing page is free of detectable accessibility violations", async ({ page }) => {
   await prepareLanding(page);
+  // Check the first enabled frame, before Axe can outlast a fading button.
+  const create = page.getByRole("button", { name: "Create room" });
+  expect(await create.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   await expectNoAccessibilityViolations(page);
 });
 

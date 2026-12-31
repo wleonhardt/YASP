@@ -1181,7 +1181,6 @@ select.input {
     transform var(--duration-fast) var(--ease-out),
     background var(--duration-fast) ease,
     border-color var(--duration-fast) ease,
-    opacity var(--duration-fast) ease,
     box-shadow var(--duration-normal) ease;
 }
 
