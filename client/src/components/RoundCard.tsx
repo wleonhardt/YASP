@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useEffectsTier } from "../arcade/fx/tier";
 import { useTheme } from "../hooks/useTheme";
 
 /**
@@ -15,15 +16,20 @@ import { useTheme } from "../hooks/useTheme";
 export function RoundCard({ roundNumber }: { roundNumber: number }) {
   const { t } = useTranslation();
   const { isCalm } = useTheme();
+  const tier = useEffectsTier();
+  const enabled = !isCalm && tier !== "off";
   const [seen, setSeen] = useState(roundNumber);
   const [showing, setShowing] = useState<number | null>(null);
 
   if (roundNumber !== seen) {
     setSeen(roundNumber);
-    setShowing(roundNumber > seen ? roundNumber : null);
+    setShowing(enabled && roundNumber > seen ? roundNumber : null);
+  } else if (!enabled && showing !== null) {
+    // Cancelling the animation unmounts it, so animationend will never fire.
+    setShowing(null);
   }
 
-  if (isCalm || showing === null) {
+  if (!enabled || showing === null) {
     return null;
   }
 
