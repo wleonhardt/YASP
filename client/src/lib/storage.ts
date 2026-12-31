@@ -26,14 +26,9 @@ function generateSessionId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** Safe localStorage wrapper — returns null if storage is unavailable (private browsing, etc.) */
-function getLocalStorage(): StorageLike | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  return window.localStorage;
-}
+// Keep the most recent values across route changes when the browser denies
+// storage. Failed writes take precedence over stale values until a save succeeds.
+const tabValues = new Map<string, { value: string; memoryOnly: boolean }>();
 
 function getSessionStorage(): StorageLike | null {
   if (typeof window === "undefined") {
@@ -44,18 +39,30 @@ function getSessionStorage(): StorageLike | null {
 }
 
 export function safeGetStoredValue(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  const cached = tabValues.get(key);
+  if (cached?.memoryOnly) return cached.value;
+
   try {
-    return getLocalStorage()?.getItem(key) ?? null;
+    const value = window.localStorage.getItem(key);
+    if (value === null) {
+      tabValues.delete(key);
+    } else if (value !== cached?.value) {
+      tabValues.set(key, { value, memoryOnly: false });
+    }
+    return value;
   } catch {
-    return null;
+    return cached?.value ?? null;
   }
 }
 
 export function safeSetStoredValue(key: string, value: string): void {
+  if (typeof window === "undefined") return;
   try {
-    getLocalStorage()?.setItem(key, value);
+    window.localStorage.setItem(key, value);
+    tabValues.set(key, { value, memoryOnly: false });
   } catch {
-    // Storage full or unavailable — silently ignore
+    tabValues.set(key, { value, memoryOnly: true });
   }
 }
 
