@@ -40,6 +40,7 @@ import {
 } from "../lib/roundReport";
 import {
   getConnectedVoterCounts,
+  getRevealedRound,
   getSelf,
   isMeModerator,
   isTimerStripRelevant,
@@ -100,7 +101,7 @@ export function RoomPage() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState<RoomUnavailableReason | null>(null);
   const [roundReportOpen, setRoundReportOpen] = useState(false);
-  const [revealedAt, setRevealedAt] = useState<number | null>(null);
+  const revealedAt = roomState ? (getRevealedRound(roomState)?.revealedAt ?? null) : null;
   const roundReportButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sessionReportOpen, setSessionReportOpen] = useState(false);
   const sessionReportButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -217,24 +218,9 @@ export function RoomPage() {
     }
   }, [roomState]);
 
-  // Capture a client-side `revealedAt` when the room transitions into
-  // the revealed phase. The server does not expose this on
-  // PublicRoomState — the modal is current-round-only and ephemeral, so a
-  // local stamp is fine.
   useEffect(() => {
-    if (!roomState) {
-      setRevealedAt(null);
-      setRoundReportOpen(false);
-      return;
-    }
-
-    if (roomState.revealed && revealedAt === null) {
-      setRevealedAt(Date.now());
-    } else if (!roomState.revealed && revealedAt !== null) {
-      setRevealedAt(null);
-      setRoundReportOpen(false);
-    }
-  }, [revealedAt, roomState]);
+    if (!roomState?.revealed) setRoundReportOpen(false);
+  }, [roomState?.revealed]);
 
   const navState = location.state as { role?: ParticipantRole } | null;
 

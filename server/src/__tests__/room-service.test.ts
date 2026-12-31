@@ -20,6 +20,26 @@ function getParticipantId(roomId: string, sessionId: string): string {
   return participantId;
 }
 
+it("freezes the revealed vote set across departures and arrivals without freezing presence", () => {
+  const created = service.createRoom("s1", "sock1", "Alice", "voter");
+  if (!created.ok) throw new Error(created.error.message);
+  const { room, participantId } = created.data;
+  const joined = service.joinRoom(room.id, "s2", "sock2", "Bob", "voter");
+  if (!joined.ok) throw new Error(joined.error.message);
+  expect(service.castVote(room.id, "s1", "3").ok).toBe(true);
+  expect(service.castVote(room.id, "s2", "8").ok).toBe(true);
+  expect(service.revealVotes(room.id, "s1").ok).toBe(true);
+  expect(service.leaveRoom(room.id, "s2").ok).toBe(true);
+  expect(service.joinRoom(room.id, "s3", "sock3", "Cara", "voter").ok).toBe(true);
+  const state = serializeRoom(room, "s3");
+  expect(state.participants.map((p) => p.name)).toEqual(["Alice", "Cara"]);
+  expect(state.votes).toEqual({ [participantId]: "3", [joined.data.participantId]: "8" });
+  expect(state.stats).toEqual(state.sessionRounds[0].stats);
+  expect(state.stats).toMatchObject({ consensus: false, totalVotes: 2 });
+  expect(service.reopenVoting(room.id, "s1").ok).toBe(true);
+  expect(serializeRoom(room, "s3")).toMatchObject({ votes: null, stats: null, sessionRounds: [] });
+});
+
 describe("RoomService.createRoom", () => {
   it("creates a room and assigns moderator", () => {
     const result = service.createRoom("session-1", "sock-1", "Alice", "voter");

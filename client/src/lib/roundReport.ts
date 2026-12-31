@@ -1,11 +1,5 @@
-import type {
-  PublicRoomState,
-  PublicParticipant,
-  RevealStats,
-  SessionRoundSnapshot,
-  VoteValue,
-} from "@yasp/shared";
-import { getMedian, getNumericVotes, getSpread } from "./room";
+import type { PublicRoomState, RevealStats, SessionRoundSnapshot, VoteValue } from "@yasp/shared";
+import { getMedian, getNumericVotes, getSpread, getRevealedRound, getResultParticipants } from "./room";
 
 export type RoundReportVoter = {
   participantId: string;
@@ -112,13 +106,14 @@ export function buildRoundReport(state: PublicRoomState, revealedAt: number): Ro
     return null;
   }
 
-  const stats: RevealStats = state.stats;
+  const snapshot = getRevealedRound(state);
+  const stats: RevealStats = snapshot?.stats ?? state.stats;
   const votes = state.votes ?? {};
   const numericVotes = getNumericVotes(state);
 
-  const voters: RoundReportVoter[] = state.participants
+  const voters: RoundReportVoter[] = getResultParticipants(state)
     .filter((participant) => participant.role === "voter" || votes[participant.id] !== undefined)
-    .map((participant: PublicParticipant) => {
+    .map((participant) => {
       const rawVote = votes[participant.id];
       const vote = rawVote ?? null;
       return {
@@ -138,10 +133,10 @@ export function buildRoundReport(state: PublicRoomState, revealedAt: number): Ro
   return {
     roomId: state.id,
     roundNumber: state.roundNumber,
-    storyLabel: state.currentStoryLabel,
-    revealedAt,
-    deckLabel: state.deck.label,
-    deckType: state.deck.type,
+    storyLabel: snapshot ? snapshot.storyLabel : state.currentStoryLabel,
+    revealedAt: snapshot?.revealedAt ?? revealedAt,
+    deckLabel: (snapshot?.deck ?? state.deck).label,
+    deckType: (snapshot?.deck ?? state.deck).type,
     voters,
     stats: {
       totalVotes: stats.totalVotes,

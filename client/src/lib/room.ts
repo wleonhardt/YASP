@@ -9,7 +9,7 @@ export type RoundSpotlightCallout = {
   kind: RoundSpotlightKind;
   modeVote: string;
   outliers: {
-    participant: PublicParticipant;
+    participant: Pick<PublicParticipant, "id" | "name" | "role">;
     vote: string;
   }[];
 };
@@ -53,6 +53,18 @@ export function getLastWaitingVoter(state: PublicRoomState): PublicParticipant |
   return waitingVoters[0];
 }
 
+export function getRevealedRound(state: PublicRoomState) {
+  const last = state.sessionRounds.at(-1);
+  return state.revealed && last?.roundNumber === state.roundNumber ? last : undefined;
+}
+
+export function getResultParticipants(state: PublicRoomState) {
+  const snapshot = getRevealedRound(state);
+  return snapshot
+    ? snapshot.participants.map(({ participantId: id, name, role }) => ({ id, name, role }))
+    : state.participants;
+}
+
 export function getOutlierCallout(state: PublicRoomState): RoundSpotlightCallout | null {
   if (
     !state.revealed ||
@@ -70,7 +82,7 @@ export function getOutlierCallout(state: PublicRoomState): RoundSpotlightCallout
     return null;
   }
 
-  const outliers = state.participants
+  const outliers = getResultParticipants(state)
     .filter((participant) => participant.role === "voter")
     .map((participant) => {
       const vote = state.votes?.[participant.id];
@@ -119,7 +131,7 @@ export function getAlmostConsensusCallout(state: PublicRoomState): RoundSpotligh
     return null;
   }
 
-  const outliers = state.participants
+  const outliers = getResultParticipants(state)
     .filter((participant) => participant.role === "voter")
     .map((participant) => {
       const vote = state.votes?.[participant.id];

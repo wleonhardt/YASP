@@ -66,6 +66,34 @@ function revealedState(overrides: Partial<PublicRoomState> = {}): PublicRoomStat
 }
 
 describe("buildRoundReport", () => {
+  it("exports the names, votes, story and timestamp at reveal after the roster changes", () => {
+    const state = revealedState();
+    if (!state.stats) throw new Error("Missing stats");
+    state.sessionRounds = [
+      {
+        roundNumber: state.roundNumber,
+        storyLabel: "Checkout",
+        revealedAt: 1234,
+        deck: state.deck,
+        stats: state.stats,
+        participants: state.participants.map((p) => ({
+          participantId: p.id,
+          name: p.name,
+          role: p.role,
+          vote: state.votes?.[p.id] ?? null,
+          connected: true,
+        })),
+      },
+    ];
+    state.participants = [{ ...state.participants[0], name: "New name" }];
+    const report = buildRoundReport(state, 5678);
+    if (!report) throw new Error("Missing report");
+    expect(report.revealedAt).toBe(1234);
+    expect(report.voters.map((v) => v.name)).toEqual(["Alice", "Bob", "Carol"]);
+    expect(toCsv(report)).toContain("Checkout,Bob,voter,5");
+    expect(toJson(report)).not.toContain("New name");
+  });
+
   it("returns null when the round is not revealed", () => {
     expect(buildRoundReport(makePublicRoomState({ revealed: false }), 0)).toBeNull();
   });
