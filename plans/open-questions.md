@@ -2,6 +2,15 @@
 
 ## Open
 
+- **Report averages (review 14).** Should the exported average field change
+  to the arithmetic mean with a separate nearest-card value, or should the
+  export preserve the old rounded field under a compatibility name? With
+  votes of 3 and 8, the mean is 5.5 and the nearest Fibonacci card is 5.
+- **Repeat attempts (review 15).** When a moderator resets a revealed round,
+  should the session report retain both attempts with distinct labels or
+  replace the earlier attempt? Re-open already withdraws its latest reveal.
+  Decide before changing report keys, counts or exports.
+
 - **Arcade: moderator switch for games.** Should a moderator be able to turn
   mini-games and the scoreboard off for the whole room? Today the only off
   switch is each person choosing Calm. ADR 0005 leaves this out of scope.
@@ -159,6 +168,11 @@
   requirements justify Phase 4.
 
 ## Resolved
+
+- **Review 01–03 and 16.** The reveal snapshot supplies completed estimates
+  and the server timestamp while attendance stays live. Commands and timer
+  callbacks use the round revision to distinguish resets and re-openings.
+  See [ADR 0007](decisions/0007-round-revisions-and-reveal-snapshots.md).
 
 - **Arcade: gapless music loops.** Resolved 2026-12-13 with the pilot track.
   `<audio loop>` on AAC stalls for about 90 ms per wrap in Chromium. The loop

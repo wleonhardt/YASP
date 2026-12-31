@@ -21,6 +21,18 @@ All notable changes to YASP are documented in this file.
 - Effects tiers (Full, Lite, Off) chosen from the device, a frame-time
   watchdog, and a manual setting
 
+### Fixes
+
+- Revealed estimates and exports retain the names, votes and timestamp from
+  reveal, even after participants leave.
+- Round changes stop old timers. Delayed votes and duplicate story advances
+  cannot change a later estimate. Reload older open tabs after deployment.
+- The first arrival can moderate an unattended room until the host returns.
+- Reconnecting preserves the last confirmed vote and respects tab takeover.
+  Unanswered commands release controls and full invitations offer a retry.
+- Storage failures no longer block quiet entry. Preferences and games keep
+  their keyboard input, and small screens keep the deck clear of room actions.
+
 ### Accessibility
 
 - Arcade decoration is hidden from assistive technology and ignores the

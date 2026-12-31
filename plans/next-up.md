@@ -2,7 +2,10 @@
 
 ## Queue
 
-- [Review remediation](review-remediation.md) starts with the 12 high-priority findings on estimates, sessions and mobile controls. Follow the numbered checklist for all 40 findings.
+- [Review remediation](review-remediation.md) has 24 findings left. Start
+  Phase 2 with report focus (13), then settle the report semantics in
+  [open questions](open-questions.md) before changing calculations or exports.
+  The plan lists acceptance checks for the remaining phases.
 
 - Arcade overhaul, in progress. Plan in
   [`arcade-overhaul.md`](arcade-overhaul.md), structural decisions in ADR 0005.
@@ -32,6 +35,11 @@
   or Redis-backed deployment profile work.
 
 ## Done
+
+- On `fix/review-rounds-and-sessions`, all 12 high-priority review findings
+  and four related medium findings (16, 24, 32, 33) passed local checks.
+  [ADR 0007](decisions/0007-round-revisions-and-reveal-snapshots.md) records
+  the protocol change. Deploy both sides together and reload older tabs.
 
 - 2026-12-27: The music button has a volume slider next to it while music is
   on. In the room bar on phones there is no space for it, so there the slider

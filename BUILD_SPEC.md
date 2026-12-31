@@ -192,6 +192,7 @@ export type Room = {
   expiresAt: number;
   revealed: boolean;
   roundNumber: number;
+  roundRevision: number;
   title?: string;
   deck: Deck;
   settings: RoomSettings;
@@ -236,6 +237,7 @@ export type PublicRoomState = {
   id: RoomId;
   title?: string;
   roundNumber: number;
+  roundRevision: number;
   revealed: boolean;
   deck: Deck;
   settings: RoomSettings;
@@ -246,6 +248,7 @@ export type PublicRoomState = {
     participantId: ParticipantId | null;
     sessionId: SessionId;
     connected: boolean;
+    ownVote: VoteValue | null;
   };
 };
 ```
@@ -393,11 +396,15 @@ If moderator was removed, assign the next connected participant by `joinedAt`. I
 
 ## Round Model
 
-The app stores only the current round.
+An active room owns the current round and ephemeral session snapshots.
+The first participant to join without a connected moderator takes interim
+control. A returning moderator can recover control unless it was explicitly
+transferred. Only connected participants can receive a transfer.
 
 Round state:
 
 - `roundNumber`
+- `roundRevision` starts at 1 and identifies the current voting phase
 - `revealed`
 - `votes`
 
@@ -420,7 +427,11 @@ revealed = false;
 roundNumber += 1;
 ```
 
-No prior-round history is kept in v1.
+The server increments the revision on reveal, reset, re-open, a deck
+replacement or a new round or story. Each transition stops the previous
+countdown and auto-reveal schedule. Queued callbacks check the revision
+inside the room mutation. Countdown completion also checks the deadline.
+See [ADR 0007](plans/decisions/0007-round-revisions-and-reveal-snapshots.md).
 
 ## Permission Rules
 
@@ -472,7 +483,10 @@ Effects:
 - broadcast fresh `room_state`
 
 Before reveal, clients see only `hasVoted`.
-After reveal, clients receive the full `votes` map and computed `stats`.
+At reveal the server freezes the votes, computed statistics, participant
+names, deck, story and reveal time in the room's session snapshot. Presence
+can change without changing the revealed votes, statistics or exports.
+Re-opening withdraws the latest snapshot for that round.
 
 ## Stats Rules
 
@@ -622,47 +636,29 @@ export type LeaveRoomInput = {
 };
 ```
 
-#### `cast_vote`
+#### Round commands
+
+Echo the displayed `roundRevision` with each command. The service checks
+the revision and the participant's current socket in the same operation
+as the write. Missing or stale revisions return `STALE_ROUND`. For
+`start_next_story`, the supplied item must still be first in the queue.
+See the full [event types](shared/src/events.ts).
 
 ```ts
-export type CastVoteInput = {
-  roomId: RoomId;
-  value: VoteValue;
-};
-```
-
-#### `clear_vote`
-
-Optional but useful for v1. Lets a voter retract a hidden vote before reveal.
-
-```ts
-export type ClearVoteInput = {
-  roomId: RoomId;
-};
-```
-
-#### `reveal_votes`
-
-```ts
-export type RevealVotesInput = {
-  roomId: RoomId;
-};
-```
-
-#### `reset_round`
-
-```ts
-export type ResetRoundInput = {
-  roomId: RoomId;
-};
-```
-
-#### `next_round`
-
-```ts
-export type NextRoundInput = {
-  roomId: RoomId;
-};
+export type RoundInput = { roomId: RoomId; roundRevision: number };
+export type CastVoteInput = RoundInput & { value: VoteValue };
+export type ClearVoteInput = RoundInput;
+export type RevealVotesInput = RoundInput;
+export type ResetRoundInput = RoundInput;
+export type ReopenVotingInput = RoundInput;
+export type NextRoundInput = RoundInput;
+export type UpdateStoryLabelInput = RoundInput & { label: string };
+export type StartNextStoryInput = RoundInput & { itemId: string };
+export type SetTimerDurationInput = RoundInput & { durationSeconds: number };
+export type StartTimerInput = RoundInput;
+export type PauseTimerInput = RoundInput;
+export type ResetTimerInput = RoundInput;
+export type HonkTimerInput = RoundInput;
 ```
 
 #### `change_name`
@@ -693,8 +689,7 @@ export type DeckInput =
   | { type: "powers_of_two" }
   | { type: "custom"; label: string; cards: string[] };
 
-export type ChangeDeckInput = {
-  roomId: RoomId;
+export type ChangeDeckInput = RoundInput & {
   deck: DeckInput;
 };
 ```
@@ -741,6 +736,8 @@ export type RoomStateEvent = PublicRoomState;
 export type ErrorCode =
   | "ROOM_NOT_FOUND"
   | "ROOM_EXPIRED"
+  | "ROOM_FULL"
+  | "STALE_ROUND"
   | "INVALID_NAME"
   | "INVALID_ROOM_ID"
   | "INVALID_ROLE"
@@ -1008,11 +1005,17 @@ The client should derive UI from the latest `room_state` snapshot rather than ma
 
 1. Browser refreshes or network reconnects.
 2. Socket reconnects.
-3. Client re-emits `join_room` with same `roomId`, `sessionId`, and last known `displayName`.
+3. Unless replaced, the client attempts one automatic `join_room` per new connection using the same room, session, name and role. This includes recovery before the first snapshot.
 4. Server rebinds the existing participant if present.
-5. Server sends `room_state`.
+5. The join reply supplies the initial snapshot. Subsequent `room_state` broadcasts keep the displayed vote in sync with `me.ownVote`. Room controls stay disabled while offline or awaiting a join.
 
 ### Failure behavior
+
+The client bounds interactive command acknowledgements at eight seconds.
+On timeout it surfaces a local `ACK_TIMEOUT` and releases pending controls.
+A timeout does not establish whether a write succeeded. Never automatically
+resubmit a creation or replay an offline vote. A full invitation
+(`ROOM_FULL`) or unanswered join offers Retry and Back.
 
 If room no longer exists:
 
@@ -1021,7 +1024,7 @@ If room no longer exists:
 
 If another tab has taken over the same participant identity:
 
-- the older tab should treat itself as inactive for that room
+- the older tab remains read-only through reconnects until the user explicitly takes control and the join succeeds
 - the server may report `SESSION_REPLACED`
 - further room commands from the older tab must fail until it rejoins and becomes the latest socket again
 

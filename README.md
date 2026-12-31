@@ -67,7 +67,9 @@ YASP is a fast, no-fuss collaborative estimation tool. No accounts. No stored hi
                           Next round or call it done
 ```
 
-No round data persists after reset. Export before you move on if you need a record.
+Reveal freezes the result and report even if someone leaves. A new round
+starts with a fresh timer. Re-opening voting withdraws the current result
+until the next reveal. Export any records you need before the room expires.
 
 ---
 
@@ -181,7 +183,14 @@ docker run --rm -p 3001:3001 yasp:local
 | Production deploy | OCI Always Free (`docs/oci-always-free.md`) |
 | Optional infra | Manual AWS CDK (`cdk/`) |
 
-`sessionId` is a browser continuity token in `localStorage`. It powers reconnect and latest-tab-wins. It is not an account or identity proof.
+The browser uses `sessionId` in `localStorage` for reconnects and tab
+takeover. It provides continuity only. When storage is blocked, the current
+page keeps the session and sound choice in memory until reload.
+
+While reconnecting, your last confirmed vote stays visible. Room actions
+resume once you rejoin. If another tab took control, use **Take control in
+this tab** to switch back. An invitation to a full room offers **Retry**
+when a spot opens up or **Back** to choose a different room.
 
 ---
 
