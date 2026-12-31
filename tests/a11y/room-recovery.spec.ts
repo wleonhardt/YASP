@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { SUPPORTED_LOCALES } from "../../client/src/i18n/config";
+import type messages from "../../client/src/i18n/locales/en/common.json";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -176,6 +179,51 @@ test("only explicit takeover lets a replaced tab rejoin", async ({ page }) => {
   await expect(button(page, "8")).toBeEnabled();
   await expect(button(page, "8")).toHaveAttribute("aria-pressed", "true");
 });
+
+for (const locale of SUPPORTED_LOCALES) {
+  test(`storage and expiry notices in ${locale} match a room session on mobile`, async ({ page }) => {
+    const { landing, room } = JSON.parse(
+      readFileSync(`client/src/i18n/locales/${locale}/common.json`, "utf8")
+    ) as typeof messages;
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    await page.getByRole("combobox", { name: "Language" }).selectOption(locale);
+    const note = page.getByText(landing.roomNote, { exact: true });
+    await expect(note).toBeVisible();
+    await note.scrollIntoViewIfNeeded();
+    await expect(note).toBeInViewport({ ratio: 0.99 });
+    await page.getByLabel(landing.displayNameLabel).fill("Ada");
+    await button(page, landing.createRoom).click();
+    await expect(button(page, "5")).toBeEnabled();
+
+    const storage = () =>
+      page.evaluate(() => ({
+        local: { ...localStorage },
+        tab: { ...sessionStorage },
+      }));
+    const saved = await storage();
+    expect(saved.local).toMatchObject({
+      "yasp.sessionId": expect.any(String),
+      "yasp.displayName": "Ada",
+      "yasp.role": "voter",
+      "yasp.locale": locale,
+    });
+
+    await button(page, "5").click();
+    await expect(button(page, "5")).toHaveAttribute("aria-pressed", "true");
+    await button(page, room.revealVotes).click();
+    await button(page, room.sessionReport.openButton).click();
+    const report = page.getByRole("dialog");
+    const footer = report.getByText(room.sessionReport.ephemeralNote, { exact: true });
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeInViewport({ ratio: 0.99 });
+    await expect(report.getByRole("button", { name: room.roundReport.exportCsv })).toBeEnabled();
+    expect(await storage()).toEqual(saved);
+    await page.goto("/");
+    await expect(page.getByLabel(landing.displayNameLabel)).toHaveValue("Ada");
+    await expect(note).toBeVisible();
+  });
+}
 
 test("storage write failures allow quiet entry and preserve moderator identity", async ({ page }) => {
   await page.addInitScript(() => {

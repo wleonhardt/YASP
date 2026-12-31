@@ -228,7 +228,7 @@
     "headlines": [
       "Estimate together in seconds",
       "One link. One room. Zero friction.",
-      "No accounts. No history. Just poker.",
+      "Planning poker without an account",
       "Point, vote, ship."
     ],
     "description": "Create a room and estimate together. No sign-up required.",
@@ -247,7 +247,7 @@
     "roomCodePlaceholder": "Enter room code",
     "creating": "Creating…",
     "joining": "Joining…",
-    "roomNote": "Rooms expire after inactivity. No data is stored.",
+    "roomNote": "Rooms expire after inactivity. Your browser can save your display name, role, session ID and preferences.",
     "customDeckSummary": "Using custom deck: {{label}}",
     "settingOn": "on",
     "settingOff": "off"
@@ -546,7 +546,7 @@
       "meta": "{{count}} completed round",
       "meta_other": "{{count}} completed rounds",
       "summaryHeading": "Session summary — Room {{roomId}}",
-      "ephemeralNote": "This report covers the current session only and is not stored anywhere."
+      "ephemeralNote": "When this room expires, its estimates are deleted. Export the report to keep a copy."
     }
   },
   "documentTitle": {

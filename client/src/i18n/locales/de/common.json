@@ -228,7 +228,7 @@
     "headlines": [
       "Gemeinsam in Sekunden schätzen",
       "Ein Link. Ein Raum. Keine Reibung.",
-      "Keine Konten. Keine Historie. Nur Poker.",
+      "Planning Poker ohne Konto",
       "Schätzen, abstimmen, weiter."
     ],
     "description": "Erstelle einen Raum und schätze gemeinsam. Keine Registrierung erforderlich.",
@@ -247,7 +247,7 @@
     "roomCodePlaceholder": "Raumcode eingeben",
     "creating": "Erstellen…",
     "joining": "Beitreten…",
-    "roomNote": "Räume verfallen nach Inaktivität. Es werden keine Daten gespeichert.",
+    "roomNote": "Räume verfallen nach längerer Inaktivität. Dein Browser kann deinen Anzeigenamen, deine Rolle, deine Sitzungs-ID und deine Einstellungen speichern.",
     "customDeckSummary": "Benutzerdefiniertes Deck aktiv: {{label}}",
     "settingOn": "an",
     "settingOff": "aus"
@@ -546,7 +546,7 @@
       "meta": "{{count}} abgeschlossene Runde",
       "meta_other": "{{count}} abgeschlossene Runden",
       "summaryHeading": "Sitzungszusammenfassung — Raum {{roomId}}",
-      "ephemeralNote": "Dieser Bericht umfasst nur die aktuelle Sitzung und wird nirgendwo gespeichert."
+      "ephemeralNote": "Wenn der Raum abläuft, werden die Schätzungen gelöscht. Exportiere den Bericht, um eine Kopie zu behalten."
     }
   },
   "documentTitle": {

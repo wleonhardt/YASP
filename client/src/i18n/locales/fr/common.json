@@ -228,7 +228,7 @@
     "headlines": [
       "Estimez ensemble en quelques secondes",
       "Un lien. Une salle. Zéro friction.",
-      "Aucun compte. Aucun historique. Juste du poker.",
+      "Du planning poker sans compte",
       "Estimez, votez, avancez."
     ],
     "description": "Créez une salle et estimez ensemble. Aucune inscription nécessaire.",
@@ -247,7 +247,7 @@
     "roomCodePlaceholder": "Saisissez le code de salle",
     "creating": "Création…",
     "joining": "Rejoindre…",
-    "roomNote": "Les salles expirent après une période d’inactivité. Aucune donnée n’est conservée.",
+    "roomNote": "Les salles expirent après une période d’inactivité. Votre navigateur peut enregistrer votre nom affiché, votre rôle, votre identifiant de session et vos préférences.",
     "customDeckSummary": "Jeu personnalisé utilisé : {{label}}",
     "settingOn": "actif",
     "settingOff": "désactivé"
@@ -546,7 +546,7 @@
       "meta": "{{count}} tour terminé",
       "meta_other": "{{count}} tours terminés",
       "summaryHeading": "Résumé de session — Salle {{roomId}}",
-      "ephemeralNote": "Ce rapport couvre uniquement la session en cours et n'est pas stocké."
+      "ephemeralNote": "Les estimations sont supprimées à l’expiration de la salle. Exportez le rapport pour en conserver une copie."
     }
   },
   "documentTitle": {

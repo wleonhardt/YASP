@@ -228,7 +228,7 @@
     "headlines": [
       "幾秒內一起完成估算",
       "一個連結，一個房間，零摩擦。",
-      "不需帳號，沒有歷史，只做撲克估算。",
+      "無需帳號即可進行撲克估算",
       "估算、投票、繼續前進。"
     ],
     "description": "建立房間並一起估算。無需註冊。",
@@ -247,7 +247,7 @@
     "roomCodePlaceholder": "輸入房間代碼",
     "creating": "建立中…",
     "joining": "加入中…",
-    "roomNote": "房間會在一段時間無活動後過期。不會儲存資料。",
+    "roomNote": "房間長時間無人使用後會過期。瀏覽器可能會儲存你的顯示名稱、角色、工作階段 ID 和偏好設定。",
     "customDeckSummary": "正在使用自訂牌組：{{label}}",
     "settingOn": "開",
     "settingOff": "關"
@@ -546,7 +546,7 @@
       "meta": "{{count}} 個已完成回合",
       "meta_other": "{{count}} 個已完成回合",
       "summaryHeading": "工作階段摘要 — 房間 {{roomId}}",
-      "ephemeralNote": "此報告僅涵蓋當前工作階段，不會儲存於任何地方。"
+      "ephemeralNote": "房間過期後，估算結果會被刪除。如需保留副本，請匯出報告。"
     }
   },
   "documentTitle": {
