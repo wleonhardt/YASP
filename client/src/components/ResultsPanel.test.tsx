@@ -81,7 +81,14 @@ describe("ResultsPanel", () => {
     );
 
     const columns = distributionColumns();
-
+    const summary = within(distributionRegion());
+    expect(summary.getAllByRole("term").map((el) => el.textContent)).toEqual(["1", "3", "5", "?"]);
+    expect(summary.getAllByRole("definition").map((el) => el.textContent)).toEqual([
+      "× 1",
+      "× 2",
+      "× 3",
+      "× 1",
+    ]);
     expect(distributionLabels()).toEqual(["1", "2", "3", "5", "?"]);
     expect(columns[1]).toHaveClass("distribution-column--empty");
     expect(columns[1].querySelector(".distribution-column__count > .sr-only")).toHaveTextContent("0");
@@ -104,6 +111,7 @@ describe("ResultsPanel", () => {
     const columns = distributionColumns();
 
     expect(distributionLabels()).toEqual(["1", "2", "13", "?", "pause"]);
+    expect(screen.queryByText("Plurality")).not.toBeInTheDocument();
     expect(columns[3]).toHaveClass("distribution-column--separator");
     expect(columns[4]).not.toHaveClass("distribution-column--separator");
   });

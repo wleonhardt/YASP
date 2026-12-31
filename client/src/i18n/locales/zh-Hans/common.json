@@ -413,6 +413,7 @@
     "mode": "众数",
     "spread": "跨度",
     "distribution": "分布",
+    "scrollDistribution": "横向滚动查看所有牌",
     "plurality": "相对多数",
     "consensus": "共识",
     "tie": "平局",

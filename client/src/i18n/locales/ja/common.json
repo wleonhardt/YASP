@@ -413,6 +413,7 @@
     "mode": "最頻値",
     "spread": "範囲",
     "distribution": "分布",
+    "scrollDistribution": "横にスクロールしてすべてのカードを表示",
     "plurality": "最多",
     "consensus": "一致",
     "tie": "同数",

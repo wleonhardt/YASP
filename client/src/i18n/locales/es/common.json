@@ -413,6 +413,7 @@
     "mode": "Moda",
     "spread": "Amplitud",
     "distribution": "Distribución",
+    "scrollDistribution": "Desplázate horizontalmente para ver todas las cartas",
     "plurality": "Mayoría relativa",
     "consensus": "Consenso",
     "tie": "Empate",

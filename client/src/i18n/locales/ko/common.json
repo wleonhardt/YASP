@@ -413,6 +413,7 @@
     "mode": "최빈값",
     "spread": "범위",
     "distribution": "분포",
+    "scrollDistribution": "모든 카드를 보려면 가로로 스크롤하세요",
     "plurality": "최다",
     "consensus": "일치",
     "tie": "동률",

@@ -150,7 +150,12 @@ function SessionRoundSection({
   const median = snapshotMedian(snap);
   const revealedAtLabel = formatRoundReportTime(snap.revealedAt, locale);
   const consensusStateLabel = snap.stats.consensus ? t("room.consensusReached") : t("room.noConsensus");
-  const mostCommonMeta = snap.stats.consensus ? t("room.consensus") : t("room.plurality");
+  const mostCommonMeta =
+    snap.stats.mostCommon === null
+      ? undefined
+      : snap.stats.consensus
+        ? t("room.consensus")
+        : t("room.plurality");
   const distribution = Object.entries(snap.stats.distribution).sort(([, a], [, b]) => b - a);
   const distributionMax = distribution[0]?.[1] ?? 1;
 

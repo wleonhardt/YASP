@@ -3678,6 +3678,41 @@ select.input {
   gap: var(--space-3);
 }
 
+.distribution-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.distribution-summary > div {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.distribution-summary dt {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.distribution-summary dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.distribution-scroll-hint {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--color-text-secondary);
+}
+
 .distribution-chart-scroll {
   min-width: 0;
   overflow-x: auto;

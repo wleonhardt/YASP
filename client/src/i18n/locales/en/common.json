@@ -413,6 +413,7 @@
     "mode": "Mode",
     "spread": "Spread",
     "distribution": "Distribution",
+    "scrollDistribution": "Scroll sideways to see all cards",
     "plurality": "Plurality",
     "consensus": "Consensus",
     "tie": "Tie",

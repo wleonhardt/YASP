@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 test.use({ reducedMotion: "reduce" });
@@ -13,12 +14,12 @@ async function create(page: Page) {
   await expect(button(page, "100")).toBeEnabled();
 }
 
-async function join(page: Page, url: string) {
+async function join(page: Page, url: string, card = "100") {
   await page.goto(url);
   await expect(page.getByText("Enter your name and choose a role to join.")).toBeVisible();
   await page.getByLabel("Display name").fill("Casey");
   await button(page, "Join room").click();
-  await expect(button(page, "100")).toBeEnabled();
+  await expect(button(page, card)).toBeEnabled();
 }
 
 async function hitTest(target: Locator) {
@@ -122,7 +123,12 @@ test("closing preferences and going offline preserve votes, leaving preserves th
     await button(page, "Reveal votes").click();
     const results = page.locator(".results-panel");
     await expect(results).toContainText("No consensus");
-    await expect(results).toContainText("5.5");
+    await expect(
+      results
+        .locator(".results-panel__stat")
+        .filter({ hasText: "Average" })
+        .locator(".results-panel__stat-value")
+    ).toHaveText("5.5");
     await expect(results).toContainText("Nearest card · 5");
     await expect(voter.locator(".results-panel")).toContainText("No consensus");
     await voter.locator(".topbar__leave-button").click();
@@ -305,4 +311,62 @@ test("the default timer stays hidden until used and Tab preserves a paused count
   await button(page, "Next round").click();
   await expect(button(page, "3")).toBeEnabled();
   await expect(strip).toHaveCount(0);
+});
+
+test("a narrow reveal leads with the outcome and shows the whole vote split before scrolling", async ({
+  page,
+  browser,
+}) => {
+  const viewport = { width: 375, height: 667 };
+  await page.setViewportSize(viewport);
+  const guest = await browser.newContext({
+    storageState: await page.context().storageState(),
+    viewport,
+    reducedMotion: "reduce",
+  });
+  try {
+    await page.goto("/");
+    await page.getByLabel("Display name").fill("Ada");
+    await page.getByLabel("Deck", { exact: true }).selectOption("fibonacci");
+    await button(page, "Create room").click();
+    await expect(button(page, "21")).toBeEnabled();
+    const voter = await guest.newPage();
+    await join(voter, page.url(), "21");
+    await button(page, "5").click();
+    await button(voter, "21").click();
+    await expect(button(voter, "21")).toHaveAttribute("aria-pressed", "true");
+    await button(page, "Reveal votes").click();
+    for (const user of [voter, page]) {
+      const outcome = user.locator(".results-panel__header");
+      await expect(outcome).toContainText("No consensus");
+      await expect(outcome).toBeInViewport({ ratio: 0.99 });
+      const controls = user.locator(user === page ? ".round-action-bar" : ".round-action-bar__hint");
+      await expect(controls).toBeVisible();
+      expect(await controls.evaluate((node) => node.getBoundingClientRect().top)).toBeGreaterThan(
+        await outcome.evaluate((node) => node.getBoundingClientRect().bottom)
+      );
+      const summary = user.locator(".distribution-summary");
+      await expect(summary.locator("dt")).toHaveText(["5", "21"]);
+      await expect(summary.locator("dd")).toHaveText(["× 1", "× 1"]);
+      const chart = user.locator(".distribution-chart-scroll");
+      await expect(user.getByText(/Scroll sideways/)).toBeVisible();
+      expect(await chart.evaluate((el) => el.scrollLeft)).toBe(0);
+      expect(await user.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        viewport.width
+      );
+      await user.screenshot({
+        path: test.info().outputPath(user === page ? "moderator.png" : "voter.png"),
+      });
+      const { violations } = await new AxeBuilder({ page: user }).include(".results-panel").analyze();
+      expect(violations.map((v) => [v.id, v.nodes.map((node) => node.target)])).toEqual([]);
+      await summary.scrollIntoViewIfNeeded();
+      await expect(summary).toBeInViewport({ ratio: 0.99 });
+    }
+    await expect(button(voter, "Next round")).toHaveCount(0);
+    await expect(button(voter, "Re-open voting")).toHaveCount(0);
+    await voter.setViewportSize({ width: 1440, height: 900 });
+    await expect(voter.getByText(/Scroll sideways/)).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
 });

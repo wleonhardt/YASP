@@ -76,7 +76,12 @@ export function RoundReportModal({ open, state, revealedAt, mode, onClose, retur
   const averageValue = formatReportNumber(report.stats.arithmeticMean, notAvailable, i18n.language);
   const medianValue = formatReportNumber(report.stats.median, notAvailable, i18n.language);
   const mostCommonValue = report.stats.mostCommon ?? t("room.tie");
-  const mostCommonMeta = report.stats.consensus ? t("room.consensus") : t("room.plurality");
+  const mostCommonMeta =
+    report.stats.mostCommon === null
+      ? undefined
+      : report.stats.consensus
+        ? t("room.consensus")
+        : t("room.plurality");
   const consensusStateLabel = report.stats.consensus ? t("room.consensusReached") : t("room.noConsensus");
   const revealedAtLabel = formatRoundReportTime(report.revealedAt, i18n.language);
   const distributionMax = report.stats.distribution[0]?.count ?? 1;

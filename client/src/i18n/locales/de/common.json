@@ -413,6 +413,7 @@
     "mode": "Modus",
     "spread": "Spanne",
     "distribution": "Verteilung",
+    "scrollDistribution": "Seitlich scrollen, um alle Karten zu sehen",
     "plurality": "Relative Mehrheit",
     "consensus": "Konsens",
     "tie": "Gleichstand",

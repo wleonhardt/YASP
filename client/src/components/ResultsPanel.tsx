@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type Ref } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { formatReportNumber } from "../lib/roundReport";
 import { isNumericCard, type PublicRoomState } from "@yasp/shared";
@@ -145,7 +145,9 @@ export function ResultsPanel({
         medianLabel={medianLabel}
         mostCommon={mostCommonValue}
         mostCommonLabel={mostCommonLabel}
-        mostCommonMeta={stats.consensus ? t("room.consensus") : t("room.plurality")}
+        mostCommonMeta={
+          stats.mostCommon === null ? undefined : stats.consensus ? t("room.consensus") : t("room.plurality")
+        }
         spread={spreadValue}
         spreadLabel={spreadLabel}
       />
@@ -280,7 +282,7 @@ function StatsStrip({
   medianLabel: string;
   mostCommon: ReactNode;
   mostCommonLabel: string;
-  mostCommonMeta: string;
+  mostCommonMeta?: string;
   sectionId: string;
   spread: string;
   spreadLabel: string;
@@ -315,6 +317,21 @@ function DistributionSection({
   distribution: DistributionEntry[];
   highestCount: number;
 }) {
+  const { t } = useTranslation();
+  const chartRef = useRef<HTMLDivElement>(null);
+  const scrollHintId = useId();
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const measure = () => setOverflows(chart.scrollWidth > chart.clientWidth + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(chart);
+    return () => observer.disconnect();
+  }, [distribution.length]);
+
   const firstNonNumericIndex = distribution.findIndex((entry) => entry.kind === "nonNumeric");
   const hasNumericRegion = distribution.some((entry) => entry.kind === "numeric");
   const hasNonNumericRegion = firstNonNumericIndex !== -1;
@@ -328,8 +345,36 @@ function DistributionSection({
         </h3>
       </div>
 
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Overflow charts need keyboard focus for horizontal scrolling. */}
-      <div className="distribution-chart-scroll" tabIndex={0} aria-labelledby={sectionId}>
+      <dl className="distribution-summary">
+        {distribution
+          .filter((entry) => entry.count > 0)
+          .map(({ token, count }) => (
+            <div key={token}>
+              <dt>
+                <DeckToken token={token} />
+              </dt>
+              <dd>
+                <span aria-hidden="true">× </span>
+                {count}
+              </dd>
+            </div>
+          ))}
+      </dl>
+      {overflows && (
+        <p id={scrollHintId} className="distribution-scroll-hint">
+          <span aria-hidden="true">↔ </span>
+          {t("room.scrollDistribution")}
+        </p>
+      )}
+      <div
+        ref={chartRef}
+        role="group"
+        className="distribution-chart-scroll"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need focus to scroll an overflowing chart.
+        tabIndex={overflows ? 0 : undefined}
+        aria-labelledby={sectionId}
+        aria-describedby={overflows ? scrollHintId : undefined}
+      >
         <div className="distribution-chart" role="list">
           {distribution.map((entry, index) => {
             const barHeight = entry.count === 0 ? 0 : Math.max(12, (entry.count / highestCount) * 100);
