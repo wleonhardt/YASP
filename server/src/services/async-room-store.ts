@@ -112,6 +112,7 @@ export function deserializeRoom(sr: SerializedRoom): Room {
   return {
     ...sr,
     roundRevision: sr.roundRevision ?? 1,
+    sessionRevision: sr.sessionRevision ?? 0,
     sessionRounds: restoreSnapshots(sr.sessionRounds ?? []),
     currentStoryLabel: sr.currentStoryLabel ?? null,
     storyQueue: sr.storyQueue ?? [],

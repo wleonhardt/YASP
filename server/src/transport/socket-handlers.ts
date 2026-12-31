@@ -29,6 +29,7 @@ import type { RoomService } from "../services/room-service.js";
 import type { Room } from "../domain/types.js";
 import type { RoomTimerScheduler } from "../services/timer-service.js";
 import type { ActiveRoomSessionResolution } from "../services/active-room-session-resolver.js";
+import { beginRoomUpdates, endRoomUpdates } from "./room-updates.js";
 import { serializeRoom } from "./serializers.js";
 import { validateSessionId, validateRoomId, validateRoundRevision } from "./validators.js";
 import { applySocketRateLimit } from "./rate-limiter.js";
@@ -354,7 +355,9 @@ export function registerSocketHandlers(
 
         const state = serializeRoom(room, input.sessionId);
         ack?.({ ok: true, data: { roomId: room.id, state } });
-        socket.emit("room_state", state);
+        if (!beginRoomUpdates(socket, state, ack && input.compactRoomState)) {
+          socket.emit("room_state", state);
+        }
       });
     });
 
@@ -394,6 +397,7 @@ export function registerSocketHandlers(
 
         const state = serializeRoom(room, input.sessionId);
         ack?.({ ok: true, data: { state } });
+        beginRoomUpdates(socket, state, ack && input.compactRoomState);
         await refreshRoomState(room.id, room);
       });
     });
@@ -413,6 +417,7 @@ export function registerSocketHandlers(
         }
 
         await sessionBindingStore.unbind(socket.id);
+        endRoomUpdates(socket);
         await socket.leave(input.roomId);
         ack?.({ ok: true, data: undefined });
 

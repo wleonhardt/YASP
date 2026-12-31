@@ -105,6 +105,8 @@ export type PublicRoomState = {
   participants: PublicParticipant[];
   votes: Record<ParticipantId, VoteValue> | null;
   stats: RevealStats | null;
+  /** Advances on an append or removal, independently of roundRevision. */
+  sessionRevision: number;
   sessionRounds: SessionRoundSnapshot[];
   arcade: ArcadeScores;
   me: {

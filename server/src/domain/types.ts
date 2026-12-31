@@ -58,6 +58,8 @@ export type Room = {
   previousModeratorId: ParticipantId | null;
   participants: Map<SessionId, Participant>;
   votes: Map<ParticipantId, VoteValue>;
+  /** Advances on an append or removal, independently of roundRevision. */
+  sessionRevision: number;
   sessionRounds: SessionRoundSnapshot[];
   arcade: ArcadeScores;
 };

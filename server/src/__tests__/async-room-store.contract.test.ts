@@ -62,6 +62,7 @@ function makeRoom(id: string, overrides: Partial<Room> = {}): Room {
     previousModeratorId: null,
     participants: new Map([["s1", makeParticipant()]]),
     votes: new Map(),
+    sessionRevision: 0,
     sessionRounds: [],
     arcade: { roundScores: {}, sessionTotals: {} },
     ...overrides,
@@ -279,9 +280,11 @@ describe("serializeRoom / deserializeRoom", () => {
     };
     const payload = {
       ...serializeRoom(makeRoom("RT1")),
+      sessionRevision: undefined,
       sessionRounds: [oldSnapshot, oldSnapshot, { ...oldSnapshot, roundNumber: 2 }],
     };
     const restored = deserializeRoom(payload as unknown as Parameters<typeof deserializeRoom>[0]);
+    expect(restored.sessionRevision).toBe(0);
     expect(restored.sessionRounds.map((s) => s.attemptNumber)).toEqual([1, 2, 1]);
     expect(restored.sessionRounds[0].stats).toMatchObject({ numericAverage: 5, arithmeticMean: 5.5 });
   });

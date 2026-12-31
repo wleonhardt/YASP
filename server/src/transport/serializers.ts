@@ -57,6 +57,7 @@ export function serializeRoom(room: Room, selfSessionId: SessionId): PublicRoomS
     participants,
     votes,
     stats,
+    sessionRevision: room.sessionRevision,
     sessionRounds: room.sessionRounds,
     arcade: room.arcade,
     me: {

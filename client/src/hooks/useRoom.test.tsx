@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { AckResult } from "@yasp/shared";
+import type { AckResult, PublicRoomState, RoomStateEvent } from "@yasp/shared";
 import type { Socket } from "socket.io-client";
 import { makePublicRoomState } from "../test/roomState";
 import { useRoom } from "./useRoom";
@@ -20,6 +20,8 @@ function createSocketMock() {
   return {
     id: "connection-1",
     connected: true,
+    disconnect: vi.fn().mockReturnThis(),
+    connect: vi.fn(),
     receive(event: string, payload?: unknown) {
       listeners.get(event)?.forEach((listener) => listener(payload));
     },
@@ -42,7 +44,71 @@ function renderRoom(socket: ReturnType<typeof createSocketMock>) {
   return renderHook(() => useRoom(socket as unknown as Socket, "session-1"));
 }
 
+function compact(state: PublicRoomState): RoomStateEvent {
+  const update: RoomStateEvent = { ...state };
+  delete update.sessionRounds;
+  return update;
+}
+
 describe("useRoom", () => {
+  it("merges the ack with a compact update received before its Promise resolves", async () => {
+    const socket = createSocketMock();
+    const { result } = renderRoom(socket);
+    await act(async () => {
+      const join = result.current.joinRoom("ROOM01", "Ada", "voter");
+      socket.receive("room_state", compact(makePublicRoomState({ roundRevision: 8 })));
+      await join;
+    });
+    expect(socket.emitWithAck).toHaveBeenCalledWith(
+      "join_room",
+      expect.objectContaining({ compactRoomState: true })
+    );
+    expect(result.current.roomState).toMatchObject({ sessionRounds: [], roundRevision: 8 });
+    expect(result.current.joined).toBe(true);
+  });
+
+  it("retains completed attempts across compact updates and replaces them on re-open", () => {
+    const socket = createSocketMock();
+    const { result } = renderRoom(socket);
+    const state = makePublicRoomState({ sessionRevision: 1 });
+    state.sessionRounds.push({
+      roundNumber: 1,
+      attemptNumber: 1,
+      storyLabel: "Estimate",
+      revealedAt: 1000,
+      deck: state.deck,
+      participants: [],
+      stats: {
+        totalVotes: 0,
+        arithmeticMean: null,
+        numericAverage: null,
+        distribution: {},
+        consensus: false,
+        mostCommon: null,
+      },
+    });
+    act(() => socket.receive("room_state", state));
+    act(() => socket.receive("room_state", compact({ ...state, roundRevision: 9 })));
+    expect(result.current.roomState?.sessionRounds).toBe(state.sessionRounds);
+    act(() => socket.receive("room_state", makePublicRoomState({ sessionRevision: 2 })));
+    expect(result.current.roomState?.sessionRounds).toEqual([]);
+    expect(socket.disconnect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { id: "ROOM02" },
+    { sessionRevision: 9 },
+    { me: { ...makePublicRoomState().me, participantId: "another" } },
+  ])("requests a fresh baseline instead of merging mismatched reports %j", (change) => {
+    const socket = createSocketMock();
+    const { result } = renderRoom(socket);
+    const before = result.current.roomState;
+    act(() => socket.receive("room_state", compact(makePublicRoomState(change))));
+    expect(socket.disconnect).toHaveBeenCalledOnce();
+    expect(socket.connect).toHaveBeenCalledOnce();
+    expect(result.current.roomState).toBe(before);
+  });
+
   it("sends participant changes and scopes deck changes to the active round revision", async () => {
     const socket = createSocketMock();
     const { result } = renderRoom(socket);

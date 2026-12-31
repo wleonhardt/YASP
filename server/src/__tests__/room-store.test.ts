@@ -37,6 +37,7 @@ function makeRoom(id: string, overrides: Partial<Room> = {}): Room {
     previousModeratorId: null,
     participants: new Map([["s1", makeParticipant()]]),
     votes: new Map(),
+    sessionRevision: 0,
     sessionRounds: [],
     arcade: { roundScores: {}, sessionTotals: {} },
     ...overrides,

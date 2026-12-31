@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import type {
   PublicRoomState,
+  RoomStateEvent,
+  CreateRoomInput,
+  JoinRoomInput,
   ChangeNameInput,
   ChangeRoleInput,
   AckResult,
@@ -21,28 +24,62 @@ function noReply(): AckResult<never> {
   return { ok: false, error: { code: "ACK_TIMEOUT", message: i18n.t("room.noReply") } };
 }
 
+// Socket.IO orders packets, but a broadcast can run before the Promise
+// continuation for the preceding acknowledgement. Keep only the newest view.
+type Entry = { latest?: RoomStateEvent };
+
+function restoreReport(update: RoomStateEvent, baseline?: RoomStateEvent | null): PublicRoomState | null {
+  if (update.sessionRounds !== undefined) return { ...update, sessionRounds: update.sessionRounds };
+  if (
+    !baseline?.sessionRounds ||
+    update.id !== baseline.id ||
+    update.me.participantId !== baseline.me.participantId ||
+    update.me.sessionId !== baseline.me.sessionId ||
+    update.sessionRevision !== baseline.sessionRevision
+  )
+    return null;
+  return { ...update, sessionRounds: baseline.sessionRounds };
+}
+
 export function useRoom(socket: Socket, sessionId: string) {
   const [roomState, setRoomState] = useState<PublicRoomState | null>(null);
   const [error, setError] = useState<ServerErrorEvent | null>(null);
   const [sessionReplaced, setSessionReplaced] = useState(false);
   const [joinedSocketId, setJoinedSocketId] = useState<string>();
   const [joiningSocketId, setJoiningSocketId] = useState<string>();
-  const joinAttempt = useRef(0);
-  const stateSequence = useRef(0);
+  const entry = useRef<Entry | null>(null);
+  const latest = useRef<PublicRoomState | null>(null);
   /** The last mini-game score the server has not confirmed. */
   const unsavedScore = useRef<SubmitArcadeScoreInput | null>(null);
 
-  useEffect(() => {
-    const onRoomState = (state: PublicRoomState) => {
-      stateSequence.current += 1;
+  const acceptState = useCallback(
+    (state: PublicRoomState) => {
+      latest.current = state;
       setRoomState(state);
       setJoinedSocketId(socket.id);
       setError(null);
+    },
+    [socket]
+  );
+
+  useEffect(() => {
+    const onRoomState = (update: RoomStateEvent) => {
+      if (entry.current) {
+        entry.current.latest = restoreReport(update, entry.current.latest) ?? update;
+        return;
+      }
+      const state = restoreReport(update, latest.current);
+      if (!state) {
+        // No matching baseline. Rejoin for a full snapshot, never guess the report.
+        socket.disconnect().connect();
+        return;
+      }
+      acceptState(state);
     };
 
     const onServerError = (err: ServerErrorEvent) => {
       if (err.code === "SESSION_REPLACED") {
-        joinAttempt.current += 1;
+        entry.current = null;
         setJoiningSocketId(undefined);
         setSessionReplaced(true);
       }
@@ -52,19 +89,19 @@ export function useRoom(socket: Socket, sessionId: string) {
     const onDisconnect = () => {
       setJoinedSocketId(undefined);
       setJoiningSocketId(undefined);
-      joinAttempt.current += 1;
+      entry.current = null;
     };
     socket.on("disconnect", onDisconnect);
     socket.on("room_state", onRoomState);
     socket.on("server_error", onServerError);
 
     return () => {
-      joinAttempt.current += 1;
+      entry.current = null;
       socket.off("disconnect", onDisconnect);
       socket.off("room_state", onRoomState);
       socket.off("server_error", onServerError);
     };
-  }, [socket]);
+  }, [socket, acceptState]);
 
   const surfaceAckError = useCallback(<T>(result: AckResult<T>): AckResult<T> => {
     if (!result.ok) {
@@ -94,22 +131,6 @@ export function useRoom(socket: Socket, sessionId: string) {
     [socket, surfaceAckError]
   );
 
-  const createRoom = useCallback(
-    async (
-      displayName: string,
-      role: ParticipantRole,
-      deck?: DeckInput
-    ): Promise<AckResult<CreateRoomOutput>> => {
-      return emitAck<CreateRoomOutput>("create_room", {
-        sessionId,
-        displayName,
-        requestedRole: role,
-        deck,
-      });
-    },
-    [emitAck, sessionId]
-  );
-
   /** Fails quietly: a lost mini-game score is not worth an error banner. */
   const sendUnsavedScore = useCallback(() => {
     const input = unsavedScore.current;
@@ -122,38 +143,57 @@ export function useRoom(socket: Socket, sessionId: string) {
     }
   }, [socket]);
 
-  const joinRoom = useCallback(
-    async (
-      roomId: string,
-      displayName: string,
-      role: ParticipantRole
-    ): Promise<AckResult<JoinRoomOutput>> => {
-      const attempt = ++joinAttempt.current;
-      const before = stateSequence.current;
+  const enterRoom = useCallback(
+    async <T extends JoinRoomOutput>(
+      event: "join_room" | "create_room",
+      input: JoinRoomInput | CreateRoomInput
+    ): Promise<AckResult<T>> => {
+      const attempt: Entry = {};
+      entry.current = attempt;
       setJoiningSocketId(socket.id);
       setError(null);
-      try {
-        const result = await emitAck<JoinRoomOutput>("join_room", {
-          roomId,
-          sessionId,
-          displayName,
-          requestedRole: role,
-        });
-        if (attempt !== joinAttempt.current) return noReply();
-        if (result.ok) {
-          // A broadcast can arrive in the same event loop turn as the ack.
-          if (before === stateSequence.current) setRoomState(result.data.state);
-          setJoinedSocketId(socket.id);
-          setSessionReplaced(false);
-          setError(null);
-          sendUnsavedScore();
-        }
-        return result;
-      } finally {
-        if (attempt === joinAttempt.current) setJoiningSocketId(undefined);
+      const result = await emitAck<T>(event, input);
+      if (entry.current !== attempt) return noReply();
+      entry.current = null;
+      setJoiningSocketId(undefined);
+      if (!result.ok) return result;
+
+      const baseline = result.data.state;
+      const state = attempt.latest ? restoreReport(attempt.latest, baseline) : baseline;
+      if (!state) {
+        socket.disconnect().connect();
+        return noReply();
       }
+      acceptState(state);
+      setSessionReplaced(false);
+      if (unsavedScore.current?.roomId === state.id) sendUnsavedScore();
+      return result;
     },
-    [emitAck, sendUnsavedScore, sessionId, socket]
+    [acceptState, emitAck, sendUnsavedScore, socket]
+  );
+
+  const createRoom = useCallback(
+    (displayName: string, role: ParticipantRole, deck?: DeckInput) =>
+      enterRoom<CreateRoomOutput>("create_room", {
+        sessionId,
+        displayName,
+        requestedRole: role,
+        deck,
+        compactRoomState: true,
+      }),
+    [enterRoom, sessionId]
+  );
+
+  const joinRoom = useCallback(
+    (roomId: string, displayName: string, role: ParticipantRole) =>
+      enterRoom<JoinRoomOutput>("join_room", {
+        roomId,
+        sessionId,
+        displayName,
+        requestedRole: role,
+        compactRoomState: true,
+      }),
+    [enterRoom, sessionId]
   );
 
   const leaveRoom = useCallback(

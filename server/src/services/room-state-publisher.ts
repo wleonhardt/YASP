@@ -1,6 +1,6 @@
 import type { RoomId, SocketId } from "@yasp/shared";
 import type { Server as SocketServer } from "socket.io";
-import { serializeRoom } from "../transport/serializers.js";
+import { publishRoomUpdates } from "../transport/room-updates.js";
 import type { RoomStore } from "./room-store.js";
 
 /**
@@ -25,11 +25,7 @@ export class SocketRoomStatePublisher implements RoomStatePublisher {
     const room = this.rooms.get(roomId);
     if (!room) return;
 
-    for (const participant of room.participants.values()) {
-      if (participant.connected && participant.socketId) {
-        this.io.to(participant.socketId).emit("room_state", serializeRoom(room, participant.sessionId));
-      }
-    }
+    publishRoomUpdates(this.io, room);
   }
 
   notifySessionReplaced(socketId: SocketId): void {

@@ -130,6 +130,7 @@ function appendSessionRoundSnapshot(room: Room): void {
     stats,
   };
   room.sessionRounds.push(snapshot);
+  room.sessionRevision += 1;
 }
 
 function revealRoomWithSnapshot(room: Room): void {
@@ -243,6 +244,7 @@ export class RoomService {
       previousModeratorId: null,
       participants: new Map([[sessionId, participant]]),
       votes: new Map(),
+      sessionRevision: 0,
       sessionRounds: [],
       arcade: { roundScores: {}, sessionTotals: {} },
     };
@@ -560,6 +562,7 @@ export class RoomService {
     room.revealed = false;
     if (room.sessionRounds.at(-1)?.roundNumber === room.roundNumber) {
       room.sessionRounds.pop();
+      room.sessionRevision += 1;
     }
 
     touchRoom(room);

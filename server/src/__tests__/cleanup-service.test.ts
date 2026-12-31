@@ -11,10 +11,6 @@ let store: RoomStore;
 let roomService: RoomService;
 let timerScheduler: RoomTimerScheduler;
 let emit: ReturnType<typeof vi.fn>;
-// Structural shape of the io.to(...) mock. Avoid vi.fn generics here:
-// their signature differs between vitest v2 (<TArgs, TReturn>) and v3
-// (<TFn>), so a plain callable type stays compatible with both majors.
-let io: { to: (...args: unknown[]) => { emit: typeof emit } };
 let cleanupService: CleanupService;
 
 beforeEach(() => {
@@ -22,9 +18,7 @@ beforeEach(() => {
   roomService = new RoomService(store);
   timerScheduler = new InMemoryRoomTimerScheduler();
   emit = vi.fn();
-  io = {
-    to: vi.fn(() => ({ emit })),
-  };
+  const io = { sockets: { sockets: new Map([["sock-1", { emit }]]) } };
   const roomStatePublisher = new SocketRoomStatePublisher(io as never, store);
   cleanupService = new CleanupService(store, timerScheduler, roomStatePublisher);
 });

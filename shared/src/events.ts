@@ -23,6 +23,8 @@ export type CreateRoomInput = {
   sessionId: SessionId;
   displayName: string;
   requestedRole: ParticipantRole;
+  /** Opt into room updates that omit unchanged completed estimates. */
+  compactRoomState?: true;
   deck?: DeckInput;
 };
 
@@ -36,6 +38,8 @@ export type JoinRoomInput = {
   sessionId: SessionId;
   displayName: string;
   requestedRole: ParticipantRole;
+  /** Opt into room updates that omit unchanged completed estimates. */
+  compactRoomState?: true;
 };
 
 export type JoinRoomOutput = {
@@ -157,7 +161,11 @@ export type PingInput = {
 
 // --- Server to client ---
 
-export type RoomStateEvent = PublicRoomState;
+/** Without sessionRounds, reuse only the same room, participant and sessionRevision.
+ * An explicit empty list replaces earlier estimates. Entry acknowledgements are always full. */
+export type RoomStateEvent = Omit<PublicRoomState, "sessionRounds"> & {
+  sessionRounds?: PublicRoomState["sessionRounds"];
+};
 
 export type PongEvent = {
   clientTs: number;
