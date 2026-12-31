@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AckResult } from "@yasp/shared";
 import type { Socket } from "socket.io-client";
+import { makePublicRoomState } from "../test/roomState";
 import { useRoom } from "./useRoom";
 
 type Listener = (...args: unknown[]) => void;
@@ -18,6 +19,7 @@ function createSocketMock(): Socket {
     on: vi.fn((event: string, listener: Listener) => {
       const current = listeners.get(event) ?? new Set<Listener>();
       current.add(listener);
+      if (event === "room_state") listener(makePublicRoomState({ roundRevision: 7 }));
       listeners.set(event, current);
       return socket;
     }),
@@ -113,6 +115,7 @@ describe("useRoom", () => {
     expect(socket.emit).toHaveBeenCalledWith(
       "reopen_voting",
       {
+        roundRevision: 7,
         roomId: "ROOM01",
       },
       expect.any(Function)
@@ -129,12 +132,12 @@ describe("useRoom", () => {
       await result.current.addStoryAgendaItems("ROOM01", ["Discount code", "Guest checkout"]);
       await result.current.moveStoryAgendaItem("ROOM01", "story-2", "up");
       await result.current.removeStoryAgendaItem("ROOM01", "story-1");
-      await result.current.startNextStory("ROOM01");
+      await result.current.startNextStory("ROOM01", "story-2");
     });
 
     expect(socket.emit).toHaveBeenCalledWith(
       "update_story_label",
-      { roomId: "ROOM01", label: "Checkout total" },
+      { roomId: "ROOM01", label: "Checkout total", roundRevision: 7 },
       expect.any(Function)
     );
     expect(socket.emit).toHaveBeenCalledWith(
@@ -152,6 +155,10 @@ describe("useRoom", () => {
       { roomId: "ROOM01", itemId: "story-1" },
       expect.any(Function)
     );
-    expect(socket.emit).toHaveBeenCalledWith("start_next_story", { roomId: "ROOM01" }, expect.any(Function));
+    expect(socket.emit).toHaveBeenCalledWith(
+      "start_next_story",
+      { roomId: "ROOM01", roundRevision: 7, itemId: "story-2" },
+      expect.any(Function)
+    );
   });
 });

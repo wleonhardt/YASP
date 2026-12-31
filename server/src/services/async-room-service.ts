@@ -6,7 +6,6 @@ import type {
   RoomSettings,
   SessionId,
   SocketId,
-  VoteValue,
 } from "@yasp/shared";
 import type { Room } from "../domain/types.js";
 import { InMemoryRoomStore } from "./room-store.js";
@@ -101,8 +100,8 @@ export class AsyncRoomService {
     return this.withRoom(roomId, (service) => service.disconnectParticipant(roomId, sessionId));
   }
 
-  castVote(roomId: RoomId, sessionId: SessionId, value: VoteValue): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.castVote(roomId, sessionId, value));
+  runForRound(...args: Parameters<RoomService["runForRound"]>): Promise<AckResult<{ room: Room }>> {
+    return this.withRoom(args[0].roomId, (service) => service.runForRound(...args));
   }
 
   submitArcadeScore(
@@ -116,32 +115,8 @@ export class AsyncRoomService {
     );
   }
 
-  clearVote(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.clearVote(roomId, sessionId));
-  }
-
-  revealVotes(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.revealVotes(roomId, sessionId));
-  }
-
   autoRevealIfReady(roomId: RoomId, revision: number): Promise<AckResult<{ room: Room; changed: boolean }>> {
     return this.withRoom(roomId, (service) => service.autoRevealIfReady(roomId, revision));
-  }
-
-  resetRound(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.resetRound(roomId, sessionId));
-  }
-
-  reopenVoting(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.reopenVoting(roomId, sessionId));
-  }
-
-  nextRound(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.nextRound(roomId, sessionId));
-  }
-
-  updateStoryLabel(roomId: RoomId, sessionId: SessionId, label: string): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.updateStoryLabel(roomId, sessionId, label));
   }
 
   addStoryAgendaItems(
@@ -171,10 +146,6 @@ export class AsyncRoomService {
     );
   }
 
-  startNextStory(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.startNextStory(roomId, sessionId));
-  }
-
   transferModerator(
     roomId: RoomId,
     sessionId: SessionId,
@@ -185,32 +156,8 @@ export class AsyncRoomService {
     );
   }
 
-  setTimerDuration(
-    roomId: RoomId,
-    sessionId: SessionId,
-    durationSeconds: number
-  ): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.setTimerDuration(roomId, sessionId, durationSeconds));
-  }
-
-  startTimer(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.startTimer(roomId, sessionId));
-  }
-
-  pauseTimer(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.pauseTimer(roomId, sessionId));
-  }
-
-  resetTimer(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.resetTimer(roomId, sessionId));
-  }
-
   completeTimer(roomId: RoomId, revision: number, endsAt: number): Promise<AckResult<{ room: Room }>> {
     return this.withRoom(roomId, (service) => service.completeTimer(roomId, revision, endsAt));
-  }
-
-  honkTimer(roomId: RoomId, sessionId: SessionId): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.honkTimer(roomId, sessionId));
   }
 
   changeName(roomId: RoomId, sessionId: SessionId, name: string): Promise<AckResult<{ room: Room }>> {
@@ -223,10 +170,6 @@ export class AsyncRoomService {
     role: ParticipantRole
   ): Promise<AckResult<{ room: Room }>> {
     return this.withRoom(roomId, (service) => service.changeRole(roomId, sessionId, role));
-  }
-
-  changeDeck(roomId: RoomId, sessionId: SessionId, deckInput: DeckInput): Promise<AckResult<{ room: Room }>> {
-    return this.withRoom(roomId, (service) => service.changeDeck(roomId, sessionId, deckInput));
   }
 
   updateSettings(

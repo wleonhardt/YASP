@@ -427,7 +427,8 @@ export function RoomPage() {
     showToast("error", error.message);
   }, [error, showToast]);
 
-  const actionsDisabled = sessionReplaced;
+  const [advancing, setAdvancing] = useState(false);
+  const actionsDisabled = sessionReplaced || advancing;
 
   const handleRejoin = useCallback(async () => {
     if (!roomId || connection.status !== "connected") {
@@ -536,9 +537,11 @@ export function RoomPage() {
       return;
     }
 
-    const result = await nextRound(roomId);
-    if (result.ok) {
-      setSelectedCard(null);
+    setAdvancing(true);
+    try {
+      await nextRound(roomId);
+    } finally {
+      setAdvancing(false);
     }
   }, [actionsDisabled, nextRound, roomId]);
 
@@ -590,17 +593,17 @@ export function RoomPage() {
     [actionsDisabled, moveStoryAgendaItem, roomId]
   );
 
+  const nextStoryId = roomState?.storyQueue[0]?.id;
   const handleStartNextStory = useCallback(async () => {
-    if (!roomId || actionsDisabled) {
-      return false;
+    if (!roomId || actionsDisabled || !nextStoryId) return false;
+    setAdvancing(true);
+    try {
+      const result = await startNextStory(roomId, nextStoryId);
+      return result.ok;
+    } finally {
+      setAdvancing(false);
     }
-
-    const result = await startNextStory(roomId);
-    if (result.ok) {
-      setSelectedCard(null);
-    }
-    return result.ok;
-  }, [actionsDisabled, roomId, startNextStory]);
+  }, [actionsDisabled, roomId, startNextStory, nextStoryId]);
 
   const handleTransferModerator = useCallback(
     async (targetParticipantId: string) => {

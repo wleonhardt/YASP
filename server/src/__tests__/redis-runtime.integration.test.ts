@@ -259,6 +259,7 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     expect(replacementState.me.connected).toBe(true);
 
     const staleVoteAck = await emitAck(originalSocket, "cast_vote", {
+      roundRevision: createAck.data.state.roundRevision,
       roomId,
       value: "5",
     });
@@ -273,6 +274,7 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
       "replacement cast room_state"
     );
     const activeVoteAck = await emitAck(replacementSocket, "cast_vote", {
+      roundRevision: replacementState.roundRevision,
       roomId,
       value: "5",
     });
@@ -314,6 +316,7 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
 
     const storyStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "story label");
     const storyAck = await emitAck(alice, "update_story_label", {
+      roundRevision: joinAck.data.state.roundRevision,
       roomId,
       label: "Checkout total",
     });
@@ -331,7 +334,11 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     expect((await agendaStatePromise).storyQueue.map((item) => item.label)).toEqual(["Discount code"]);
 
     const aliceVoteStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "alice cast room_state");
-    const aliceVoteAck = await emitAck(alice, "cast_vote", { roomId, value: "5" });
+    const aliceVoteAck = await emitAck(alice, "cast_vote", {
+      roundRevision: joinAck.data.state.roundRevision,
+      roomId,
+      value: "5",
+    });
     expect(aliceVoteAck.ok).toBe(true);
     if (!aliceVoteAck.ok) return;
     expect(
@@ -339,13 +346,20 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     ).toBe(true);
 
     const bobVoteStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "bob cast room_state");
-    const bobVoteAck = await emitAck(bob, "cast_vote", { roomId, value: "8" });
+    const bobVoteAck = await emitAck(bob, "cast_vote", {
+      roundRevision: joinAck.data.state.roundRevision,
+      roomId,
+      value: "8",
+    });
     expect(bobVoteAck.ok).toBe(true);
     if (!bobVoteAck.ok) return;
     expect((await bobVoteStatePromise).participants.every((participant) => participant.hasVoted)).toBe(true);
 
     const revealStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "reveal room_state");
-    const revealAck = await emitAck(alice, "reveal_votes", { roomId });
+    const revealAck = await emitAck(alice, "reveal_votes", {
+      roundRevision: joinAck.data.state.roundRevision,
+      roomId,
+    });
     expect(revealAck.ok).toBe(true);
     if (!revealAck.ok) return;
     const revealedState = await revealStatePromise;
@@ -360,7 +374,10 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
 
     const aliceReopenStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "reopen alice");
     const bobReopenStatePromise = waitForEvent<PublicRoomState>(bob, "room_state", "reopen bob");
-    const reopenAck = await emitAck(alice, "reopen_voting", { roomId });
+    const reopenAck = await emitAck(alice, "reopen_voting", {
+      roundRevision: revealedState.roundRevision,
+      roomId,
+    });
     expect(reopenAck.ok).toBe(true);
     if (!reopenAck.ok) return;
     const [aliceReopenedState, bobReopenedState] = await Promise.all([
@@ -374,13 +391,16 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     expect(aliceReopenedState.sessionRounds).toHaveLength(0);
 
     const rerevealStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "rereveal room_state");
-    const rerevealAck = await emitAck(alice, "reveal_votes", { roomId });
+    const rerevealAck = await emitAck(alice, "reveal_votes", {
+      roundRevision: aliceReopenedState.roundRevision,
+      roomId,
+    });
     expect(rerevealAck.ok).toBe(true);
     if (!rerevealAck.ok) return;
-    await rerevealStatePromise;
+    const rerevealed = await rerevealStatePromise;
 
     const resetStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "reset room_state");
-    const resetAck = await emitAck(alice, "reset_round", { roomId });
+    const resetAck = await emitAck(alice, "reset_round", { roundRevision: rerevealed.roundRevision, roomId });
     expect(resetAck.ok).toBe(true);
     if (!resetAck.ok) return;
     const resetState = await resetStatePromise;
@@ -393,25 +413,39 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
       "room_state",
       "second alice cast"
     );
-    const secondAliceVoteAck = await emitAck(alice, "cast_vote", { roomId, value: "13" });
+    const secondAliceVoteAck = await emitAck(alice, "cast_vote", {
+      roundRevision: resetState.roundRevision,
+      roomId,
+      value: "13",
+    });
     expect(secondAliceVoteAck.ok).toBe(true);
     if (!secondAliceVoteAck.ok) return;
     await secondAliceVoteStatePromise;
 
     const secondBobVoteStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "second bob cast");
-    const secondBobVoteAck = await emitAck(bob, "cast_vote", { roomId, value: "21" });
+    const secondBobVoteAck = await emitAck(bob, "cast_vote", {
+      roundRevision: resetState.roundRevision,
+      roomId,
+      value: "21",
+    });
     expect(secondBobVoteAck.ok).toBe(true);
     if (!secondBobVoteAck.ok) return;
     await secondBobVoteStatePromise;
 
     const secondRevealStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "second reveal");
-    const secondRevealAck = await emitAck(alice, "reveal_votes", { roomId });
+    const secondRevealAck = await emitAck(alice, "reveal_votes", {
+      roundRevision: resetState.roundRevision,
+      roomId,
+    });
     expect(secondRevealAck.ok).toBe(true);
     if (!secondRevealAck.ok) return;
-    await secondRevealStatePromise;
+    const secondReveal = await secondRevealStatePromise;
 
     const nextRoundStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "next round");
-    const nextRoundAck = await emitAck(alice, "next_round", { roomId });
+    const nextRoundAck = await emitAck(alice, "next_round", {
+      roundRevision: secondReveal.roundRevision,
+      roomId,
+    });
     expect(nextRoundAck.ok).toBe(true);
     if (!nextRoundAck.ok) return;
     const nextRoundState = await nextRoundStatePromise;
@@ -422,13 +456,24 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     expect(nextRoundState.votes).toBeNull();
 
     const startNextStoryStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "start next story");
-    const startNextStoryAck = await emitAck(alice, "start_next_story", { roomId });
+    const startNextStoryAck = await emitAck(alice, "start_next_story", {
+      roundRevision: nextRoundState.roundRevision,
+      itemId: nextRoundState.storyQueue[0].id,
+      roomId,
+    });
     expect(startNextStoryAck.ok).toBe(true);
     if (!startNextStoryAck.ok) return;
     const startNextStoryState = await startNextStoryStatePromise;
     expect(startNextStoryState.roundNumber).toBe(3);
     expect(startNextStoryState.currentStoryLabel).toBe("Discount code");
     expect(startNextStoryState.storyQueue).toHaveLength(0);
+    for (const payload of [
+      { roomId, value: "8" },
+      { roomId, value: "8", roundRevision: nextRoundState.roundRevision },
+    ]) {
+      const late = await emitAck(bob, "cast_vote", payload);
+      expect(late).toMatchObject({ ok: false, error: { code: "STALE_ROUND" } });
+    }
   });
 
   it("supports moderator transfer and moves moderator-only permissions immediately", async () => {
@@ -475,13 +520,19 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
       transferredState.participants.find((participant) => participant.id === bobParticipantId)?.isModerator
     ).toBe(true);
 
-    const oldModeratorReveal = await emitAck(alice, "reveal_votes", { roomId });
+    const oldModeratorReveal = await emitAck(alice, "reveal_votes", {
+      roundRevision: transferredState.roundRevision,
+      roomId,
+    });
     expect(oldModeratorReveal.ok).toBe(false);
     if (oldModeratorReveal.ok) return;
     expect(oldModeratorReveal.error.code).toBe("NOT_ALLOWED");
 
     const newModeratorStatePromise = waitForEvent<PublicRoomState>(bob, "room_state", "new moderator reveal");
-    const newModeratorReveal = await emitAck(bob, "reveal_votes", { roomId });
+    const newModeratorReveal = await emitAck(bob, "reveal_votes", {
+      roundRevision: transferredState.roundRevision,
+      roomId,
+    });
     expect(newModeratorReveal.ok).toBe(true);
     if (!newModeratorReveal.ok) return;
     await newModeratorStatePromise;
@@ -585,7 +636,11 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     await Promise.all([aliceJoinStatePromise, bobJoinStatePromise]);
 
     const bobVoteStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "bob vote room_state");
-    const bobVoteAck = await emitAck(bob, "cast_vote", { roomId, value: "8" });
+    const bobVoteAck = await emitAck(bob, "cast_vote", {
+      roundRevision: joinAck.data.state.roundRevision,
+      roomId,
+      value: "8",
+    });
     expect(bobVoteAck.ok).toBe(true);
     if (!bobVoteAck.ok) return;
     await bobVoteStatePromise;

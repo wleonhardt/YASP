@@ -7,6 +7,7 @@ import {
   type DeckInput,
   type ParticipantRole,
   type RoomId,
+  type RoundInput,
   type RoomSettings,
   type ServerErrorEvent,
   type SessionId,
@@ -400,6 +401,24 @@ export class RoomService {
     return success({ room });
   }
 
+  /** The async adapter runs this check and the synchronous mutation in one queue entry. */
+  runForRound(
+    input: RoundInput,
+    sessionId: SessionId,
+    socketId: SocketId,
+    action: (service: RoomService) => AckResult<{ room: Room }>
+  ): AckResult<{ room: Room }> {
+    const room = this.store.get(input.roomId);
+    if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
+    if (room.participants.get(sessionId)?.socketId !== socketId) {
+      return fail({ code: "SESSION_REPLACED", message: "This tab is no longer active" });
+    }
+    if (input.roundRevision !== room.roundRevision) {
+      return fail({ code: "STALE_ROUND", message: "The round has changed" });
+    }
+    return action(this);
+  }
+
   castVote(roomId: RoomId, sessionId: string, value: VoteValue): AckResult<{ room: Room }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
@@ -656,7 +675,7 @@ export class RoomService {
     return success({ room });
   }
 
-  startNextStory(roomId: RoomId, sessionId: string): AckResult<{ room: Room }> {
+  startNextStory(roomId: RoomId, sessionId: string, itemId: string): AckResult<{ room: Room }> {
     const room = this.store.get(roomId);
     if (!room) return fail({ code: "ROOM_NOT_FOUND", message: "Room not found" });
     const participant = findParticipantBySessionId(room, sessionId);
@@ -670,6 +689,9 @@ export class RoomService {
       return fail({ code: "INVALID_STORY", message: "Agenda is empty" });
     }
 
+    if (itemId !== nextStory.id) {
+      return fail({ code: "STALE_ROUND", message: "The next story has changed" });
+    }
     resetRoundState(room);
     bankArcadeScores(room);
     room.roundNumber += 1;

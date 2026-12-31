@@ -6,6 +6,7 @@ import type {
   ServerErrorEvent,
   ParticipantRole,
   RoomSettings,
+  RoundCommands,
   SubmitArcadeScoreInput,
 } from "@yasp/shared";
 import type { CreateRoomOutput, JoinRoomOutput, DeckInput } from "@yasp/shared";
@@ -117,53 +118,70 @@ export function useRoom(socket: Socket, sessionId: string) {
     [emitAck]
   );
 
+  const roundRevision = roomState?.roundRevision;
+  const emitRoundAck = useCallback(
+    <K extends keyof RoundCommands>(
+      event: K,
+      input: Omit<RoundCommands[K], "roundRevision">
+    ): Promise<AckResult> => {
+      if (roundRevision === undefined) {
+        return Promise.resolve({
+          ok: false,
+          error: { code: "STALE_ROUND", message: "Waiting for room state" },
+        });
+      }
+      return emitAck(event, { ...input, roundRevision });
+    },
+    [emitAck, roundRevision]
+  );
+
   const castVote = useCallback(
     async (roomId: string, value: string): Promise<AckResult> => {
-      return emitAck("cast_vote", { roomId, value });
+      return emitRoundAck("cast_vote", { roomId, value });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const clearVote = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("clear_vote", { roomId });
+      return emitRoundAck("clear_vote", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const revealVotes = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("reveal_votes", { roomId });
+      return emitRoundAck("reveal_votes", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const resetRound = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("reset_round", { roomId });
+      return emitRoundAck("reset_round", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const reopenVoting = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("reopen_voting", { roomId });
+      return emitRoundAck("reopen_voting", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const nextRound = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("next_round", { roomId });
+      return emitRoundAck("next_round", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const updateStoryLabel = useCallback(
     async (roomId: string, label: string): Promise<AckResult> => {
-      return emitAck("update_story_label", { roomId, label });
+      return emitRoundAck("update_story_label", { roomId, label });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const addStoryAgendaItems = useCallback(
@@ -188,10 +206,10 @@ export function useRoom(socket: Socket, sessionId: string) {
   );
 
   const startNextStory = useCallback(
-    async (roomId: string): Promise<AckResult> => {
-      return emitAck("start_next_story", { roomId });
+    async (roomId: string, itemId: string): Promise<AckResult> => {
+      return emitRoundAck("start_next_story", { roomId, itemId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const transferModerator = useCallback(
@@ -203,37 +221,37 @@ export function useRoom(socket: Socket, sessionId: string) {
 
   const setTimerDuration = useCallback(
     async (roomId: string, durationSeconds: number): Promise<AckResult> => {
-      return emitAck("set_timer_duration", { roomId, durationSeconds });
+      return emitRoundAck("set_timer_duration", { roomId, durationSeconds });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const startTimer = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("start_timer", { roomId });
+      return emitRoundAck("start_timer", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const pauseTimer = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("pause_timer", { roomId });
+      return emitRoundAck("pause_timer", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const resetTimer = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("reset_timer", { roomId });
+      return emitRoundAck("reset_timer", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   const honkTimer = useCallback(
     async (roomId: string): Promise<AckResult> => {
-      return emitAck("honk_timer", { roomId });
+      return emitRoundAck("honk_timer", { roomId });
     },
-    [emitAck]
+    [emitRoundAck]
   );
 
   /** Sent without an ack: a rejected score, such as one for a round that has moved on, is not an error worth showing. */

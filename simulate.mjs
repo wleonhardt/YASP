@@ -11,7 +11,10 @@ function connect(name) {
   return new Promise((resolve) => {
     const socket = io(URL, { transports: ["websocket"] });
     socket.on("connect", () => resolve(socket));
-    socket.sessionId = `session-${name.toLowerCase().replace(/\s/g, "-")}`;
+    socket.sessionId = crypto.randomUUID();
+    socket.on("room_state", (state) => {
+      socket.roundRevision = state.roundRevision;
+    });
     socket.displayName = name;
     socket.on("server_error", (err) => {
       console.log(`  [${name}] SERVER ERROR: ${err.code} — ${err.message}`);
@@ -21,7 +24,10 @@ function connect(name) {
 
 function emit(socket, event, data) {
   return new Promise((resolve) => {
-    socket.emit(event, data, (res) => resolve(res));
+    const input = ["cast_vote", "reveal_votes", "next_round", "reset_round"].includes(event)
+      ? { ...data, roundRevision: socket.roundRevision }
+      : data;
+    socket.emit(event, input, (res) => resolve(res));
   });
 }
 

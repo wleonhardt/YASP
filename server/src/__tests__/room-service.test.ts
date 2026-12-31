@@ -649,7 +649,7 @@ describe("RoomService story agenda", () => {
     ]);
 
     service.castVote(roomId, "s1", "8");
-    const started = service.startNextStory(roomId, "s1");
+    const started = service.startNextStory(roomId, "s1", removed.data.room.storyQueue[0].id);
     expect(started.ok).toBe(true);
     if (!started.ok) return;
     expect(started.data.room.roundNumber).toBe(2);
@@ -683,10 +683,36 @@ describe("RoomService story agenda", () => {
     expect(tooLong.ok).toBe(false);
     if (!tooLong.ok) expect(tooLong.error.code).toBe("INVALID_STORY");
 
-    const emptyStart = service.startNextStory(roomId, "s1");
+    const emptyStart = service.startNextStory(roomId, "s1", "missing");
     expect(emptyStart.ok).toBe(false);
     if (!emptyStart.ok) expect(emptyStart.error.code).toBe("INVALID_STORY");
   });
+});
+
+it("rejects a changed agenda head, duplicate advances and votes from an obsolete view", () => {
+  const created = service.createRoom("a", "s", "Alice", "voter");
+  if (!created.ok) throw new Error(created.error.message);
+  const { room } = created.data;
+  const id = room.id;
+  expect(service.addStoryAgendaItems(id, "a", ["One", "Two"]).ok).toBe(true);
+  const [first, second] = room.storyQueue;
+  const input = { roomId: id, roundRevision: room.roundRevision };
+  const advance = () =>
+    service.runForRound(input, "a", "s", (current) => current.startNextStory(id, "a", first.id));
+  const stale = { ok: false, error: { code: "STALE_ROUND" } };
+  expect(service.moveStoryAgendaItem(id, "a", second.id, "up").ok).toBe(true);
+  expect(advance()).toMatchObject(stale);
+  expect(service.moveStoryAgendaItem(id, "a", first.id, "up").ok).toBe(true);
+  expect(advance().ok).toBe(true);
+  expect(advance()).toMatchObject(stale);
+  expect(room.currentStoryLabel).toBe("One");
+  expect(room.storyQueue).toEqual([second]);
+  const vote = (current: RoomService) => current.castVote(id, "a", "5");
+  expect(service.runForRound(input, "a", "s", vote)).toMatchObject(stale);
+  const sameRound = { roomId: id, roundRevision: room.roundRevision };
+  expect(service.resetRound(id, "a").ok).toBe(true);
+  expect(service.runForRound(sameRound, "a", "s", vote)).toMatchObject(stale);
+  expect(room.votes.size).toBe(0);
 });
 
 describe("RoomService.transferModerator", () => {
@@ -1064,7 +1090,7 @@ describe("RoomService timer controls", () => {
     if (action === "advance") expect(service.nextRound(id, "s1").ok).toBe(true);
     if (action === "story") {
       expect(service.addStoryAgendaItems(id, "s1", ["New story"]).ok).toBe(true);
-      expect(service.startNextStory(id, "s1").ok).toBe(true);
+      expect(service.startNextStory(id, "s1", room.storyQueue[0].id).ok).toBe(true);
     }
     if (action === "reopen") expect(service.reopenVoting(id, "s1").ok).toBe(true);
     if (action === "reset") expect(service.resetRound(id, "s1").ok).toBe(true);

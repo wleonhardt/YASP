@@ -16,6 +16,13 @@ export const MAX_ROOM_TITLE_LENGTH = 60;
 export const MAX_STORY_LABEL_LENGTH = 120;
 export const MAX_STORY_QUEUE_ITEMS = 30;
 
+export function validateRoundRevision(revision: unknown): ValidationResult {
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) {
+    return { valid: false, error: { code: "STALE_ROUND", message: "Reload to get the current round" } };
+  }
+  return { valid: true };
+}
+
 export function validateName(name: unknown): ValidationResult {
   if (typeof name !== "string") {
     return { valid: false, error: { code: "INVALID_NAME", message: "Name must be a string" } };
