@@ -55,6 +55,16 @@ describe("getRoomShortcutAction", () => {
     expect(getRoomShortcutAction(makeEvent({ target: input }), availableCards, null)).toBeNull();
   });
 
+  it.each(["dialog", "application"])("leaves Escape and voting keys to the focused %s", (role) => {
+    const surface = document.createElement("section");
+    surface.setAttribute("role", role);
+    const target = document.createElement("button");
+    surface.appendChild(target);
+    for (const key of ["Escape", "2"]) {
+      expect(getRoomShortcutAction(makeEvent({ target, key }), availableCards, "3")).toBeNull();
+    }
+  });
+
   // --- Browser shortcut conflicts ---
 
   it("ignores Cmd/Meta modifier (macOS browser shortcuts)", () => {
