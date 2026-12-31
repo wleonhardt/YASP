@@ -370,3 +370,38 @@ test("a narrow reveal leads with the outcome and shows the whole vote split befo
     await guest.close();
   }
 });
+
+for (const [locale, mode, name, code] of [
+  ["en", "Join room", "Display name", "Room code"],
+  ["de", "Raum beitreten", "Anzeigename", "Raumcode"],
+]) {
+  test(`mobile room entry in ${locale} shows the code without deck setup`, async ({ page, browser }) => {
+    const guest = await browser.newContext({
+      locale,
+      storageState: await page.context().storageState(),
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    try {
+      await create(page);
+      const voter = await guest.newPage();
+      if (locale === "de") await voter.addInitScript(() => localStorage.setItem("yasp.displayName", "Casey"));
+      await voter.goto("/");
+      const joinChoice = voter.getByText(mode, { exact: true });
+      await expect(joinChoice).toBeInViewport({ ratio: 0.99 });
+      await joinChoice.click();
+      if (locale === "en") await voter.getByLabel(name).fill("Casey");
+      await expect(voter.getByLabel(name)).toHaveValue("Casey");
+      await expect(voter.locator("#deck-select")).toHaveCount(0);
+      await expect(voter.getByLabel(code)).toBeInViewport({ ratio: 0.99 });
+      await expect(button(voter, mode)).toBeInViewport({ ratio: 0.99 });
+      await voter.getByLabel(code).fill(page.url().split("/r/")[1].toLowerCase());
+      await voter.screenshot({ path: test.info().outputPath("join.png") });
+      await button(voter, mode).click();
+      await expect(voter).toHaveURL(page.url());
+      await expect(page.getByText("Casey", { exact: true })).toBeVisible();
+    } finally {
+      await guest.close();
+    }
+  });
+}
