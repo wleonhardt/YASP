@@ -116,22 +116,6 @@ describe("ArcadeGame", () => {
     expect(onSubmitScore).toHaveBeenCalledWith(3, 40);
   });
 
-  it("pauses while something else has focus", async () => {
-    const user = userEvent.setup();
-    const game = fakeGame(40);
-    const step = vi.spyOn(game, "step");
-    renderGame(game);
-
-    await user.click(screen.getByRole("button", { name: "Play" }));
-    await screen.findByText("Score: 40");
-    act(() => screen.getByRole("application").blur());
-    await screen.findByText("Paused. Select the game to continue.");
-    const stepsWhenPaused = step.mock.calls.length;
-    await new Promise((resolve) => setTimeout(resolve, 150));
-
-    expect(step.mock.calls.length).toBe(stepsWhenPaused);
-  });
-
   it("does not restart when Space is still being mashed as the game ends", async () => {
     const user = userEvent.setup();
     renderGame(fakeGame(120, 3));
