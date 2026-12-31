@@ -440,6 +440,12 @@ describe.skipIf(!hasLiveRedisTestUrl())("Redis runtime integration", () => {
     expect(secondRevealAck.ok).toBe(true);
     if (!secondRevealAck.ok) return;
     const secondReveal = await secondRevealStatePromise;
+    expect(
+      secondReveal.sessionRounds.map(({ roundNumber, attemptNumber }) => [roundNumber, attemptNumber])
+    ).toEqual([
+      [1, 1],
+      [1, 2],
+    ]);
 
     const nextRoundStatePromise = waitForEvent<PublicRoomState>(alice, "room_state", "next round");
     const nextRoundAck = await emitAck(alice, "next_round", {

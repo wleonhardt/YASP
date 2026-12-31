@@ -18,6 +18,7 @@ export type RoundReportDistributionEntry = {
 export type RoundReport = {
   roomId: string;
   roundNumber: number;
+  attemptNumber: number;
   storyLabel: string | null;
   revealedAt: number;
   deckLabel: string;
@@ -145,6 +146,7 @@ export function buildRoundReport(state: PublicRoomState, revealedAt: number): Ro
   return {
     roomId: state.id,
     roundNumber: state.roundNumber,
+    attemptNumber: snapshot?.attemptNumber ?? 1,
     storyLabel: snapshot ? snapshot.storyLabel : state.currentStoryLabel,
     revealedAt: snapshot?.revealedAt ?? revealedAt,
     deckLabel: (snapshot?.deck ?? state.deck).label,
@@ -171,7 +173,7 @@ function csvEscape(value: string): string {
 }
 
 export function toCsv(report: RoundReport): string {
-  const header = ["Story", "Participant", "Role", "Vote", "Arithmetic Mean", "Nearest Card"];
+  const header = ["Story", "Participant", "Role", "Vote", "Arithmetic Mean", "Nearest Card", "Attempt"];
   const rows = report.voters.map((voter) =>
     [
       report.storyLabel ?? "",
@@ -180,6 +182,7 @@ export function toCsv(report: RoundReport): string {
       voter.vote ?? "",
       String(report.stats.arithmeticMean ?? ""),
       String(report.stats.numericAverage ?? ""),
+      String(report.attemptNumber),
     ]
       .map(csvEscape)
       .join(",")
@@ -200,7 +203,7 @@ export function formatExportFilename(report: RoundReport, extension: "csv" | "js
         .replace("T", "_")
         .replace(/-\d{3}Z$/, "Z")
     : "snapshot";
-  return `yasp-round-${report.roomId}-r${report.roundNumber}-${iso}.${extension}`;
+  return `yasp-round-${report.roomId}-r${report.roundNumber}-a${report.attemptNumber}-${iso}.${extension}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -225,6 +228,7 @@ export function sessionToCsv(snapshots: SessionRoundSnapshot[], locale: string):
     "consensus",
     "tie",
     "arithmetic_mean",
+    "attempt_number",
   ];
 
   const rows: string[] = [];
@@ -260,6 +264,7 @@ export function sessionToCsv(snapshots: SessionRoundSnapshot[], locale: string):
           consensus,
           tie,
           String(snap.stats.arithmeticMean ?? ""),
+          String(snap.attemptNumber),
         ]
           .map(csvEscape)
           .join(",")
@@ -297,7 +302,13 @@ export function sessionToPlainText(
   for (const snap of snapshots) {
     const revealedAtLabel = formatRoundReportTime(snap.revealedAt, locale);
     const median = snapshotMedian(snap);
-    lines.push(t("room.roundReport.meta", { round: snap.roundNumber, time: revealedAtLabel }));
+    lines.push(
+      t("room.roundReport.meta", {
+        round: snap.roundNumber,
+        time: revealedAtLabel,
+        attempt: snap.attemptNumber,
+      })
+    );
     if (snap.storyLabel) {
       lines.push(t("room.roundReport.story", { story: snap.storyLabel }));
     }

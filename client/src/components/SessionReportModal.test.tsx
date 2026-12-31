@@ -15,6 +15,7 @@ import { SessionReportModal } from "./SessionReportModal";
 function makeSnapshot(overrides: Partial<SessionRoundSnapshot> = {}): SessionRoundSnapshot {
   return {
     roundNumber: 1,
+    attemptNumber: 1,
     storyLabel: null,
     revealedAt: Date.UTC(2026, 3, 15, 14, 0),
     deck: DEFAULT_DECKS.fibonacci,
@@ -297,6 +298,17 @@ describe("Session report — moderator exports", () => {
 });
 
 describe("Session report — multi-round accumulation", () => {
+  it("labels repeated attempts without inflating the number of completed rounds", () => {
+    const rounds = [makeSnapshot(), makeSnapshot({ attemptNumber: 2 })];
+    render(
+      <SessionReportModal open roomId="ROOM01" sessionRounds={rounds} mode="participant" onClose={vi.fn()} />
+    );
+    expect(screen.getByText("1 completed round · Attempts 2")).toBeInTheDocument();
+    for (const number of [1, 2]) {
+      expect(screen.getByRole("heading", { name: new RegExp(`Round 1.*Attempt ${number}`) })).toBeVisible();
+    }
+  });
+
   it("scenario 6: modal shows all completed rounds", () => {
     const rounds = [
       makeSnapshot({ roundNumber: 1 }),

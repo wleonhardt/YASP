@@ -69,6 +69,8 @@ export type StoryAgendaItem = {
 
 export type SessionRoundSnapshot = {
   roundNumber: number;
+  /** One-based within the round. Reset retains attempts, re-open replaces the latest. */
+  attemptNumber: number;
   storyLabel: string | null;
   revealedAt: number;
   deck: Deck;

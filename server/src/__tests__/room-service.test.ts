@@ -520,6 +520,29 @@ describe("RoomService.reopenVoting", () => {
     expect(result.data.room.sessionRounds).toHaveLength(0);
   });
 
+  it("retains reset attempts and replaces only the latest attempt on re-open", () => {
+    const create = service.createRoom("a", "sock", "Ada", "voter");
+    if (!create.ok) throw new Error(create.error.message);
+    const room = create.data.room;
+    function reveal(value: string) {
+      expect(service.castVote(room.id, "a", value).ok).toBe(true);
+      expect(service.revealVotes(room.id, "a").ok).toBe(true);
+    }
+    reveal("3");
+    expect(service.resetRound(room.id, "a").ok).toBe(true);
+    reveal("5");
+    expect(service.reopenVoting(room.id, "a").ok).toBe(true);
+    expect(room.sessionRounds).toHaveLength(1);
+    reveal("8");
+    expect(service.nextRound(room.id, "a").ok).toBe(true);
+    reveal("1");
+    expect(room.sessionRounds.map((s) => [s.roundNumber, s.attemptNumber, s.stats.arithmeticMean])).toEqual([
+      [1, 1, 3],
+      [1, 2, 8],
+      [2, 1, 1],
+    ]);
+  });
+
   it("replaces the reopened session snapshot when the round is revealed again", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
     if (!create.ok) return;

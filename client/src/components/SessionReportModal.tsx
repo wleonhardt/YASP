@@ -60,6 +60,7 @@ export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose,
   if (!open || sessionRounds.length === 0) return null;
 
   const notAvailable = t("room.notAvailable");
+  const roundCount = new Set(sessionRounds.map((snap) => snap.roundNumber)).size;
 
   return (
     <div className="modal-backdrop">
@@ -75,7 +76,8 @@ export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose,
           <div className="deck-modal__title-group">
             <h2 id={titleId}>{modalTitle}</h2>
             <p id={subtitleId} className="deck-modal__subtitle">
-              {t("room.sessionReport.meta", { count: sessionRounds.length })}
+              {t("room.sessionReport.meta", { count: roundCount })}
+              {sessionRounds.length > roundCount && ` · ${t("room.attemptCount")} ${sessionRounds.length}`}
             </p>
           </div>
 
@@ -93,7 +95,7 @@ export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose,
         <div className="deck-modal__body round-report-modal__body">
           {sessionRounds.map((snap) => (
             <SessionRoundSection
-              key={snap.roundNumber}
+              key={`${snap.roundNumber}-${snap.attemptNumber}`}
               snap={snap}
               locale={i18n.language}
               notAvailable={notAvailable}
@@ -160,7 +162,11 @@ function SessionRoundSection({
     <section className="session-report-modal__round" aria-labelledby={statsId}>
       <div className="session-report-modal__round-header">
         <h3 id={statsId} className="session-report-modal__round-title">
-          {t("room.roundReport.meta", { round: snap.roundNumber, time: revealedAtLabel })}
+          {t("room.roundReport.meta", {
+            round: snap.roundNumber,
+            time: revealedAtLabel,
+            attempt: snap.attemptNumber,
+          })}
         </h3>
         <span className="round-report-modal__deck-meta">
           {t("room.roundReport.deck", { deck: snap.deck.label })}

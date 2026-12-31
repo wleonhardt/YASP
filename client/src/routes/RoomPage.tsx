@@ -256,6 +256,7 @@ export function RoomPage() {
       heading: t("room.roundReport.summaryTitle"),
       meta: t("room.roundReport.meta", {
         round: report.roundNumber,
+        attempt: report.attemptNumber,
         time: revealedAtLabel,
       }),
       story: report.storyLabel ? t("room.roundReport.story", { story: report.storyLabel }) : undefined,

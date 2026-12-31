@@ -113,8 +113,10 @@ function bankArcadeScores(room: Room): void {
 
 function appendSessionRoundSnapshot(room: Room): void {
   const stats = computeStats(room.votes, room.deck.cards);
+  const previous = room.sessionRounds.at(-1);
   const snapshot: SessionRoundSnapshot = {
     roundNumber: room.roundNumber,
+    attemptNumber: previous?.roundNumber === room.roundNumber ? previous.attemptNumber + 1 : 1,
     storyLabel: room.currentStoryLabel,
     revealedAt: now(),
     deck: room.deck,

@@ -233,6 +233,36 @@ describe("serializeRoom / deserializeRoom", () => {
     expect(restored.storyQueue).toEqual([{ id: "story-1", label: "Discount code" }]);
   });
 
+  it("recovers attempt numbers and means for active rooms stored before these fields existed", () => {
+    const oldSnapshot = {
+      roundNumber: 1,
+      storyLabel: null,
+      deck: DEFAULT_DECKS.fibonacci,
+      revealedAt: 1,
+      participants: ["3", "8", "?"].map((vote, i) => ({
+        participantId: String(i),
+        name: String(i),
+        vote,
+        role: "voter",
+        connected: true,
+      })),
+      stats: {
+        totalVotes: 3,
+        numericAverage: 5,
+        distribution: { "3": 1, "8": 1, "?": 1 },
+        consensus: false,
+        mostCommon: null,
+      },
+    };
+    const payload = {
+      ...serializeRoom(makeRoom("RT1")),
+      sessionRounds: [oldSnapshot, oldSnapshot, { ...oldSnapshot, roundNumber: 2 }],
+    };
+    const restored = deserializeRoom(payload as unknown as Parameters<typeof deserializeRoom>[0]);
+    expect(restored.sessionRounds.map((s) => s.attemptNumber)).toEqual([1, 2, 1]);
+    expect(restored.sessionRounds[0].stats).toMatchObject({ numericAverage: 5, arithmeticMean: 5.5 });
+  });
+
   it("defaults mini-game scores when deserializing a room stored before they existed", () => {
     const legacyPayload = { ...serializeRoom(makeRoom("RT3")), arcade: undefined };
     const restored = deserializeRoom(legacyPayload as unknown as Parameters<typeof deserializeRoom>[0]);

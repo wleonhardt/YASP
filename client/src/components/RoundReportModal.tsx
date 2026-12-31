@@ -100,6 +100,7 @@ export function RoundReportModal({ open, state, revealedAt, mode, onClose, retur
             <p id={subtitleId} className="deck-modal__subtitle">
               {t("room.roundReport.meta", {
                 round: report.roundNumber,
+                attempt: report.attemptNumber,
                 time: revealedAtLabel,
               })}
             </p>

@@ -76,6 +76,7 @@ describe("buildRoundReport", () => {
     state.sessionRounds = [
       {
         roundNumber: state.roundNumber,
+        attemptNumber: 2,
         storyLabel: "Checkout",
         revealedAt: 1234,
         deck: state.deck,
@@ -93,6 +94,8 @@ describe("buildRoundReport", () => {
     const report = buildRoundReport(state, 5678);
     if (!report) throw new Error("Missing report");
     expect(report.revealedAt).toBe(1234);
+    expect(report.attemptNumber).toBe(2);
+    expect(formatExportFilename(report, "csv")).toContain("-r3-a2-");
     expect(report.voters.map((v) => v.name)).toEqual(["Alice", "Bob", "Carol"]);
     expect(toCsv(report)).toContain(`Checkout,Bob,voter,5,${13 / 3},5`);
     expect(JSON.parse(toJson(report))).toMatchObject({
@@ -104,6 +107,7 @@ describe("buildRoundReport", () => {
     const [header, firstRow] = sessionToCsv(state.sessionRounds, "en")
       .split("\r\n")
       .map((row) => row.split(","));
+    expect(firstRow[header.indexOf("attempt_number")]).toBe("2");
     expect(firstRow[header.indexOf("average")]).toBe("5");
     expect(firstRow[header.indexOf("arithmetic_mean")]).toBe(String(13 / 3));
     const copy = sessionToPlainText(state.sessionRounds, state.id, "en", (key) => key);
@@ -163,7 +167,7 @@ describe("toCsv", () => {
   it("produces RFC-ish CSV with header and escaped fields", () => {
     const report = buildRoundReport(revealedState(), 0);
     const csv = toCsv(report!);
-    expect(csv.split("\r\n")[0]).toBe("Story,Participant,Role,Vote,Arithmetic Mean,Nearest Card");
+    expect(csv.split("\r\n")[0]).toBe("Story,Participant,Role,Vote,Arithmetic Mean,Nearest Card,Attempt");
     expect(csv).toContain(",Alice,voter,3");
     expect(csv).toContain(",Bob,voter,5");
   });

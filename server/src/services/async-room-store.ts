@@ -87,19 +87,32 @@ export function serializeRoom(room: Room): SerializedRoom {
   };
 }
 
+// Older TTL-bound records have votes but no attempt number or arithmetic mean.
+// Reveals are appended in round order, including multiple attempts after Reset.
+function restoreSnapshots(snapshots: Room["sessionRounds"]): Room["sessionRounds"] {
+  if (
+    !snapshots.length ||
+    (snapshots[0].attemptNumber !== undefined && snapshots[0].stats.arithmeticMean !== undefined)
+  )
+    return snapshots;
+  let lastRound: number | undefined;
+  let attempt = 0;
+  return snapshots.map((snap) => {
+    attempt = snap.roundNumber === lastRound ? attempt + 1 : 1;
+    lastRound = snap.roundNumber;
+    return {
+      ...snap,
+      attemptNumber: attempt,
+      stats: { ...snap.stats, arithmeticMean: getArithmeticMean(snap.participants.map((p) => p.vote)) },
+    };
+  });
+}
+
 export function deserializeRoom(sr: SerializedRoom): Room {
   return {
     ...sr,
     roundRevision: sr.roundRevision ?? 1,
-    // Active records from before the new field still hold all revealed votes.
-    sessionRounds: (sr.sessionRounds ?? []).map((snap) =>
-      snap.stats.arithmeticMean === undefined
-        ? {
-            ...snap,
-            stats: { ...snap.stats, arithmeticMean: getArithmeticMean(snap.participants.map((p) => p.vote)) },
-          }
-        : snap
-    ),
+    sessionRounds: restoreSnapshots(sr.sessionRounds ?? []),
     currentStoryLabel: sr.currentStoryLabel ?? null,
     storyQueue: sr.storyQueue ?? [],
     arcade: sr.arcade ?? { roundScores: {}, sessionTotals: {} },
