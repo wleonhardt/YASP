@@ -1,14 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ROOM_TIMER_MAX_SECONDS, ROOM_TIMER_MIN_SECONDS, type PublicRoomState } from "@yasp/shared";
-import {
-  isRoomAudioPrimed,
-  playTimerComplete,
-  playTimerHonk,
-  playTimerStart,
-  playTimerTick,
-  primeRoomAudio,
-} from "../lib/audio";
+import { playTimerHonk, playTimerStart, primeRoomAudio } from "../lib/audio";
 import { isMeModerator } from "../lib/room";
 import { useTimerSoundPreference } from "../hooks/useTimerSoundPreference";
 import { useRoomTimerCountdown } from "./RoomTimer";
@@ -95,9 +88,8 @@ export function RoundActionBar({
   disabled = false,
 }: Props) {
   const { t } = useTranslation();
-  const hintId = useId();
   const [soundEnabled] = useTimerSoundPreference();
-  const { honkCooldownSeconds, remainingSeconds } = useRoomTimerCountdown(state.timer, serverClockOffsetMs);
+  const { honkCooldownSeconds } = useRoomTimerCountdown(state.timer, serverClockOffsetMs);
   const isModerator = isMeModerator(state);
   const revealAllowed = !disabled && (state.settings.revealPolicy === "anyone" || isModerator);
   const resetAllowed = !disabled && (state.settings.resetPolicy === "anyone" || isModerator);
@@ -109,9 +101,6 @@ export function RoundActionBar({
   const [secondsInput, setSecondsInput] = useState(() => String(serverSeconds).padStart(2, "0"));
   const minutesEdited = useRef(false);
   const secondsEdited = useRef(false);
-  const previousRemainingSeconds = useRef(remainingSeconds);
-  const previousCompletedAt = useRef(state.timer.completedAt);
-
   useEffect(() => {
     if (!minutesEdited.current) setMinutesInput(String(serverMinutes).padStart(2, "0"));
   }, [serverMinutes]);
@@ -120,34 +109,17 @@ export function RoundActionBar({
     if (!secondsEdited.current) setSecondsInput(String(serverSeconds).padStart(2, "0"));
   }, [serverSeconds]);
 
-  useEffect(() => {
-    if (soundEnabled && isRoomAudioPrimed()) {
-      if (
-        state.timer.running &&
-        remainingSeconds > 0 &&
-        remainingSeconds <= 10 &&
-        remainingSeconds < previousRemainingSeconds.current
-      ) {
-        void playTimerTick(remainingSeconds <= 5 ? "fast" : "slow");
-      }
-      if (state.timer.completedAt !== null && state.timer.completedAt !== previousCompletedAt.current) {
-        void playTimerComplete();
-      }
-    }
-    previousRemainingSeconds.current = remainingSeconds;
-    previousCompletedAt.current = state.timer.completedAt;
-  }, [remainingSeconds, soundEnabled, state.timer.running, state.timer.completedAt]);
-
   const honkLabel =
     honkCooldownSeconds > 0 ? `${t("room.timerHonk")} (${honkCooldownSeconds})` : t("room.timerHonk");
-  const actionHint =
-    !isModerator &&
-    ((state.revealed && state.settings.resetPolicy === "moderator_only") ||
-      (!state.revealed && state.settings.revealPolicy === "moderator_only"))
-      ? state.revealed
-        ? t("room.onlyModeratorAdvanceReopen")
-        : t("room.onlyModeratorReveal")
-      : null;
+  const moderatorOnly =
+    (state.revealed ? state.settings.resetPolicy : state.settings.revealPolicy) === "moderator_only";
+  if (!isModerator && moderatorOnly) {
+    return (
+      <p role="status" className="round-action-bar__hint">
+        {state.revealed ? t("room.onlyModeratorAdvanceReopen") : t("room.onlyModeratorReveal")}
+      </p>
+    );
+  }
 
   const primaryDisabled = state.revealed ? !resetAllowed : !revealAllowed;
 
@@ -212,7 +184,6 @@ export function RoundActionBar({
               type="button"
               onClick={onNextRound}
               disabled={primaryDisabled}
-              aria-describedby={primaryDisabled && actionHint ? hintId : undefined}
             >
               {t("room.nextRound")}
             </button>
@@ -221,7 +192,6 @@ export function RoundActionBar({
               type="button"
               onClick={onReopenVoting}
               disabled={!resetAllowed || disabled}
-              aria-describedby={!resetAllowed && actionHint ? hintId : undefined}
             >
               {t("room.reopenVotingAlternative")}
             </button>
@@ -324,19 +294,12 @@ export function RoundActionBar({
               type="button"
               onClick={onReveal}
               disabled={primaryDisabled}
-              aria-describedby={primaryDisabled && actionHint ? hintId : undefined}
             >
               {t("room.revealVotes")}
             </button>
           </>
         )}
       </div>
-
-      {actionHint ? (
-        <p className="round-action-bar__hint" id={hintId}>
-          {actionHint}
-        </p>
-      ) : null}
     </section>
   );
 }

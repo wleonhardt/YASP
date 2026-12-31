@@ -386,9 +386,9 @@
       "anyone": "全員"
     },
     "transferHost": "モデレーターを引き継ぐ",
-    "onlyModeratorReveal": "このラウンドを公開できるのはモデレーターだけです。",
+    "onlyModeratorReveal": "モデレーターが投票を公開するのを待っています。",
     "onlyModeratorAdvanceReset": "このラウンドを進める、投票を再開する、またはリセットできるのはモデレーターだけです。",
-    "onlyModeratorAdvanceReopen": "このラウンドを進める、または投票を再開できるのはモデレーターだけです。",
+    "onlyModeratorAdvanceReopen": "モデレーターの操作を待っています。",
     "confirmTransfer": "引き継ぎを確認",
     "transferPrompt": "新しいモデレーターにする参加者を選んでください。",
     "transferConfirmMessage": "{{name}} にモデレーター権限を引き継ぎますか？ あなたのモデレーター権限は失われます。",

@@ -386,9 +386,9 @@
       "anyone": "Tout le monde"
     },
     "transferHost": "Transférer la modération",
-    "onlyModeratorReveal": "Seul le modérateur peut révéler ce tour.",
+    "onlyModeratorReveal": "En attente de la révélation des votes par le modérateur.",
     "onlyModeratorAdvanceReset": "Seul le modérateur peut avancer, rouvrir ou réinitialiser ce tour.",
-    "onlyModeratorAdvanceReopen": "Seul le modérateur peut avancer ou rouvrir ce tour.",
+    "onlyModeratorAdvanceReopen": "En attente du modérateur.",
     "confirmTransfer": "Confirmer le transfert",
     "transferPrompt": "Choisissez la personne qui doit devenir le nouveau modérateur.",
     "transferConfirmMessage": "Transférer les contrôles du modérateur à {{name}} ? Vous perdrez les privilèges de modérateur.",

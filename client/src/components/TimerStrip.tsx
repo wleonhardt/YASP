@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { isRoomAudioPrimed, playTimerComplete, playTimerTick } from "../lib/audio";
+import { useTimerSoundPreference } from "../hooks/useTimerSoundPreference";
 import { useTranslation } from "react-i18next";
 import type { PublicRoomState } from "@yasp/shared";
 import { setMusicDucked } from "../arcade/audio/music";
@@ -15,6 +17,29 @@ export function TimerStrip({ state, serverClockOffsetMs = 0 }: Props) {
   const timerStatus = getRoomTimerStatus(state.timer, remainingSeconds);
   const statusLabel = t(`room.timerState.${timerStatus}`);
   const low = state.timer.running && remainingSeconds > 0 && remainingSeconds <= 10;
+
+  // Keep the countdown listener mounted through reveal, even when the
+  // available actions move from the voting deck into the results panel.
+  const [soundEnabled] = useTimerSoundPreference();
+  const previousRemainingSeconds = useRef(remainingSeconds);
+  const previousCompletedAt = useRef(state.timer.completedAt);
+  useEffect(() => {
+    if (soundEnabled && isRoomAudioPrimed()) {
+      if (
+        state.timer.running &&
+        remainingSeconds > 0 &&
+        remainingSeconds <= 10 &&
+        remainingSeconds < previousRemainingSeconds.current
+      ) {
+        void playTimerTick(remainingSeconds <= 5 ? "fast" : "slow");
+      }
+      if (state.timer.completedAt !== null && state.timer.completedAt !== previousCompletedAt.current) {
+        void playTimerComplete();
+      }
+    }
+    previousRemainingSeconds.current = remainingSeconds;
+    previousCompletedAt.current = state.timer.completedAt;
+  }, [remainingSeconds, soundEnabled, state.timer.running, state.timer.completedAt]);
 
   // The countdown ticks must be heard, so the music steps back for them.
   useEffect(() => {

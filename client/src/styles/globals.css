@@ -2860,8 +2860,21 @@ select.input {
   opacity: 0.55;
 }
 
-.round-action-bar__hint {
-  grid-column: 1 / -1;
+.results-panel .round-action-bar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.results-panel .round-action-bar__actions--revealed {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.room-layout__stage[data-revealed="true"] > .timer-strip {
+  order: 1;
 }
 
 /* ─── Timer strip ─────────────────────────────────────────── */
@@ -4121,6 +4134,11 @@ select.input {
   .round-action-bar {
     grid-template-columns: 1fr;
     align-items: stretch;
+  }
+
+  .results-panel .round-action-bar__actions--revealed {
+    gap: var(--space-2);
+    justify-content: center;
   }
 
   .timer-strip {

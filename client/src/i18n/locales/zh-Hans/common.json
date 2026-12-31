@@ -386,9 +386,9 @@
       "anyone": "任何人"
     },
     "transferHost": "移交主持权限",
-    "onlyModeratorReveal": "只有主持人可以揭示本轮结果。",
+    "onlyModeratorReveal": "等待主持人揭晓投票。",
     "onlyModeratorAdvanceReset": "只有主持人可以推进、重新开放投票或重置本轮。",
-    "onlyModeratorAdvanceReopen": "只有主持人可以推进或重新开放本轮投票。",
+    "onlyModeratorAdvanceReopen": "等待主持人操作。",
     "confirmTransfer": "确认转移",
     "transferPrompt": "选择一位参与者作为新的主持人。",
     "transferConfirmMessage": "将主持人控制权转移给 {{name}} 吗？你将失去主持权限。",

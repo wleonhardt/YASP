@@ -386,9 +386,9 @@
       "anyone": "Alle"
     },
     "transferHost": "Moderation übertragen",
-    "onlyModeratorReveal": "Nur der Moderator kann diese Runde aufdecken.",
+    "onlyModeratorReveal": "Warten auf die Aufdeckung durch die Moderation.",
     "onlyModeratorAdvanceReset": "Nur der Moderator kann diese Runde fortsetzen, wieder öffnen oder zurücksetzen.",
-    "onlyModeratorAdvanceReopen": "Nur der Moderator kann diese Runde fortsetzen oder wieder öffnen.",
+    "onlyModeratorAdvanceReopen": "Warten auf die Moderation.",
     "confirmTransfer": "Übertragung bestätigen",
     "transferPrompt": "Wähle die Person aus, die neuer Moderator werden soll.",
     "transferConfirmMessage": "Moderatorrechte an {{name}} übertragen? Du verlierst deine Moderationsrechte.",

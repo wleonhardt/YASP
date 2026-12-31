@@ -842,6 +842,22 @@ export function RoomPage() {
   const timerStripVisible = timerRevision === state.roundRevision || isTimerStripRelevant(state);
   const roomMainHeading = state.currentStoryLabel?.trim() || t("room.round", { count: state.roundNumber });
 
+  const roundActions = (
+    <RoundActionBar
+      state={state}
+      onReveal={handleReveal}
+      onReopenVoting={handleReopenVoting}
+      onNextRound={handleNextRound}
+      onSetTimerDuration={handleSetTimerDuration}
+      onStartTimer={handleStartTimer}
+      onPauseTimer={handlePauseTimer}
+      onHonkTimer={handleHonkTimer}
+      onOpenSettings={isMeModerator(state) ? () => setModeratorDrawerOpen(true) : undefined}
+      serverClockOffsetMs={serverClockOffsetMs}
+      disabled={actionsDisabled}
+    />
+  );
+
   return (
     <div className="page-shell room-page">
       <a className="skip-link" href="#main">
@@ -922,26 +938,14 @@ export function RoomPage() {
         <ArcadeEffects roomState={state} />
 
         <div className="room-layout">
-          <div className="room-layout__main room-layout__stage">
+          <div className="room-layout__main room-layout__stage" data-revealed={state.revealed}>
             {timerStripVisible ? (
               <TimerStrip state={state} serverClockOffsetMs={serverClockOffsetMs} />
             ) : null}
-            <RoundActionBar
-              state={state}
-              onReveal={handleReveal}
-              onReopenVoting={handleReopenVoting}
-              onNextRound={handleNextRound}
-              onSetTimerDuration={handleSetTimerDuration}
-              onStartTimer={handleStartTimer}
-              onPauseTimer={handlePauseTimer}
-              onHonkTimer={handleHonkTimer}
-              onOpenSettings={isMeModerator(state) ? () => setModeratorDrawerOpen(true) : undefined}
-              serverClockOffsetMs={serverClockOffsetMs}
-              disabled={actionsDisabled}
-            />
             {state.revealed ? (
               <>
                 <ResultsPanel
+                  roundActions={roundActions}
                   state={state}
                   onCopyRoundSummary={isMeModerator(state) ? handleCopyRoundSummary : undefined}
                   onOpenRoundReport={() => setRoundReportOpen(true)}
@@ -960,6 +964,7 @@ export function RoomPage() {
               </>
             ) : (
               <>
+                {roundActions}
                 <VoteDeck
                   state={state}
                   selectedCard={selectedCard}

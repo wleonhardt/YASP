@@ -69,14 +69,18 @@ test("long decks leave actions reachable and preferences fit the viewport", asyn
       for (const user of [page, voter]) {
         await user.setViewportSize({ width, height });
         await checkPreferences(user, true);
-        const bar = user.locator(".round-action-bar");
+        const bar = user.locator(user === page ? ".round-action-bar" : ".round-action-bar__hint");
         const deck = user.locator(".vote-deck");
         await expect(bar).toBeVisible();
         expect(await deck.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
           await bar.evaluate((el) => el.getBoundingClientRect().bottom)
         );
-        await hitTest(button(user, "Reveal votes"));
-        if (user === page) await hitTest(button(user, "Start"));
+        if (user === page) {
+          await hitTest(button(user, "Reveal votes"));
+          await hitTest(button(user, "Start"));
+        } else {
+          await expect(button(user, "Reveal votes")).toHaveCount(0);
+        }
         await hitTest(button(user, "100"));
       }
     }

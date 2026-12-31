@@ -15,6 +15,7 @@ import {
 
 type Props = {
   state: PublicRoomState;
+  roundActions?: ReactNode;
   onOpenRoundReport?: () => void;
   onCopyRoundSummary?: () => void | Promise<void>;
   roundReportButtonRef?: Ref<HTMLButtonElement>;
@@ -57,6 +58,7 @@ function buildDistributionEntries({
 
 export function ResultsPanel({
   state,
+  roundActions,
   onCopyRoundSummary,
   onOpenRoundReport,
   roundReportButtonRef,
@@ -78,6 +80,7 @@ export function ResultsPanel({
             <h2 id={headingId}>{t("room.noVotesYet")}</h2>
           </div>
         </div>
+        {roundActions}
       </section>
     );
   }
@@ -146,6 +149,7 @@ export function ResultsPanel({
         spread={spreadValue}
         spreadLabel={spreadLabel}
       />
+      {roundActions}
       {roundSpotlight && <RoundSpotlight callout={roundSpotlight} />}
       <DistributionSection
         sectionId={distributionId}

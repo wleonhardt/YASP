@@ -386,9 +386,9 @@
       "anyone": "Qualquer pessoa"
     },
     "transferHost": "Transferir moderação",
-    "onlyModeratorReveal": "Só o moderador pode revelar esta ronda.",
+    "onlyModeratorReveal": "Aguardando o moderador revelar os votos.",
     "onlyModeratorAdvanceReset": "Só o moderador pode avançar, reabrir ou repor esta ronda.",
-    "onlyModeratorAdvanceReopen": "Só o moderador pode avançar ou reabrir esta ronda.",
+    "onlyModeratorAdvanceReopen": "Aguardando o moderador.",
     "confirmTransfer": "Confirmar transferência",
     "transferPrompt": "Escolhe a pessoa que deve passar a ser o novo moderador.",
     "transferConfirmMessage": "Transferir os controlos do moderador para {{name}}? Vais perder os privilégios de moderação.",
