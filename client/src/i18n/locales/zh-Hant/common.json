@@ -406,6 +406,7 @@
     "noConsensus": "尚未達成共識",
     "keyStats": "關鍵指標",
     "average": "平均值",
+    "nearestCard": "最接近的牌",
     "median": "中位數",
     "mostCommon": "最常見",
     "mode": "眾數",

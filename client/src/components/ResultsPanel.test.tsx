@@ -44,6 +44,7 @@ function makeRevealedState({
     stats: {
       totalVotes: votes.length,
       numericAverage,
+      arithmeticMean: numericAverage,
       distribution: buildDistribution(votes),
       consensus,
       mostCommon,

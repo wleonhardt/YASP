@@ -406,6 +406,7 @@
     "noConsensus": "合意なし",
     "keyStats": "主要な指標",
     "average": "平均",
+    "nearestCard": "最も近いカード",
     "median": "中央値",
     "mostCommon": "最多値",
     "mode": "最頻値",

@@ -6,6 +6,8 @@ import type { SessionRoundSnapshot } from "@yasp/shared";
 import { DeckToken } from "./DeckToken";
 import {
   downloadBlob,
+  formatReportNumber,
+  snapshotMedian,
   formatRoundReportTime,
   formatSessionExportFilename,
   sessionToCsv,
@@ -24,23 +26,6 @@ type Props = {
 };
 
 const PRINTING_BODY_CLASS = "round-report-printing";
-
-function formatNumber(value: number | null, fallback: string): string {
-  if (value === null) return fallback;
-  return value.toFixed(1).replace(/\.0$/, "");
-}
-
-function isNumericVoteStr(value: string): boolean {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && String(parsed) === value;
-}
-
-function computeMedian(values: number[]): number | null {
-  const nums = [...values].sort((a, b) => a - b);
-  if (nums.length === 0) return null;
-  const mid = Math.floor(nums.length / 2);
-  return nums.length % 2 === 0 ? ((nums[mid - 1] ?? 0) + (nums[mid] ?? 0)) / 2 : (nums[mid] ?? null);
-}
 
 export function SessionReportModal({ open, roomId, sessionRounds, mode, onClose, returnFocusRef }: Props) {
   const { t, i18n } = useTranslation();
@@ -160,12 +145,7 @@ function SessionRoundSection({
   const statsId = useId();
   const votesId = useId();
 
-  const numericVotes = snap.participants
-    .map((p) => p.vote)
-    .filter((v): v is string => v !== null && isNumericVoteStr(v))
-    .map(Number);
-  const median = computeMedian(numericVotes);
-
+  const median = snapshotMedian(snap);
   const revealedAtLabel = formatRoundReportTime(snap.revealedAt, locale);
   const consensusStateLabel = snap.stats.consensus ? t("room.consensusReached") : t("room.noConsensus");
   const mostCommonMeta = snap.stats.consensus ? t("room.consensus") : t("room.plurality");
@@ -195,9 +175,14 @@ function SessionRoundSection({
       <div className="round-report-modal__stat-grid">
         <StatTile
           label={t("room.average")}
-          value={snap.stats.numericAverage !== null ? String(snap.stats.numericAverage) : notAvailable}
+          value={formatReportNumber(snap.stats.arithmeticMean, notAvailable, locale)}
+          meta={
+            snap.stats.numericAverage === null
+              ? undefined
+              : `${t("room.nearestCard")} · ${snap.stats.numericAverage}`
+          }
         />
-        <StatTile label={t("room.median")} value={formatNumber(median, notAvailable)} />
+        <StatTile label={t("room.median")} value={formatReportNumber(median, notAvailable, locale)} />
         <StatTile
           label={t("room.mostCommon")}
           value={snap.stats.mostCommon !== null ? <DeckToken token={snap.stats.mostCommon} /> : t("room.tie")}

@@ -4,6 +4,9 @@ import { makePublicRoomState } from "../test/roomState";
 import {
   buildRoundReport,
   formatExportFilename,
+  sessionToCsv,
+  sessionToPlainText,
+  sessionToJson,
   toCsv,
   toJson,
   toPlainTextSummary,
@@ -56,7 +59,8 @@ function revealedState(overrides: Partial<PublicRoomState> = {}): PublicRoomStat
     votes: { me: "3", p2: "5", p3: "5" },
     stats: {
       totalVotes: 3,
-      numericAverage: 4.3,
+      numericAverage: 5,
+      arithmeticMean: 13 / 3,
       distribution: { "3": 1, "5": 2 },
       consensus: false,
       mostCommon: "5",
@@ -90,7 +94,21 @@ describe("buildRoundReport", () => {
     if (!report) throw new Error("Missing report");
     expect(report.revealedAt).toBe(1234);
     expect(report.voters.map((v) => v.name)).toEqual(["Alice", "Bob", "Carol"]);
-    expect(toCsv(report)).toContain("Checkout,Bob,voter,5");
+    expect(toCsv(report)).toContain(`Checkout,Bob,voter,5,${13 / 3},5`);
+    expect(JSON.parse(toJson(report))).toMatchObject({
+      stats: { numericAverage: 5, arithmeticMean: 13 / 3 },
+    });
+    expect(JSON.parse(sessionToJson(state.sessionRounds))).toMatchObject([
+      { stats: { numericAverage: 5, arithmeticMean: 13 / 3 } },
+    ]);
+    const [header, firstRow] = sessionToCsv(state.sessionRounds, "en")
+      .split("\r\n")
+      .map((row) => row.split(","));
+    expect(firstRow[header.indexOf("average")]).toBe("5");
+    expect(firstRow[header.indexOf("arithmetic_mean")]).toBe(String(13 / 3));
+    const copy = sessionToPlainText(state.sessionRounds, state.id, "en", (key) => key);
+    expect(copy).toContain("room.average: 4.33333");
+    expect(copy).toContain("room.nearestCard: 5");
     expect(toJson(report)).not.toContain("New name");
   });
 
@@ -127,6 +145,7 @@ describe("buildRoundReport", () => {
       stats: {
         totalVotes: 3,
         numericAverage: 5,
+        arithmeticMean: 5,
         distribution: { "?": 1, "5": 1, XL: 1 },
         consensus: false,
         mostCommon: null,
@@ -144,7 +163,7 @@ describe("toCsv", () => {
   it("produces RFC-ish CSV with header and escaped fields", () => {
     const report = buildRoundReport(revealedState(), 0);
     const csv = toCsv(report!);
-    expect(csv.split("\r\n")[0]).toBe("Story,Participant,Role,Vote");
+    expect(csv.split("\r\n")[0]).toBe("Story,Participant,Role,Vote,Arithmetic Mean,Nearest Card");
     expect(csv).toContain(",Alice,voter,3");
     expect(csv).toContain(",Bob,voter,5");
   });
@@ -166,6 +185,7 @@ describe("toCsv", () => {
       stats: {
         totalVotes: 1,
         numericAverage: 3,
+        arithmeticMean: 3,
         distribution: { "3": 1 },
         consensus: true,
         mostCommon: "3",

@@ -1,3 +1,4 @@
+import { getArithmeticMean } from "../domain/stats.js";
 import type { RoomId } from "@yasp/shared";
 import type { Room } from "../domain/types.js";
 import { InMemoryRoomStore, type RoomStore } from "./room-store.js";
@@ -90,6 +91,15 @@ export function deserializeRoom(sr: SerializedRoom): Room {
   return {
     ...sr,
     roundRevision: sr.roundRevision ?? 1,
+    // Active records from before the new field still hold all revealed votes.
+    sessionRounds: (sr.sessionRounds ?? []).map((snap) =>
+      snap.stats.arithmeticMean === undefined
+        ? {
+            ...snap,
+            stats: { ...snap.stats, arithmeticMean: getArithmeticMean(snap.participants.map((p) => p.vote)) },
+          }
+        : snap
+    ),
     currentStoryLabel: sr.currentStoryLabel ?? null,
     storyQueue: sr.storyQueue ?? [],
     arcade: sr.arcade ?? { roundScores: {}, sessionTotals: {} },

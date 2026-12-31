@@ -46,7 +46,9 @@ export type RoomTimerState = {
 
 export type RevealStats = {
   totalVotes: number;
+  /** Nearest numeric deck card. Retained under this name for existing exports. */
   numericAverage: number | null;
+  arithmeticMean: number | null;
   distribution: Record<string, number>;
   consensus: boolean;
   mostCommon: string | null;

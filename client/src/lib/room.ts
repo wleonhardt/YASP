@@ -1,4 +1,4 @@
-import type { PublicRoomState, PublicParticipant } from "@yasp/shared";
+import { isNumericCard, type PublicRoomState, type PublicParticipant } from "@yasp/shared";
 
 export type RoomPhase = "waiting" | "voting" | "revealed";
 export const DEFAULT_TIMER_DURATION_SECONDS = 60;
@@ -204,12 +204,7 @@ export function getNumericVotes(state: PublicRoomState): number[] {
     return [];
   }
 
-  return Object.values(state.votes)
-    .map((value) => {
-      const parsed = Number(value);
-      return Number.isFinite(parsed) && String(parsed) === value ? parsed : null;
-    })
-    .filter((value): value is number => value !== null);
+  return Object.values(state.votes).filter(isNumericCard).map(Number);
 }
 
 export function getMedian(values: number[]): number | null {

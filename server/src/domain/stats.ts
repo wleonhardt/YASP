@@ -1,15 +1,17 @@
 import type { RevealStats, VoteValue } from "@yasp/shared";
 
-function isPlainNumericLabel(value: string): boolean {
-  const n = Number(value);
-  return Number.isFinite(n) && String(n) === value;
+import { isNumericCard } from "@yasp/shared";
+
+export function getArithmeticMean(values: (string | null)[]): number | null {
+  const numeric = values.filter(isNumericCard).map(Number);
+  return numeric.length ? numeric.reduce((sum, value) => sum + value, 0) / numeric.length : null;
 }
 
 function getNumericDeckValues(deckCards: string[]): number[] {
   return Array.from(
     new Set(
       deckCards
-        .filter(isPlainNumericLabel)
+        .filter(isNumericCard)
         .map((value) => Number(value))
         .sort((a, b) => a - b)
     )
@@ -42,6 +44,7 @@ export function computeStats(votes: Map<string, VoteValue>, deckCards: string[])
     return {
       totalVotes: 0,
       numericAverage: null,
+      arithmeticMean: null,
       distribution: {},
       consensus: false,
       mostCommon: null,
@@ -54,22 +57,11 @@ export function computeStats(votes: Map<string, VoteValue>, deckCards: string[])
     distribution[v] = (distribution[v] || 0) + 1;
   }
 
-  // Numeric average — only plain numeric strings per spec.
-  // A label is numeric only if Number(v) is finite AND String(Number(v)) === v,
-  // ensuring "01", "1e2", " 3" etc. are not treated as numeric.
-  const numericValues: number[] = [];
-  for (const v of values) {
-    if (isPlainNumericLabel(v)) {
-      numericValues.push(Number(v));
-    }
-  }
+  const arithmeticMean = getArithmeticMean(values);
   const deckNumericValues = getNumericDeckValues(deckCards);
   const numericAverage =
-    numericValues.length > 0 && deckNumericValues.length > 0
-      ? roundToNearestDeckValue(
-          numericValues.reduce((a, b) => a + b, 0) / numericValues.length,
-          deckNumericValues
-        )
+    arithmeticMean !== null && deckNumericValues.length
+      ? roundToNearestDeckValue(arithmeticMean, deckNumericValues)
       : null;
 
   // Consensus: all votes identical and at least one vote
@@ -95,6 +87,7 @@ export function computeStats(votes: Map<string, VoteValue>, deckCards: string[])
   return {
     totalVotes,
     numericAverage,
+    arithmeticMean,
     distribution,
     consensus,
     mostCommon,

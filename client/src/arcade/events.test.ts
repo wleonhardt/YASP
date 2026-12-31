@@ -52,14 +52,28 @@ describe("diffRoomState", () => {
     const next = room({
       revealed: true,
       votes: { me: "5", bob: "5" },
-      stats: { totalVotes: 2, numericAverage: 5, distribution: { "5": 2 }, consensus: true, mostCommon: "5" },
+      stats: {
+        totalVotes: 2,
+        numericAverage: 5,
+        arithmeticMean: 5,
+        distribution: { "5": 2 },
+        consensus: true,
+        mostCommon: "5",
+      },
     });
 
     expect(diffRoomState(room(), next)).toEqual([{ type: "reveal", outcome: "consensus" }]);
   });
 
   it("reports a split reveal when votes are three or more cards apart", () => {
-    const stats = { totalVotes: 2, numericAverage: 5, distribution: {}, consensus: false, mostCommon: null };
+    const stats = {
+      totalVotes: 2,
+      numericAverage: 5,
+      arithmeticMean: 5,
+      distribution: {},
+      consensus: false,
+      mostCommon: null,
+    };
     const near = room({ revealed: true, votes: { me: "3", bob: "8" }, stats });
     const far = room({ revealed: true, votes: { me: "2", bob: "8" }, stats });
 

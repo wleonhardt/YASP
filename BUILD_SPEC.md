@@ -222,6 +222,7 @@ export type PublicParticipant = {
 export type RevealStats = {
   totalVotes: number;
   numericAverage: number | null;
+  arithmeticMean: number | null;
   distribution: Record<string, number>;
   consensus: boolean;
   mostCommon: string | null;
@@ -507,6 +508,7 @@ Examples:
 export type RevealStats = {
   totalVotes: number;
   numericAverage: number | null;
+  arithmeticMean: number | null;
   distribution: Record<string, number>;
   consensus: boolean;
   mostCommon: string | null;
@@ -517,7 +519,9 @@ Rules:
 
 - `totalVotes` is count of all revealed votes
 - `distribution` counts each exact vote label
-- `numericAverage` is the arithmetic mean of numeric votes only, else `null`
+- `arithmeticMean` is the mean of numeric votes only, or `null` without numeric votes. Display it as Average.
+- `numericAverage` retains the nearest numeric deck card for compatibility. An exact tie goes to the higher card. Display this as Nearest card. Without a numeric vote or numeric deck card it is `null`.
+- JSON exports contain both fields. Session CSV keeps `average` in its original position and appends `arithmetic_mean`. Round CSV appends `Arithmetic Mean` and `Nearest Card` after the original vote columns. Use empty cells for unavailable numbers.
 - `consensus` is `true` if all revealed votes are identical and at least one vote exists
 - `mostCommon` is the mode when there is a single winner, else `null`
 

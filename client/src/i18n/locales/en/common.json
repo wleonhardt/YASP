@@ -406,6 +406,7 @@
     "noConsensus": "No consensus",
     "keyStats": "Key stats",
     "average": "Average",
+    "nearestCard": "Nearest card",
     "median": "Median",
     "mostCommon": "Most common",
     "mode": "Mode",

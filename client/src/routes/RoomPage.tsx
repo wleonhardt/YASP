@@ -33,6 +33,7 @@ import { ArcadeScoreboard } from "../components/ArcadeScoreboard";
 import { RoundCard } from "../components/RoundCard";
 import {
   buildRoundReport,
+  formatReportNumber,
   formatRoundReportTime,
   sessionToPlainText,
   toPlainTextSummary,
@@ -51,14 +52,6 @@ import { getStoredDisplayName, getStoredRole, setStoredDisplayName, setStoredRol
 
 type RoomUnavailableReason = "ROOM_NOT_FOUND" | "ROOM_EXPIRED";
 const JOIN_ROLE_OPTIONS = ["voter", "spectator"] as const satisfies readonly ParticipantRole[];
-
-function formatOptionalSummaryNumber(value: number | null, fallback: string): string {
-  if (value === null) {
-    return fallback;
-  }
-
-  return value.toFixed(1).replace(/\.0$/, "");
-}
 
 export function RoomPage() {
   const { t, i18n } = useTranslation();
@@ -270,11 +263,15 @@ export function RoomPage() {
       stats: [
         {
           label: t("room.average"),
-          value: formatOptionalSummaryNumber(report.stats.numericAverage, notAvailable),
+          value: formatReportNumber(report.stats.arithmeticMean, notAvailable, i18n.language),
+        },
+        {
+          label: t("room.nearestCard"),
+          value: report.stats.numericAverage === null ? notAvailable : String(report.stats.numericAverage),
         },
         {
           label: t("room.median"),
-          value: formatOptionalSummaryNumber(report.stats.median, notAvailable),
+          value: formatReportNumber(report.stats.median, notAvailable, i18n.language),
         },
         {
           label: t("room.mostCommon"),

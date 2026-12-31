@@ -12,9 +12,28 @@ describe("computeStats", () => {
     expect(stats).toEqual({
       totalVotes: 0,
       numericAverage: null,
+      arithmeticMean: null,
       distribution: {},
       consensus: false,
       mostCommon: null,
+    });
+  });
+
+  it("keeps the arithmetic mean separate from the nearest card on mixed decks", () => {
+    const votes = new Map([
+      ["a", "3"],
+      ["b", "8"],
+      ["c", "?"],
+      ["d", "01"],
+    ]);
+    expect(computeStats(votes, fibonacciDeck)).toMatchObject({
+      totalVotes: 4,
+      arithmeticMean: 5.5,
+      numericAverage: 5,
+    });
+    expect(computeStats(new Map([["a", "?"]]), fibonacciDeck)).toMatchObject({
+      arithmeticMean: null,
+      numericAverage: null,
     });
   });
 
@@ -26,6 +45,7 @@ describe("computeStats", () => {
     ]);
     const stats = computeStats(votes, fibonacciDeck);
     expect(stats.totalVotes).toBe(3);
+    expect(stats.arithmeticMean).toBe(13 / 3);
     expect(stats.numericAverage).toBe(5);
     expect(stats.distribution).toEqual({ "3": 1, "5": 2 });
     expect(stats.consensus).toBe(false);

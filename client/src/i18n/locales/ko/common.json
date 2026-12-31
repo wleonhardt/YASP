@@ -406,6 +406,7 @@
     "noConsensus": "합의 없음",
     "keyStats": "주요 지표",
     "average": "평균",
+    "nearestCard": "가장 가까운 카드",
     "median": "중앙값",
     "mostCommon": "최빈값",
     "mode": "최빈값",

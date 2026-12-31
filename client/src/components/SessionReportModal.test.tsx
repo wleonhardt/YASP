@@ -25,6 +25,7 @@ function makeSnapshot(overrides: Partial<SessionRoundSnapshot> = {}): SessionRou
     stats: {
       totalVotes: 2,
       numericAverage: 4,
+      arithmeticMean: 4,
       distribution: { "3": 1, "5": 1 },
       consensus: false,
       mostCommon: null,
@@ -72,6 +73,7 @@ function makeRevealedState({
     stats: {
       totalVotes: 2,
       numericAverage: 5,
+      arithmeticMean: 5,
       distribution: { "5": 2 },
       consensus: true,
       mostCommon: "5",
@@ -308,6 +310,7 @@ describe("Session report — multi-round accumulation", () => {
         stats: {
           totalVotes: 2,
           numericAverage: 8,
+          arithmeticMean: 8,
           distribution: { "8": 2 },
           consensus: true,
           mostCommon: "8",

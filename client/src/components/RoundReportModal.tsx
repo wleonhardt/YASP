@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { DeckToken } from "./DeckToken";
 import {
   buildRoundReport,
+  formatReportNumber,
   downloadBlob,
   formatRoundReportTime,
   formatExportFilename,
@@ -26,13 +27,6 @@ type Props = {
 };
 
 const PRINTING_BODY_CLASS = "round-report-printing";
-
-function formatNumber(value: number | null, fallback: string): string {
-  if (value === null) {
-    return fallback;
-  }
-  return value.toFixed(1).replace(/\.0$/, "");
-}
 
 export function RoundReportModal({ open, state, revealedAt, mode, onClose, returnFocusRef }: Props) {
   const { t, i18n } = useTranslation();
@@ -79,9 +73,8 @@ export function RoundReportModal({ open, state, revealedAt, mode, onClose, retur
   }
 
   const notAvailable = t("room.notAvailable");
-  const averageValue =
-    report.stats.numericAverage !== null ? String(report.stats.numericAverage) : notAvailable;
-  const medianValue = formatNumber(report.stats.median, notAvailable);
+  const averageValue = formatReportNumber(report.stats.arithmeticMean, notAvailable, i18n.language);
+  const medianValue = formatReportNumber(report.stats.median, notAvailable, i18n.language);
   const mostCommonValue = report.stats.mostCommon ?? t("room.tie");
   const mostCommonMeta = report.stats.consensus ? t("room.consensus") : t("room.plurality");
   const consensusStateLabel = report.stats.consensus ? t("room.consensusReached") : t("room.noConsensus");
@@ -137,7 +130,15 @@ export function RoundReportModal({ open, state, revealedAt, mode, onClose, retur
               {t("room.keyStats")}
             </h3>
             <div className="round-report-modal__stat-grid">
-              <StatTile label={t("room.average")} value={averageValue} />
+              <StatTile
+                label={t("room.average")}
+                value={averageValue}
+                meta={
+                  report.stats.numericAverage === null
+                    ? undefined
+                    : `${t("room.nearestCard")} · ${report.stats.numericAverage}`
+                }
+              />
               <StatTile label={t("room.median")} value={medianValue} />
               <StatTile
                 label={t("room.mostCommon")}

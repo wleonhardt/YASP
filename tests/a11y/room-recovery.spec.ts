@@ -118,6 +118,8 @@ test("closing preferences and going offline preserve votes, leaving preserves th
     await button(page, "Reveal votes").click();
     const results = page.locator(".results-panel");
     await expect(results).toContainText("No consensus");
+    await expect(results).toContainText("5.5");
+    await expect(results).toContainText("Nearest card · 5");
     await expect(voter.locator(".results-panel")).toContainText("No consensus");
     await voter.locator(".topbar__leave-button").click();
     await expect(voter).toHaveURL(/\/$/);
