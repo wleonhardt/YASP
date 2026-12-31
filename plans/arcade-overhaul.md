@@ -357,9 +357,12 @@ Each theme defines:
 - **Palette.** Overrides for every existing colour token. A Vitest contrast
   test computes ratios for the known foreground and background pairs and fails
   under 4.5:1 for text and 3:1 for UI boundaries.
-- **Display font.** One self-hosted pixel or display face per theme, used for
-  headings, numerals, and vote cards. Body copy stays on Inter so long text
-  and all nine locales remain readable. Pixel fonts have no CJK glyphs, so
+- **Display font.** Each theme has a self-hosted pixel or display face for
+  headings and button labels. Vote cards and the selected value beside
+  “Your vote” use Press Start 2P for up to three characters. Its flat base
+  on 2 and square top on 5 distinguish both from the T-shirt size S.
+  Longer labels, translated coffee text and body copy use Inter.
+  Pixel fonts have no CJK glyphs, so
   `ja`, `ko`, `zh-Hans`, and `zh-Hant` fall back to the system face with the
   theme's colour and letter-spacing treatment. The faces are Orbitron, Press
   Start 2P, Share Tech Mono, VT323, Bungee, Silkscreen, Jersey 10, and

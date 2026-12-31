@@ -112,7 +112,7 @@
    which otherwise range from tiny (VT323) to huge (Press Start
    2P) at the same font-size.                                  */
 
-[data-arcade] :is(h1, h2, .section-label, .button, .vote-card, .landing-page__eyebrow),
+[data-arcade] :is(h1, h2, .section-label, .button, .landing-page__eyebrow),
 [data-arcade] :is(.invite-hero__code, .room-code-share__code) {
   font-family: var(--font-display);
   font-size-adjust: var(--display-adjust);
@@ -279,6 +279,36 @@
 }
 
 /* ─── Vote cards ──────────────────────────────────────────── */
+
+[data-arcade] :is(.vote-deck__symbol, .vote-deck__label) {
+  font-family: var(--font-sans);
+  font-size-adjust: none;
+  letter-spacing: normal;
+}
+
+/* Press Start 2P has a flat base on 2 and a square top on 5, distinct from S. */
+[data-arcade] .vote-deck__symbol {
+  font-family: "Press Start 2P", var(--font-sans);
+  font-weight: 400;
+}
+
+[data-arcade] h2 .vote-deck__symbol {
+  font-size: 0.8em;
+  vertical-align: -0.1em;
+}
+
+/* Whole multiples of the font's 8-pixel grid keep the steps crisp. */
+[data-arcade] .vote-card__value .vote-deck__symbol {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+@media (max-width: 720px) {
+  [data-arcade] .vote-card__value .vote-deck__symbol {
+    font-size: 1rem;
+  }
+}
 
 [data-arcade] .vote-card {
   border: 2px solid var(--color-border-strong);

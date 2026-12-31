@@ -68,6 +68,28 @@ test("room page basic state is free of detectable accessibility violations", asy
   await expectNoAccessibilityViolations(page);
 });
 
+test("cards and the confirmed vote use legible symbols and labels across themes", async ({ page }) => {
+  const dialog = await openDeckCustomizationModal(page);
+  await dialog.getByRole("tab", { name: "Custom" }).click();
+  await dialog.getByLabel("Cards").fill("2, 5, S, XXL, Unsure");
+  await dialog.getByRole("button", { name: "Use deck" }).click();
+  await page.getByRole("button", { name: "Create room" }).click();
+
+  const deck = page.locator(".vote-deck");
+  const isArcade = await page.evaluate(() => document.documentElement.hasAttribute("data-arcade"));
+  const bodyFont = await page.locator("body").evaluate((body) => getComputedStyle(body).fontFamily);
+  for (const value of ["2", "5", "S", "XXL", "Unsure"]) {
+    const font = isArcade && value !== "Unsure" ? /^"Press Start 2P"/ : bodyFont;
+    const card = deck.getByRole("button", { name: value, exact: true });
+    await expect(card.getByText(value, { exact: true })).toHaveCSS("font-family", font);
+    await card.click();
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    const selected = deck.getByRole("heading").getByText(value, { exact: true });
+    await expect(selected).toHaveCSS("font-family", font);
+    await expect(selected).toHaveCSS("font-size-adjust", "none");
+  }
+});
+
 test("transfer-host disclosure open state is free of detectable accessibility violations", async ({
   page,
   browser,
