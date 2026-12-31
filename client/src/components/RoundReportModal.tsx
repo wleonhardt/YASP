@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
-import { useCallback, useId, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo } from "react";
+import { useReportDialog } from "../hooks/useReportDialog";
 import { useTranslation } from "react-i18next";
 import { DeckToken } from "./DeckToken";
 import {
@@ -24,31 +25,7 @@ type Props = {
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
 
-const FOCUSABLE_SELECTOR = [
-  "button:not([disabled])",
-  "[href]",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "[tabindex]:not([tabindex='-1'])",
-].join(", ");
-
 const PRINTING_BODY_CLASS = "round-report-printing";
-
-function resolveReturnFocusTarget(
-  returnFocusRef: RefObject<HTMLElement | null> | undefined,
-  previousActive: HTMLElement | null
-) {
-  if (returnFocusRef?.current && returnFocusRef.current.isConnected) {
-    return returnFocusRef.current;
-  }
-
-  if (previousActive?.isConnected) {
-    return previousActive;
-  }
-
-  return null;
-}
 
 function formatNumber(value: number | null, fallback: string): string {
   if (value === null) {
@@ -59,8 +36,7 @@ function formatNumber(value: number | null, fallback: string): string {
 
 export function RoundReportModal({ open, state, revealedAt, mode, onClose, returnFocusRef }: Props) {
   const { t, i18n } = useTranslation();
-  const modalRef = useRef<HTMLDivElement | null>(null);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const { modalRef, closeButtonRef } = useReportDialog(open, onClose, returnFocusRef);
   const titleId = useId();
   const subtitleId = useId();
   const statsHeadingId = useId();
@@ -74,81 +50,6 @@ export function RoundReportModal({ open, state, revealedAt, mode, onClose, retur
     }
     return buildRoundReport(state, revealedAt);
   }, [open, state, revealedAt]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (event.key !== "Tab" || !modalRef.current) {
-        return;
-      }
-
-      const focusable = Array.from(modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (element) => !element.hasAttribute("disabled")
-      );
-
-      if (focusable.length === 0) {
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-
-      window.requestAnimationFrame(() => {
-        resolveReturnFocusTarget(returnFocusRef, previousActive)?.focus();
-      });
-    };
-  }, [onClose, open, returnFocusRef]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) {
-        return;
-      }
-
-      if (modalRef.current?.contains(target)) {
-        return;
-      }
-
-      onClose();
-    };
-
-    window.addEventListener("mousedown", handlePointerDown);
-    return () => window.removeEventListener("mousedown", handlePointerDown);
-  }, [onClose, open]);
 
   const handleExportCsv = useCallback(() => {
     if (!report) return;

@@ -103,9 +103,11 @@ export function RoomPage() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [roomUnavailable, setRoomUnavailable] = useState<RoomUnavailableReason | null>(null);
   const [roundReportOpen, setRoundReportOpen] = useState(false);
+  const closeRoundReport = useCallback(() => setRoundReportOpen(false), []);
   const revealedAt = roomState ? (getRevealedRound(roomState)?.revealedAt ?? null) : null;
   const roundReportButtonRef = useRef<HTMLButtonElement | null>(null);
   const [sessionReportOpen, setSessionReportOpen] = useState(false);
+  const closeSessionReport = useCallback(() => setSessionReportOpen(false), []);
   const sessionReportButtonRef = useRef<HTMLButtonElement | null>(null);
   const [trackStories, setTrackStories] = useState(false);
   const [timerStripActivated, setTimerStripActivated] = useState(false);
@@ -996,7 +998,7 @@ export function RoomPage() {
           state={state}
           revealedAt={revealedAt}
           mode={isMeModerator(state) ? "moderator" : "participant"}
-          onClose={() => setRoundReportOpen(false)}
+          onClose={closeRoundReport}
           returnFocusRef={roundReportButtonRef}
         />
       )}
@@ -1007,7 +1009,7 @@ export function RoomPage() {
           roomId={state.id}
           sessionRounds={state.sessionRounds}
           mode={isMeModerator(state) ? "moderator" : "participant"}
-          onClose={() => setSessionReportOpen(false)}
+          onClose={closeSessionReport}
           returnFocusRef={sessionReportButtonRef}
         />
       )}

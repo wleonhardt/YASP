@@ -247,3 +247,34 @@ test("a dropped creation releases the form without automatic resubmission", asyn
   await expect(button(page, "Create room")).toBeEnabled();
   expect(creates()).toBe(1);
 });
+
+for (const report of ["round", "session"]) {
+  test(`${report} report retains keyboard focus when another participant leaves`, async ({
+    page,
+    browser,
+  }) => {
+    const guest = await browser.newContext({ storageState: await page.context().storageState() });
+    try {
+      await create(page);
+      const voter = await guest.newPage();
+      await join(voter, page.url());
+      await button(page, "3").click();
+      await expect(button(page, "3")).toHaveAttribute("aria-pressed", "true");
+      await button(page, "Reveal votes").click();
+      const trigger = button(page, `View ${report} report`);
+      await trigger.click();
+      const dialog = page.getByRole("dialog");
+      const csv = dialog.getByRole("button", { name: "Export CSV" });
+      await csv.focus();
+      await voter.locator(".topbar__leave-button").click();
+      await expect(voter).toHaveURL(/\/$/);
+      await expect(page.locator(".participant-card").filter({ hasText: "Casey" })).toHaveCount(0);
+      await expect(csv).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    } finally {
+      await guest.close();
+    }
+  });
+}
