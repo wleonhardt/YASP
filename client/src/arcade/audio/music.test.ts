@@ -37,9 +37,11 @@ describe("syncMusic", () => {
     setHidden(false);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    const { syncMusic } = await import("./music");
+    syncMusic(null, 0);
     vi.unstubAllGlobals();
-    setHidden(false);
+    Reflect.deleteProperty(document, "hidden");
   });
 
   it("creates no audio context and loads nothing while there is nothing to play", async () => {
@@ -151,6 +153,43 @@ describe("syncMusic", () => {
     expect(context.resume).toHaveBeenCalledTimes(2);
     expect(loadSong).toHaveBeenCalledTimes(1);
     expect(song.dispose).not.toHaveBeenCalled();
+  });
+
+  it("waits for the first visible tab and starts only the latest requested theme once", async () => {
+    const song = createSong();
+    loadSong.mockResolvedValue(song);
+    setHidden(true);
+    const { syncMusic } = await loadPlayer();
+    syncMusic("neon-grid", 0.3);
+    syncMusic("phosphor", 0.5);
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(FakeAudioContext.instances).toHaveLength(0);
+    expect(loadSong).not.toHaveBeenCalled();
+
+    setHidden(false);
+    await settle();
+    expect(FakeAudioContext.instances).toHaveLength(1);
+    const [context] = FakeAudioContext.instances;
+    expect(context.resume).toHaveBeenCalledTimes(1);
+    expect(loadSong).toHaveBeenCalledTimes(1);
+    expect(loadSong.mock.calls[0][1]).toBe("/audio/music/phosphor/");
+    expect(song.setVolume).toHaveBeenLastCalledWith(0.5);
+    expect(song.start).toHaveBeenCalledTimes(1);
+
+    Object.assign(context, { state: "running" });
+    window.dispatchEvent(new Event("keydown"));
+    expect(context.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays quiet if music is disabled before the tab first appears", async () => {
+    setHidden(true);
+    const { syncMusic } = await loadPlayer();
+    syncMusic("neon-grid", 0.3);
+    syncMusic(null, 0);
+    setHidden(false);
+    window.dispatchEvent(new Event("keydown"));
+    expect(FakeAudioContext.instances).toHaveLength(0);
+    expect(loadSong).not.toHaveBeenCalled();
   });
 
   it("pauses while the tab is hidden and resumes when it is shown", async () => {

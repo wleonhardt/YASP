@@ -23,17 +23,12 @@ export function setMusicDucked(next: boolean) {
   applyVolume();
 }
 
-function createContext(): AudioContext {
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      pause();
-    } else {
-      play();
-    }
-  });
-  window.addEventListener("pointerdown", play);
-  window.addEventListener("keydown", play);
+function onVisibilityChange() {
+  if (document.hidden) pause();
+  else play();
+}
 
+function createContext(): AudioContext {
   // Nothing here has to answer a click at once, and larger buffers cost less
   // and are harder to interrupt on a slow machine.
   return new AudioContext({ latencyHint: "playback" });
@@ -71,8 +66,8 @@ function play() {
   }
   context ??= createContext();
   // Browsers hold the sound back until the page has had a click or key press.
-  // The gesture listeners above try again when that happens.
-  context.resume().catch(() => {});
+  // Retry on gestures only while the context still needs unlocking.
+  if (context.state !== "running") context.resume().catch(() => {});
   if (current !== wanted) {
     void changeSong(context, wanted);
   }
@@ -84,6 +79,16 @@ function pause() {
 
 /** Plays the theme's song at `nextVolume`, or pauses the music when `theme` is null. */
 export function syncMusic(theme: ArcadeThemeId | null, nextVolume: number) {
+  // A background tab has no context yet. Listen as soon as music is wanted.
+  if (theme && !wanted) {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pointerdown", play);
+    window.addEventListener("keydown", play);
+  } else if (!theme && wanted) {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pointerdown", play);
+    window.removeEventListener("keydown", play);
+  }
   wanted = theme;
   volume = nextVolume;
   applyVolume();
