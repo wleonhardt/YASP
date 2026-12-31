@@ -190,6 +190,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   autoRevealDelayMs: 1500,
 };
 
+export const DEFAULT_TIMER_DURATION_SECONDS = 10;
 export const ROOM_TIMER_MIN_SECONDS = 5;
 export const ROOM_TIMER_MAX_SECONDS = 1800;
 export const ROOM_TIMER_HONK_COOLDOWN_MS = 5000;

@@ -755,6 +755,8 @@ export class RoomService {
       return fail({ code: "NOT_ALLOWED", message: "Pause the timer before changing duration" });
     }
 
+    // Only an explicit Reset should rewind a paused timer with the same duration.
+    if (room.timer.durationSeconds === durationSeconds) return success({ room });
     room.timer.durationSeconds = durationSeconds;
     room.timer.remainingSeconds = durationSeconds;
     room.timer.completedAt = null;

@@ -1067,6 +1067,18 @@ describe("RoomService timer controls", () => {
     expect(state.timer.running).toBe(false);
   });
 
+  it("leaves a paused countdown alone when the same duration is submitted", () => {
+    const created = service.createRoom("a", "socket", "Ada", "voter");
+    if (!created.ok) throw new Error(created.error.message);
+    const room = created.data.room;
+    expect(room.timer.durationSeconds).toBe(10);
+    room.timer.remainingSeconds = 8;
+    expect(service.setTimerDuration(room.id, "a", 10).ok).toBe(true);
+    expect(room.timer.remainingSeconds).toBe(8);
+    expect(service.setTimerDuration(room.id, "a", 15).ok).toBe(true);
+    expect(room.timer.remainingSeconds).toBe(15);
+  });
+
   it("accepts the 10 second timer preset", () => {
     const create = service.createRoom("s1", "sock-1", "Alice", "voter");
     if (!create.ok) return;

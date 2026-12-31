@@ -52,12 +52,43 @@ describe("RoundActionBar", () => {
 
     expect(onStartTimer).toHaveBeenCalledTimes(1);
     expect(onHonkTimer).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText(/minutes/i)).toHaveValue("01");
-    expect(screen.getByLabelText(/seconds/i)).toHaveValue("00");
+    expect(screen.getByLabelText(/minutes/i)).toHaveValue("00");
+    expect(screen.getByLabelText(/seconds/i)).toHaveValue("10");
     expect(screen.getByRole("button", { name: /reveal votes/i })).toBeInTheDocument();
   });
 
-  it("lets moderators adjust the shortcut timer duration", async () => {
+  it("preserves a paused countdown on Tab and equivalent edits and clamps the displayed value", async () => {
+    const state = makePublicRoomState();
+    state.timer.remainingSeconds = 8;
+    const onSetTimerDuration = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RoundActionBar
+        state={state}
+        {...handlers()}
+        onSetTimerDuration={onSetTimerDuration}
+        onStartTimer={vi.fn()}
+        onPauseTimer={vi.fn()}
+        onHonkTimer={vi.fn()}
+      />
+    );
+    const minutes = screen.getByLabelText(/minutes/i);
+    const seconds = screen.getByLabelText(/seconds/i);
+    minutes.focus();
+    await user.tab();
+    expect(seconds).toHaveFocus();
+    fireEvent.change(seconds, { target: { value: "010" } });
+    await user.tab();
+    expect(onSetTimerDuration).not.toHaveBeenCalled();
+    expect(seconds).toHaveValue("10");
+    fireEvent.change(minutes, { target: { value: "99" } });
+    fireEvent.blur(minutes);
+    expect(onSetTimerDuration).toHaveBeenCalledExactlyOnceWith(1800);
+    expect(minutes).toHaveValue("30");
+    expect(seconds).toHaveValue("00");
+  });
+
+  it("lets moderators adjust the shortcut timer duration", () => {
     const onSetTimerDuration = vi.fn();
 
     const { rerender } = render(
@@ -75,7 +106,7 @@ describe("RoundActionBar", () => {
 
     fireEvent.change(minutes, { target: { value: "02" } });
     fireEvent.blur(minutes);
-    expect(onSetTimerDuration).toHaveBeenLastCalledWith(120);
+    expect(onSetTimerDuration).toHaveBeenLastCalledWith(130);
 
     rerender(
       <RoundActionBar

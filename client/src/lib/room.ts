@@ -1,7 +1,11 @@
-import { isNumericCard, type PublicRoomState, type PublicParticipant } from "@yasp/shared";
+import {
+  DEFAULT_TIMER_DURATION_SECONDS,
+  isNumericCard,
+  type PublicRoomState,
+  type PublicParticipant,
+} from "@yasp/shared";
 
 export type RoomPhase = "waiting" | "voting" | "revealed";
-export const DEFAULT_TIMER_DURATION_SECONDS = 60;
 
 export type RoundSpotlightKind = "almostConsensus" | "outlier";
 

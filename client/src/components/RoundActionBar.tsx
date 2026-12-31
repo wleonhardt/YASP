@@ -107,17 +107,17 @@ export function RoundActionBar({
   const serverSeconds = state.timer.durationSeconds % 60;
   const [minutesInput, setMinutesInput] = useState(() => String(serverMinutes).padStart(2, "0"));
   const [secondsInput, setSecondsInput] = useState(() => String(serverSeconds).padStart(2, "0"));
-  const minutesFocused = useRef(false);
-  const secondsFocused = useRef(false);
+  const minutesEdited = useRef(false);
+  const secondsEdited = useRef(false);
   const previousRemainingSeconds = useRef(remainingSeconds);
   const previousCompletedAt = useRef(state.timer.completedAt);
 
   useEffect(() => {
-    if (!minutesFocused.current) setMinutesInput(String(serverMinutes).padStart(2, "0"));
+    if (!minutesEdited.current) setMinutesInput(String(serverMinutes).padStart(2, "0"));
   }, [serverMinutes]);
 
   useEffect(() => {
-    if (!secondsFocused.current) setSecondsInput(String(serverSeconds).padStart(2, "0"));
+    if (!secondsEdited.current) setSecondsInput(String(serverSeconds).padStart(2, "0"));
   }, [serverSeconds]);
 
   useEffect(() => {
@@ -151,34 +151,18 @@ export function RoundActionBar({
 
   const primaryDisabled = state.revealed ? !resetAllowed : !revealAllowed;
 
-  const parseDurationPart = (value: string): number => {
-    const numeric = value.replace(/\D/g, "");
-    return numeric ? Number(numeric) : 0;
-  };
-
-  const commitTimerDuration = (minutes: number, seconds: number) => {
-    if (!onSetTimerDuration) return;
-    const clamped = Math.max(
-      ROOM_TIMER_MIN_SECONDS,
-      Math.min(ROOM_TIMER_MAX_SECONDS, minutes * 60 + seconds)
-    );
-    void onSetTimerDuration(clamped);
-  };
-
-  const handleMinutesBlur = () => {
-    minutesFocused.current = false;
-    const m = Math.min(Math.floor(ROOM_TIMER_MAX_SECONDS / 60), parseDurationPart(minutesInput));
-    const s = parseDurationPart(secondsInput);
-    setMinutesInput(String(m).padStart(2, "0"));
-    commitTimerDuration(m, s);
-  };
-
-  const handleSecondsBlur = () => {
-    secondsFocused.current = false;
-    const m = parseDurationPart(minutesInput);
-    const s = Math.min(59, parseDurationPart(secondsInput));
-    setSecondsInput(String(s).padStart(2, "0"));
-    commitTimerDuration(m, s);
+  const commitTimerDuration = () => {
+    if (!minutesEdited.current && !secondsEdited.current) return;
+    const minutes = Number(minutesInput);
+    const seconds = Math.min(59, Number(secondsInput));
+    const total = Math.max(ROOM_TIMER_MIN_SECONDS, Math.min(ROOM_TIMER_MAX_SECONDS, minutes * 60 + seconds));
+    minutesEdited.current = false;
+    secondsEdited.current = false;
+    setMinutesInput(String(Math.floor(total / 60)).padStart(2, "0"));
+    setSecondsInput(String(total % 60).padStart(2, "0"));
+    if (!disabled && !state.timer.running && total !== state.timer.durationSeconds) {
+      void onSetTimerDuration?.(total);
+    }
   };
 
   const handleStartTimer = async () => {
@@ -272,13 +256,15 @@ export function RoundActionBar({
                         inputMode="numeric"
                         pattern="[0-9]*"
                         value={minutesInput}
-                        onChange={(e) => setMinutesInput(e.target.value.replace(/\D/g, ""))}
+                        onChange={(e) => {
+                          minutesEdited.current = true;
+                          setMinutesInput(e.target.value.replace(/\D/g, ""));
+                        }}
                         onFocus={(e) => {
-                          minutesFocused.current = true;
                           const el = e.currentTarget;
                           setTimeout(() => el.select(), 0);
                         }}
-                        onBlur={handleMinutesBlur}
+                        onBlur={commitTimerDuration}
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                         onWheel={(e) => e.currentTarget.blur()}
                       />
@@ -292,13 +278,15 @@ export function RoundActionBar({
                         inputMode="numeric"
                         pattern="[0-9]*"
                         value={secondsInput}
-                        onChange={(e) => setSecondsInput(e.target.value.replace(/\D/g, ""))}
+                        onChange={(e) => {
+                          secondsEdited.current = true;
+                          setSecondsInput(e.target.value.replace(/\D/g, ""));
+                        }}
                         onFocus={(e) => {
-                          secondsFocused.current = true;
                           const el = e.currentTarget;
                           setTimeout(() => el.select(), 0);
                         }}
-                        onBlur={handleSecondsBlur}
+                        onBlur={commitTimerDuration}
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                         onWheel={(e) => e.currentTarget.blur()}
                       />

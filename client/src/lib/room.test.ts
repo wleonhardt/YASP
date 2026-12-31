@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { PublicParticipant } from "@yasp/shared";
+import { DEFAULT_TIMER_DURATION_SECONDS, type PublicParticipant } from "@yasp/shared";
 import { makePublicRoomState } from "../test/roomState";
 import {
-  DEFAULT_TIMER_DURATION_SECONDS,
   getAlmostConsensusCallout,
   getLastWaitingVoter,
   getOutlierCallout,
@@ -173,7 +172,7 @@ describe("isTimerStripRelevant", () => {
         makePublicRoomState({
           timer: {
             durationSeconds: DEFAULT_TIMER_DURATION_SECONDS,
-            remainingSeconds: 42,
+            remainingSeconds: 8,
             running: false,
             endsAt: null,
             completedAt: null,

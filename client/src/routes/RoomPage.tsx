@@ -103,7 +103,7 @@ export function RoomPage() {
   const closeSessionReport = useCallback(() => setSessionReportOpen(false), []);
   const sessionReportButtonRef = useRef<HTMLButtonElement | null>(null);
   const [trackStories, setTrackStories] = useState(false);
-  const [timerStripActivated, setTimerStripActivated] = useState(false);
+  const [timerRevision, setTimerRevision] = useState<number>();
   const [moderatorDrawerOpen, setModeratorDrawerOpen] = useState(false);
 
   const joinFailure =
@@ -162,7 +162,7 @@ export function RoomPage() {
       prevModeratorRef.current = null;
       prevTimerCompletedRef.current = null;
       setTrackStories(false);
-      setTimerStripActivated(false);
+      setTimerRevision(undefined);
       return;
     }
 
@@ -215,7 +215,7 @@ export function RoomPage() {
     }
 
     if (isTimerStripRelevant(roomState)) {
-      setTimerStripActivated(true);
+      setTimerRevision(roomState.roundRevision);
     }
   }, [roomState]);
 
@@ -839,7 +839,7 @@ export function RoomPage() {
   const inviteHeroVisible = shouldShowInviteHero(state);
   const localUserHasVoted = selectedCard !== null;
   const inviteHeroCompact = inviteHeroVisible && localUserHasVoted;
-  const timerStripVisible = timerStripActivated || isTimerStripRelevant(state);
+  const timerStripVisible = timerRevision === state.roundRevision || isTimerStripRelevant(state);
   const roomMainHeading = state.currentStoryLabel?.trim() || t("room.round", { count: state.roundNumber });
 
   return (

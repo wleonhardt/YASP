@@ -425,7 +425,7 @@ export function RoomTimer({
 
   const commitDuration = (minutes: number, seconds: number) => {
     const total = Math.max(TIMER_MIN, Math.min(TIMER_MAX, minutes * 60 + seconds));
-    void prepareAudioAndRun(() => onSetDuration(total));
+    if (total !== state.timer.durationSeconds) void prepareAudioAndRun(() => onSetDuration(total));
   };
 
   const durationField = (

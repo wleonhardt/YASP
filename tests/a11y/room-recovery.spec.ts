@@ -280,3 +280,25 @@ for (const report of ["round", "session"]) {
     }
   });
 }
+
+test("the default timer stays hidden until used and Tab preserves a paused countdown", async ({ page }) => {
+  await create(page);
+  const strip = page.locator(".timer-strip");
+  await expect(strip).toHaveCount(0);
+  await button(page, "Start").click();
+  await expect(strip.locator(".timer-strip__value")).toHaveText(/00:0[1-9]/);
+  await button(page, "Pause").click();
+  await expect(strip).toContainText("Paused");
+  const value = await strip.locator(".timer-strip__value").innerText();
+  await page.getByRole("textbox", { name: "Minutes", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await button(page, "3").click();
+  await expect(button(page, "3")).toHaveAttribute("aria-pressed", "true");
+  await expect(strip).toContainText("Paused");
+  await expect(strip.locator(".timer-strip__value")).toHaveText(value);
+  await button(page, "Reveal votes").click();
+  await button(page, "Next round").click();
+  await expect(button(page, "3")).toBeEnabled();
+  await expect(strip).toHaveCount(0);
+});

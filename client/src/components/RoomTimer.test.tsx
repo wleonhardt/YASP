@@ -40,7 +40,7 @@ describe("RoomTimer", () => {
   it("renders moderator timer controls", () => {
     render(<RoomTimer state={makePublicRoomState()} {...handlers()} />);
 
-    expect(screen.getByRole("heading", { name: "01:00" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "00:10" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /start/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /reset/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /beep/i })).toBeInTheDocument();

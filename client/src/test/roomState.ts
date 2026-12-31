@@ -1,6 +1,9 @@
-import { DEFAULT_DECKS, DEFAULT_ROOM_SETTINGS, type PublicRoomState } from "@yasp/shared";
-
-const DEFAULT_TIMER_SECONDS = 60;
+import {
+  DEFAULT_TIMER_DURATION_SECONDS,
+  DEFAULT_DECKS,
+  DEFAULT_ROOM_SETTINGS,
+  type PublicRoomState,
+} from "@yasp/shared";
 
 export function makePublicRoomState(overrides: Partial<PublicRoomState> = {}): PublicRoomState {
   return {
@@ -13,8 +16,8 @@ export function makePublicRoomState(overrides: Partial<PublicRoomState> = {}): P
     deck: DEFAULT_DECKS.fibonacci,
     settings: { ...DEFAULT_ROOM_SETTINGS },
     timer: {
-      durationSeconds: DEFAULT_TIMER_SECONDS,
-      remainingSeconds: DEFAULT_TIMER_SECONDS,
+      durationSeconds: DEFAULT_TIMER_DURATION_SECONDS,
+      remainingSeconds: DEFAULT_TIMER_DURATION_SECONDS,
       running: false,
       endsAt: null,
       completedAt: null,
