@@ -11,8 +11,8 @@
     "name": "Gib einen Namen mit 1 bis 30 Zeichen ein.",
     "code": "Gib einen Raumcode mit 6 bis 10 Buchstaben oder Ziffern ein.",
     "role": "Wähle eine gültige Rolle.",
-    "deck": "Wähle ein gültiges Kartenset.",
-    "vote": "Wähle eine Karte aus dem aktuellen Kartenset.",
+    "deck": "Wähle ein gültiges Deck.",
+    "vote": "Wähle eine Karte aus dem aktuellen Deck.",
     "story": "Prüfe die Story und versuche es erneut.",
     "spectators": "In diesem Raum sind keine Zuschauer erlaubt.",
     "rename": "Namensänderungen sind in diesem Raum deaktiviert.",
@@ -29,9 +29,9 @@
     "title": "Deine Raumoptionen",
     "rename": "Namen speichern",
     "switchRole": "Rolle wechseln",
-    "changeDeck": "Kartenset wechseln",
+    "changeDeck": "Deck wechseln",
     "removeVote": "Beim Wechsel zum Zuschauer wird deine Stimme entfernt.",
-    "reset": "Ein Wechsel des Kartensets löscht alle Stimmen und setzt den Timer zurück.",
+    "reset": "Ein Wechsel des Decks löscht alle Stimmen und setzt den Timer zurück.",
     "saved": "Änderung gespeichert."
   },
   "language": {
